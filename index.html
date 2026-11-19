@@ -373,15 +373,15 @@
         </div>
         <div class="gw-name">Markedsradar</div>
         <p class="gw-desc">
-          Every upcoming quarterly report on Oslo Børs, with the dots
-          leading into it — dark-pool flow, short sellers, insiders'
-          last open window, analysts — and a scoreboard that grades
-          each season on the reaction.
+          Every upcoming quarterly report on Oslo Børs: which are set
+          up to disappoint, how big a move to expect, and the dots
+          leading into it — dark pools, short sellers, insiders,
+          analysts — with a scoreboard that grades each season.
         </p>
-        <div class="gw-list" id="radarTop"><span class="lab">Positioned ahead of reports</span><span class="tk">—</span></div>
+        <div class="gw-list" id="radarTop"><span class="lab">Earnings risk ahead of reports</span><span class="tk">—</span></div>
         <div class="gw-meta">
           <span>Reports 35d <strong id="kpiMrReports">—</strong></span>
-          <span>Positioned <strong id="kpiMrPositioned">—</strong></span>
+          <span>Flagged <strong id="kpiMrPositioned">—</strong></span>
         </div>
         <div class="gw-enter"><span>ENTER</span><span class="gw-arrow">→</span></div>
       </a>
@@ -749,16 +749,17 @@
     $('briefHead').textContent = 'Open the World board for today’s brief';
   }
 
-  /* ── Radar: the event radar — who is positioning ahead of the next reports (api.report_radar) ── */
+  /* ── Radar: the event radar — earnings-risk points ahead of the next reports (api.report_radar, v2 since 2026-11-19) ── */
   (async () => {
-    const rows = await G('report_radar?select=isin,ticker,direction,positioning,report_date,period');
+    const rows = await G('report_radar?select=isin,ticker,risk_points,risk_flags,exp_move,report_date,period');
     if (!rows) return;
-    const pos = rows.filter(r => r.direction !== 'NONE').sort((a, b) => b.positioning - a.positioning);
+    const pos = rows.filter(r => +r.risk_points > 0)
+      .sort((a, b) => (b.risk_points - a.risk_points) || (a.report_date < b.report_date ? -1 : 1));
     set('kpiMrReports', rows.length);
     set('kpiMrPositioned', pos.length);
-    $('radarTop').innerHTML = '<span class="lab">Positioned ahead of reports</span>' + (pos.length
-      ? pos.slice(0, 4).map(r => `<span class="tk ${r.direction === 'SHORT' ? 's' : 'l'}" title="${esc(r.direction)} ${r.positioning} ahead of the ${esc(r.period || '')} report ${esc(r.report_date)}">${esc(r.ticker || r.isin.slice(-5))} <span style="color:var(--text3)">${+r.report_date.slice(8, 10)}.${+r.report_date.slice(5, 7)}</span></span>`).join('')
-      : '<span class="tk" style="color:var(--text3)">none yet</span>');
+    $('radarTop').innerHTML = '<span class="lab">Earnings risk ahead of reports</span>' + (pos.length
+      ? pos.slice(0, 4).map(r => `<span class="tk s" title="${r.risk_points} risk point${r.risk_points > 1 ? 's' : ''} (${esc((r.risk_flags || []).join(', '))}) ahead of the ${esc(r.period || '')} report ${esc(r.report_date)}${r.exp_move != null ? ` · ±${(r.exp_move * 100).toFixed(1)}% expected` : ''}">▼${r.risk_points} ${esc(r.ticker || r.isin.slice(-5))} <span style="color:var(--text3)">${+r.report_date.slice(8, 10)}.${+r.report_date.slice(5, 7)}</span></span>`).join('')
+      : '<span class="tk" style="color:var(--text3)">none flagged</span>');
   })();
 
   /* ── Portfolio: the dividend engine, market-wide ── */

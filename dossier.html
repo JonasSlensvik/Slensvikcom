@@ -12,7 +12,7 @@
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <link rel="stylesheet" href="assets/intel.css">
 <script src="assets/intel.js?v=20261028"></script>
-<script src="assets/dossier-report.js?v=20261029"></script>
+<script src="assets/dossier-report.js?v=20261119"></script>
 <style>
   /* Design tokens live in assets/intel.css (shared design system). */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -314,11 +314,6 @@
   .rp-tile .v { font-family:var(--mono); font-size:20px; font-weight:600; margin-top:4px; font-variant-numeric:tabular-nums; color:var(--text1); }
   .rp-tile .s { font-family:var(--mono); font-size:9px; color:var(--text4); margin-top:3px; line-height:1.4; }
   .rp-dialbox { text-align:center; }
-  .rp-dial { width:184px; height:110px; display:block; margin:0 auto; }
-  .rp-dial .arcs path { fill:none; stroke-width:9; }
-  .rp-dial .needle { stroke-width:2.5; stroke-linecap:round; }
-  .rp-dial .end { font-family:var(--mono); font-size:7.5px; letter-spacing:.14em; fill:var(--text4); text-anchor:middle; }
-  .rp-dial .val { font-family:var(--mono); font-size:15px; font-weight:600; text-anchor:middle; }
   .rp-dialbox .s { font-family:var(--mono); font-size:9.5px; color:var(--text3); letter-spacing:.05em; margin-top:2px; }
   .rp-cols { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:24px; }
   @media (max-width:980px) { .rp-cols { grid-template-columns:minmax(0,1fr); } }
@@ -332,6 +327,13 @@
   .rp-ev .t i { position:absolute; top:0; bottom:0; border-radius:2px; }
   .rp-ev .v { text-align:right; font-variant-numeric:tabular-nums; color:var(--text1); }
   .rp-ev.strong .l { color:var(--text1); }
+  /* earnings risk (radar v2, 2026-11-19): one hue, deeper with each point; the light tick on a track is the point's cut */
+  .rp-ev .t b.cut { position:absolute; top:-4px; bottom:-4px; width:2px; margin-left:-1px; background:var(--text2); border-radius:1px; }
+  .rp-ev.flag .l { color:#ff8a80; } .rp-ev.flag .v { color:var(--red); }
+  .rp-risk .v { font-family:var(--mono); font-size:34px; font-weight:600; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
+  .rp-risk .pips { display:flex; gap:4px; width:120px; margin:10px auto 8px; }
+  .rp-risk .pips i { flex:1; height:4px; border-radius:2px; background:var(--bg3); }
+  .rp-risk .pips i.on { background:var(--red); }
   .rp-kv { display:flex; justify-content:space-between; gap:12px; align-items:center; font-family:var(--mono); font-size:11px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.03); }
   .rp-kv > span { color:var(--text3); }
   .rp-kv b { font-weight:500; color:var(--text1); text-align:right; font-variant-numeric:tabular-nums; display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
@@ -404,7 +406,7 @@
   .rp-legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; font-family:var(--mono); font-size:9px; letter-spacing:.05em; color:var(--text3); }
   .rp-legend i { display:inline-block; width:12px; height:8px; margin-right:5px; vertical-align:-1px; border-radius:2px; }
   .rp-legend .lg-runup { background:rgba(79,195,247,.25); } .rp-legend .lg-closed { background:rgba(245,166,35,.25); } .rp-legend .lg-rep { background:var(--amber); width:3px; height:11px; }
-  .rp-legend .lg-dot { background:var(--green); border-radius:50%; width:8px; box-shadow:0 0 0 2px rgba(67,224,151,.3); }
+  .rp-legend .lg-dot { background:var(--purple); border-radius:50%; width:8px; box-shadow:0 0 0 2px rgba(167,139,250,.3); }
   .rp-legend .lg-tri { width:0; height:0; border-radius:0; border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:8px solid var(--green); }
   .rp-legend .lg-cur { background:var(--amber); height:3px; } .rp-legend .lg-mean { height:0; border-top:2px dashed #e8eef7; border-radius:0; }
   .rp-legend .lg-up { background:var(--green); height:2px; opacity:.7; } .rp-legend .lg-dn { background:var(--red); height:2px; opacity:.7; }
@@ -451,7 +453,7 @@
   .fin-bars-l { display:flex; gap:12px; flex-wrap:wrap; font-family:var(--mono); font-size:9px; color:var(--text4); margin-bottom:10px; }
   .fin-bars-l i { display:inline-block; width:10px; height:8px; margin-right:4px; border-radius:2px; }
   .layer-btn.on .dot.rep { background:linear-gradient(90deg, rgba(79,195,247,.9), var(--amber)); }
-  .layer-btn.on .dot.dark { background:linear-gradient(90deg, var(--green) 50%, var(--red) 50%); border-radius:50%; }
+  .layer-btn.on .dot.dark { background:var(--purple); border-radius:50%; }
   .mark-legend .sw { display:inline-block; width:12px; height:9px; border-radius:2px; vertical-align:-1px; }
   .lwc-legend .am { color:var(--amber); }
   .rp-link { color:var(--ice); text-decoration:none; } .rp-link:hover { text-decoration:underline; }
@@ -553,7 +555,7 @@
         <span><i class="sw" style="background:rgba(245,166,35,.55)"></i>REPORT DAY (past and coming)</span>
         <span><i class="sw" style="background:rgba(79,195,247,.22)"></i>RUN-UP</span>
         <span><i class="sw" style="background:rgba(245,166,35,.2)"></i>INSIDERS' CLOSED PERIOD</span>
-        <span><i style="color:var(--green)">●</i>DARK-POOL DAY THE RADAR COUNTS (big: top decile)</span>
+        <span><i style="color:var(--purple)">●</i>DARK-POOL DAY, SIDE UNKNOWN (big: top decile)</span>
         <span><i style="color:var(--purple)">●■</i>SMART SIGNAL (hover for t5 hit-rate)</span>
         <span><i style="color:var(--amber)">│</i>CORPORATE EVENT</span>
         <span><i style="color:var(--green)">▲</i><i style="color:var(--red)">▼</i>INSIDER BUY / SELL (size ∝ value)</span>
@@ -1279,7 +1281,7 @@ function nearestIdx(labels, dateStr) {
       if (i < 0 || dnum(dates[i]) - dnum(x.d) > 5) return;
       const id = 'dark:' + n;
       markerMeta.set(id, { kind: 'dark', x });
-      mk.push({ time: dates[i], position: 'inBar', shape: 'circle', color: x.v > 0 ? C.green : C.red, id, size: x.top ? 1.3 : 0.85 });
+      mk.push({ time: dates[i], position: 'inBar', shape: 'circle', color: C.purple, id, size: x.top ? 1.3 : 0.85 });   // side-free (radar v2)
     });
     if (layers.ins) (insiderTrades || []).forEach((t, n) => {
       if (!t.trade_date || (t.side !== 'BUY' && t.side !== 'SELL')) return;
@@ -1536,9 +1538,9 @@ function nearestIdx(labels, dateStr) {
     }
     if (m.kind === 'dark') {
       const x = m.x;
-      return `<div class="tt" style="color:${x.v > 0 ? C.green : C.red}">● DARK-POOL ${x.v > 0 ? 'BUYING' : 'SELLING'}${x.top ? ' · TOP DECILE' : ''}</div>
-        <div>${esc(x.d)} · mid-point impact ${x.bps != null ? sgn(+x.bps, 1) + ' bps' : '—'}</div>
-        <div style="color:var(--text3)">counted by the event radar for the coming report</div>`;
+      return `<div class="tt" style="color:${C.purple}">● DARK-POOL DAY${x.top ? ' · TOP DECILE' : ''}</div>
+        <div>${esc(x.d)} · mid-point prints moved the price ${x.bps != null ? sgn(+x.bps, 1) + ' bps' : '—'}</div>
+        <div style="color:var(--text3)">side unknown: the public tape doesn't say who started it</div>`;
     }
     const t = m.t;
     return `<div class="tt" style="color:${t.side === 'BUY' ? C.green : C.red}">${t.side === 'BUY' ? '▲ INSIDER BUY' : '▼ INSIDER SELL'}</div>

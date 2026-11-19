@@ -10,18 +10,22 @@ backend architecture, scheduled jobs, DB access, and working agreements.
 ## Pages
 
 - `index.html` — landing: live pulse strip (World regime + OSEBX/USDNOK/Brent/VIX/S&P), rotating brief line,
-  bento gateway grid (World feature card with sparklines, Radar top conviction, Portfolio ex-dates, Galton,
+  bento gateway grid (World feature card with sparklines, Radar earnings risk, Portfolio ex-dates, Galton,
   Dossier, Market Maker, Fastrente with live Norges Bank/NGB rates), data-health footer. Counts use
   `HEAD` + `Prefer: count=exact` — never download a table just to count it (the old Galton KPI pulled all
   ~20k `daily_close` rows on every load).
 - `radar.html (formerly markedsradar.html)` — the radar's purpose is informed positioning ahead of company reports
-  (Jonas, 2026-09-29). World-style shell since 2026-09-29 (header LED pills, sticky scrollspy rail, report ticker tape,
-  glass panels, drawer). Order: **Horizon** (orbital hero — ring = days to report, size = positioning; the sky sits
+  (Jonas, 2026-09-29); since 2026-11-19 (v2) its score is **earnings risk**: `risk_points` 0–3 (weak momentum, a bad last
+  report, peers that rallied first; `risk_flags`, `risk_band`) and `exp_move`, short side only, judged live from Q4 2026 —
+  v1's `positioning` / `direction` are still served and graded but only shown as "v1 · retired". Dark-pool days are
+  side-free (purple): the tape has no side. World-style shell since 2026-09-29 (header LED pills, sticky scrollspy rail, report ticker tape,
+  glass panels, drawer). Order: **Horizon** (orbital hero — ring = days to report, size = expected move, red = risk points; the sky sits
   right of the copy while `.hero-sky` is absolutely positioned, centred when stacked) → **Season calendar** (weeks ×
-  weekdays board of every results date, tinted by positioning) → **Event radar** (`api.report_radar` rows on a shared
+  weekdays board of every results date, tinted by risk points) → **Event radar** (`api.report_radar` rows on a shared
   calendar axis with a faint price line from `api.daily_close_adj`; solid chips scored, dashed context) →
-  **Report reactions** (season scoreboard, `api.report_radar_graded` / `api.report_radar_forward`; graded by
-  confidence band, strong 60+ / firm 33–59 / faint < 33 (`RS_SURE` / `RS_STRONG`). The cuts were fixed
+  **Report reactions** (season scoreboard, `api.report_radar_graded` / `api.report_radar_forward`; v2 first — a ladder by
+  points on `x_1d` (report day vs the median stock), flagged vs not with the exact test, moves beyond `exp_move` — then v1
+  graded by confidence band, strong 60+ / firm 33–59 / faint < 33 (`RS_SURE` / `RS_STRONG`). The cuts were fixed
   2026-10-06 before any Q3 reaction: don't move them after seeing a season, see ENEXT `docs/event-radar.md`) → the
   event-agnostic **book** (`api.conviction`, top 6 a side until expanded) → **Track record** (tabs: forward / entries /
   backtest) → **The tape** (market intelligence) → **Watchtower**. Any report (calendar chip, tape item, row, orbital
@@ -60,14 +64,16 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   tape ribbons, deck moons) are synthesized from the same rows (`syncDividendEvents`). Backend runbook:
   `../ENEXT/docs/dividends.md`.
 - `dossier.html` + `assets/dossier-report.js` — one company, rebuilt around its next report on 2026-10-19 (a superset of
-  the radar's report drawer). Order: hero + KPIs → **The Report Ahead** (countdown ring, positioning dial, tiles, the
-  radar's "why N" evidence, the nowcast with daily record / "priced in?" / segments for card companies, consensus and its
+  the radar's report drawer). Order: hero + KPIs → **The Report Ahead** (countdown ring, the earnings-risk box (radar v2,
+  replaced the positioning dial on 2026-11-19), tiles, "Why ▼n?", the nowcast with daily record / "priced in?" / segments
+  for card companies, v1's positioning evidence labelled retired, consensus and its
   90-day drift, target range, rating mix, broker actions) → the **price tape** (Lightweight Charts v5.2.1: candles on
   adjusted tape prices, Yahoo `price_history` back to 2010 as the pre-tape area, volume and short-interest panes, report
   bands from a series primitive — every report since 2024 with its reaction, the coming report, run-up, closed period —
   the radar's dark-pool days, signals, insiders, event ribbons, target rail; ranges TO REPORT / 3M … ALL) → **Road to the
-  Report** (SVG swimlanes from the last report to the next: share vs market, daily frozen positioning, news, dark pool,
-  short interest, insiders, brokers, nowcast + consensus EPS) → **Into Every Report** (event study −20…+5 sessions, this
+  Report** (SVG swimlanes from the last report to the next: share vs market, daily frozen earnings-risk points and v1
+  positioning, news, side-free dark-pool days, short interest, insiders, brokers, nowcast + consensus EPS) → **Into Every
+  Report** (event study −20…+5 sessions, this
   quarter's run-up drawn live; then the report table, a click opens the release text from `api.report_texts`) → intraday,
   dark flow, insiders, shorts, events → **In the News** (`api.company_news`, `api.broker_actions`; deduplicated on display —
   the wires repeat one action in two languages) → signals → analysts + financials (quarterly by default) → health →
@@ -201,10 +207,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   `pe*` columns of `api.radar_calls` / `api.radar_league` / `api.conviction_entries` and `api.conviction_forward`
   (the live snapshots). Never grade from the signal day's close or against the cap-weighted index.
 - `api.galton_weights` / `api.galton_metrics` / `api.galton_matrices`.
-- Event radar: `api.report_radar` (live, ~0.7 s — the point-in-time function runs per request; `positioning`,
-  `direction`, `dark_days` / `ins_trades` jsonb series, `closed_from`, `runup_from`, `date_source` calendar|estimated),
-  `api.report_radar_graded` (every report since 2026-06-15: positioning two sessions before + `reaction` = pe1,
-  `reaction_5d` = pe5), `api.report_radar_forward` (the frozen snapshots graded — the honest record),
+- Event radar: `api.report_radar` (live, ~0.7 s — the point-in-time function runs per request; v2 `risk_points`,
+  `risk_flags`, `risk_band`, `exp_move`, `mom60`, `prior_x1d`, `peers_*`, `cboe_*`; v1 `positioning`, `direction`, `dark_days` / `ins_trades` jsonb series, `closed_from`, `runup_from`, `date_source` calendar|estimated),
+  `api.report_radar_graded` (every report since 2026-06-15: the radar two sessions before + `reaction` = pe1,
+  `reaction_5d` = pe5, and v2's `x_1d` / `x_5d`), `api.report_radar_forward` (the frozen snapshots graded — the honest record),
   `api.report_calendar` / `api.report_events` / `api.report_event_sessions`. Landing card reads `api.report_radar`.
 - `api.catalyst_radar` — legacy (off the page since 2026-09-29); ENEXT `sql/catalyst_radar.sql`.
 
