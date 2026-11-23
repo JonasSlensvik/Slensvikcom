@@ -185,6 +185,24 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   `research/banks/sectors.py` — keep the two in step. Tanker freight (`sh.bwet`) is left out until its ~80× rise in
   2025–26 is verified. Runbook: `../ENEXT/docs/banks.md`.
 
+- `learn.html` + `learn-ml.html` — **Learn** (2026-11-23), in the nav as "Learn" (active on every `learn-*.html`). Jonas teaches
+  modelling courses at work; this is where they go public. The hub's catalog is the `COURSES` array in `learn.html`: a new course
+  = a new `learn-*.html` page + one entry there. Shared layer: `assets/learn.css` (World shell, chapter openers, steps, controls,
+  KPI tiles, tooltip) and `assets/learn-kit.js` (`LK`: normCdf / normInv (West 2005 / Acklam + a Halley step, unit-tested in
+  JavaScriptCore against SciPy), mulberry32, `percentile` = Excel PERCENTILE, `ols`, `schedule` for frame-rate-independent
+  animations; DOM helpers, `onVisible` lazy init, the rail scrollspy, `LK.sky` = the starfield with a neural-network
+  constellation). First course **Modelling III · Machine learning** (`learn-ml.html`): three chapters computed in the browser —
+  Monte Carlo credit losses on 16 IRB banks' CR6 PD buckets (`assets/learn-ml-mc.js`; Vasicek, two factors, frozen draws = the
+  workbook's seed 2022), the Galton / Fama-MacBeth method of Jonas's MSc thesis on 30 Oslo bank stocks (`learn-ml-ols.js`), a
+  2-H-1 sigmoid network that learns CR6 corporate risk weights (`learn-ml-nn.js`; a whole run is trained at once and every epoch
+  kept for play / step / scrub). Data `data/learn/ml-{mc,ols,nn}.json` from ENEXT `research/learn/ml_cases.py` (CR6 31 Dec 2025,
+  prices pinned to 20 Nov 2026 so the page equals the course's Excel workbook). The workbook download
+  `files/learn/ml-case-studies-nordic-banks.xlsx` is a public build (`PUBLIC=1`, no references to the unpublished course deck)
+  from `~/Documents/Modelling III/_build`. Test hooks `window.LearnMC` / `LearnOLS` / `LearnNN`: with default settings they
+  reproduce the workbook to the last digit (checked 2026-11-23 with `cdp_shot.py --eval`). Headless gotcha: the page's smooth
+  scrolling never finishes in headless Chrome, so chapters further down don't initialise — set
+  `document.documentElement.style.scrollBehavior = 'auto'` and `scrollIntoView({behavior: 'instant'})` first.
+
 ## Useful API views
 
 - World Intel: `api.world_board` (every series + snapshot metrics), `api.world_brief`, `api.world_regime`,

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learn · Slensvik</title>
+<meta name="description" content="Courses and interactive case studies in quantitative modelling for banking — Monte Carlo, OLS learning, neural networks — computed live from real Nordic bank data, each with an Excel companion.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/intel.css">
+<link rel="stylesheet" href="assets/learn.css?v=20261123">
+<script src="assets/intel.js?v=20261123"></script>
+<script src="assets/learn-kit.js?v=20261123" defer></script>
+<style>
+.hero { min-height: 470px; }
+.catalog { margin-top: 56px; }
+.course { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 10px;
+          background: var(--panel); overflow: hidden; box-shadow: var(--shadow-panel); }
+.course + .course { margin-top: 16px; }
+.course .main { padding: 24px 26px; display: flex; flex-direction: column; gap: 12px; }
+.course .when { font-size: 9.5px; letter-spacing: .28em; text-transform: uppercase; color: var(--amber); }
+.course h3 { font-family: var(--sans); font-weight: 800; font-size: 28px; line-height: 1.05; color: var(--text1); letter-spacing: -0.02em; }
+.course .lede { font-family: var(--sans); font-size: 13.5px; line-height: 1.65; color: var(--text2); }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tags span { font-size: 9.5px; letter-spacing: .06em; padding: 4px 9px; border-radius: 12px; border: 1px solid var(--border2); color: var(--text2); }
+.course .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+.course .cases { border-left: 1px solid var(--border); display: grid; grid-template-rows: repeat(3, 1fr); }
+.case { --k: var(--c1); display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 16px 22px;
+        text-decoration: none; border-bottom: 1px solid var(--border); transition: background .15s; }
+.case:last-child { border-bottom: 0; }
+.case:hover { background: rgba(255,255,255,0.025); }
+.case .n { font-family: var(--sans); font-weight: 800; font-size: 34px; color: transparent; -webkit-text-stroke: 1.2px var(--k); grid-row: span 2; }
+.case b { font-family: var(--sans); font-weight: 700; font-size: 15px; color: var(--text1); }
+.case span { font-size: 11px; color: var(--text3); line-height: 1.5; }
+.how { margin-top: 56px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.how div { border-top: 1px solid var(--border2); padding-top: 14px; }
+.how h4 { font-family: var(--sans); font-weight: 700; font-size: 15px; color: var(--text1); margin-bottom: 6px; }
+.how p { font-family: var(--sans); font-size: 12.5px; line-height: 1.6; color: var(--text2); }
+.more { margin-top: 16px; border: 1px dashed var(--border2); border-radius: 10px; padding: 18px 22px; font-size: 11px; color: var(--text3); }
+@media (max-width: 900px) { .course { grid-template-columns: minmax(0, 1fr); } .course .cases { border-left: 0; border-top: 1px solid var(--border); } .how { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="logo-block">
+      <a class="logo" href="learn.html">Slensvik<span>learn</span></a>
+      <div class="logo-sub">Courses · interactive case studies · real bank data</div>
+    </div>
+    <div data-intel-nav></div>
+    <div class="header-meta">
+      <div class="meta-pill ok"><span class="led"></span><span>Computed in your browser</span></div>
+      <div class="meta-pill" id="pillCourses">Courses <b>1</b></div>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="Learn">
+    <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+    <div class="hero-copy">
+      <div class="hero-kicker">◉ Learn</div>
+      <h1 class="hero-title">Models you can <em>take apart</em>.</h1>
+      <p class="hero-lede">Courses on quantitative modelling in banking, built on the data this site collects: Pillar 3 filings, prices, results.
+        Every chart is computed live from the data, so you can change an input and watch the model respond. Each course comes with an
+        Excel companion that does the same, cell by cell.</p>
+      <div class="hero-actions"><a class="btn-l primary" href="#catalog">The courses ↓</a></div>
+    </div>
+  </section>
+
+  <section class="catalog" id="catalog" aria-label="Courses"></section>
+
+  <section class="how" aria-label="How the courses work">
+    <div><h4>Real data, not textbook data</h4><p>Loan books from the banks' own Pillar 3 filings, thirty bank stocks since 2010, risk weights
+      bucket by bucket. The cases inherit the data's quirks, and the courses say how they were cleaned.</p></div>
+    <div><h4>Computed while you watch</h4><p>Simulations run, regressions fit and networks train in your browser. Change a lever and the model
+      recomputes; nothing on the course pages is a static picture.</p></div>
+    <div><h4>An Excel companion</h4><p>Every course ships a workbook with the same models in live formulas, so the numbers can be traced cell by
+      cell, and matched against the page.</p></div>
+  </section>
+  <p class="more">New courses are added here as they are taught.</p>
+
+  <footer>Built on the slensvik.com data platform: the European Banking Authority's Pillar 3 data hub, Oslo Børs prices and the banks' reports.</footer>
+</div>
+<script>
+// The catalog: one entry per course. A new course = a new page (learn-*.html) + an entry here.
+const COURSES = [{
+  href: 'learn-ml.html', when: 'November 2026', title: 'Modelling III · Machine learning',
+  lede: 'Three ways a model learns from bank data: a Monte Carlo simulation of credit losses, a regression that learns from its own forecast ' +
+        'errors, and a neural network that rediscovers the Basel capital rule from 258 data points.',
+  tags: ['Monte Carlo', 'Vasicek · Basel IRB', 'OLS · Fama-MacBeth', 'The Galton method', 'Neural networks', 'Gradient descent', 'Overfitting'],
+  files: [{ label: 'Excel workbook ↓', href: 'files/learn/ml-case-studies-nordic-banks.xlsx' }],
+  cases: [
+    { n: '01', k: 'var(--c1)', t: 'Monte Carlo simulation', s: 'How bad can a bank’s credit losses get? 5,000 simulated years for 16 Nordic IRB books.', a: '#mc' },
+    { n: '02', k: 'var(--c2)', t: 'Learning with OLS', s: 'Does a bank stock’s past volatility predict its future? 178 regressions on 30 Oslo banks.', a: '#ols' },
+    { n: '03', k: 'var(--c3)', t: 'A neural network', s: 'Can a network learn the capital rule from data? 13 weights, gradient descent, a validation set.', a: '#nn' },
+  ],
+}];
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('catalog');
+  for (const c of COURSES) {
+    const main = LK.el('div', { class: 'main' },
+      LK.el('div', { class: 'when', text: c.when }), LK.el('h3', { text: c.title }), LK.el('p', { class: 'lede', text: c.lede }),
+      LK.el('div', { class: 'tags' }, c.tags.map((t) => LK.el('span', { text: t }))),
+      LK.el('div', { class: 'acts' }, LK.el('a', { class: 'btn-l primary', href: c.href, text: 'Open the course →' }),
+        c.files.map((f) => LK.el('a', { class: 'btn-l', href: f.href, download: true, text: f.label }))));
+    const cases = LK.el('div', { class: 'cases' }, c.cases.map((k) => LK.el('a', { class: 'case', href: c.href + k.a, style: { '--k': k.k } },
+      LK.el('span', { class: 'n', text: k.n }), LK.el('b', { text: k.t }), LK.el('span', { text: k.s }))));
+    box.append(LK.el('article', { class: 'course' }, main, cases));
+  }
+  document.querySelector('#pillCourses b').textContent = String(COURSES.length);
+  LK.sky(document.getElementById('sky'), { layers: [3, 5, 5, 2], anchor: 0.7, seed: 11 });
+});
+</script>
+</body>
+</html>

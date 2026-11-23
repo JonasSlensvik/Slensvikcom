@@ -261,6 +261,8 @@
     { kind: 'page', glyph: '⊕', tick: 'WORLD',       name: 'World intelligence — markets, rates, conflict, shipping, sanctions', href: 'world.html' },
     { kind: 'page', glyph: '▥', tick: 'FASTRENTE',   name: 'Fixed-rate mortgage strategy',              href: 'fastrente.html' },
     { kind: 'page', glyph: '◧', tick: 'BANKS',       name: 'Norwegian banks — credit-stress ladder, exposures, capital', href: 'banks.html' },
+    { kind: 'page', glyph: '✦', tick: 'LEARN',       name: 'Learn — courses and interactive case studies on bank data', href: 'learn.html' },
+    { kind: 'page', glyph: '✦', tick: 'ML COURSE',   name: 'Machine learning on bank data — Monte Carlo, OLS learning, a neural network', href: 'learn-ml.html' },
     { kind: 'page', glyph: '◇', tick: 'TERMINAL',    name: 'Front page — instrument gateway',           href: 'index.html' },
   ];
 
@@ -440,6 +442,7 @@
     { href: 'world.html',       label: 'World' },
     { href: 'banks.html',       label: 'Banks' },
     { href: 'fastrente.html',    label: 'Fastrente' },
+    { href: 'learn.html',        label: 'Learn' },
   ];
 
   function injectNav() {
@@ -450,7 +453,7 @@
     nav.className = 'site-nav';
     nav.setAttribute('aria-label', 'Site');
     nav.innerHTML = NAV_PAGES.map(p =>
-      `<a class="sn-link${p.href === here ? ' active' : ''}" href="${p.href}">${p.label}</a>`
+      `<a class="sn-link${p.href === here || (p.href === 'learn.html' && here.startsWith('learn-')) ? ' active' : ''}" href="${p.href}">${p.label}</a>`
     ).join('');
     // ⌘K affordance chip
     const k = document.createElement('button');

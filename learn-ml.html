@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machine learning on bank data · Learn · Slensvik</title>
+<meta name="description" content="Three interactive case studies on real Nordic bank data: a Monte Carlo credit-loss simulation, the Galton method (OLS that learns from its own forecast errors) and a neural network that learns the Basel risk-weight rule — built step by step and computed live in the browser.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/intel.css">
+<link rel="stylesheet" href="assets/learn.css?v=20261123">
+<script src="assets/intel.js?v=20261123"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
+<script src="assets/learn-kit.js?v=20261123" defer></script>
+<script src="assets/learn-ml-mc.js?v=20261123" defer></script>
+<script src="assets/learn-ml-ols.js?v=20261123" defer></script>
+<script src="assets/learn-ml-nn.js?v=20261123" defer></script>
+<style>
+#mc { --k: var(--c1); } #ols { --k: var(--c2); } #nn { --k: var(--c3); }
+.fig-mcmap { height: 380px; } .fig-sm { height: 250px; } .fig-md { height: 300px; } .fig-lg { height: 360px; }
+.zctl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.zctl .lab { font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--text3); }
+.readout { font-size: 11px; color: var(--text2); line-height: 1.6; margin-top: 8px; min-height: 36px; }
+.readout b { color: var(--text1); font-weight: 600; }
+.counter { font-family: var(--sans); font-weight: 700; font-size: 20px; color: var(--text1); }
+.counter small { font-family: var(--mono); font-size: 10px; color: var(--text3); font-weight: 400; margin-left: 6px; }
+.bankset button { min-width: 0; }
+.net-out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.net-out > div { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+.net-out .l { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); display: flex; gap: 6px; align-items: center; }
+.net-out .l i { width: 12px; height: 2px; background: var(--c); display: inline-block; }
+.net-out .v { font-family: var(--sans); font-weight: 700; font-size: 20px; color: var(--text1); }
+.net-out .s { font-size: 10px; color: var(--text3); }
+.llm td:first-child { color: var(--text3); white-space: nowrap; }
+.dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.dl a { text-decoration: none; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--border);
+        border-radius: 8px; background: var(--panel); }
+.dl a:hover { border-color: var(--border3); }
+.dl a b { color: var(--text1); font-weight: 600; font-size: 12px; }
+.dl a span { font-size: 10.5px; color: var(--text3); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="logo-block">
+      <a class="logo" href="learn.html">Slensvik<span>learn</span></a>
+      <div class="logo-sub">Modelling III · machine learning on bank data</div>
+    </div>
+    <div data-intel-nav></div>
+    <div class="header-meta">
+      <div class="meta-pill ok"><span class="led"></span><span>Computed in your browser</span></div>
+      <div class="meta-pill">Data <b>Pillar 3 · Oslo Børs</b></div>
+      <div class="meta-pill">Snapshot <b>20 Nov 2026</b></div>
+    </div>
+  </header>
+
+  <nav class="rail" id="rail" aria-label="Sections">
+    <a href="#top">Overview</a>
+    <span class="ch" style="--k:var(--c1)"><b>01</b> Monte Carlo</span><a href="#mc-book">The book</a><a href="#mc-sim">Simulate</a><a href="#mc-results">The tail</a>
+    <span class="ch" style="--k:var(--c2)"><b>02</b> OLS learning</span><a href="#ols-data">The data</a><a href="#ols-learn">Learn</a><a href="#ols-test">Test</a>
+    <span class="ch" style="--k:var(--c3)"><b>03</b> Neural network</span><a href="#nn-build">Build</a><a href="#nn-train">Train</a><a href="#nn-results">Judge</a>
+    <a href="#method">Method</a>
+  </nav>
+
+  <!-- ═══ HERO ═══════════════════════════════════════════════════════════════════════════════════════════ -->
+  <section class="hero" id="top" aria-label="Overview">
+    <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+    <div class="hero-copy">
+      <div class="hero-kicker">◉ Course · Modelling III · Machine learning</div>
+      <h1 class="hero-title">Three ways a model <em>learns</em> from bank data.</h1>
+      <p class="hero-lede">A Monte Carlo simulation, a regression that learns from its own forecast errors, and a neural network —
+        each built step by step on real Nordic bank data, and each computed live in your browser with the same formulas as the
+        course workbook. Pull the levers: nothing on this page is a picture.</p>
+      <div class="hero-actions">
+        <a class="btn-l primary" href="#mc">Start with Monte Carlo →</a>
+        <a class="btn-l" href="files/learn/ml-case-studies-nordic-banks.xlsx" download>Excel workbook ↓</a>
+        <a class="btn-l" href="learn.html">All courses</a>
+      </div>
+    </div>
+  </section>
+  <div class="cards">
+    <a class="card" href="#mc" style="--k:var(--c1)"><span class="n">01</span><h3>Monte Carlo</h3>
+      <p>How bad can a bank's credit losses get? Five thousand simulated years for the IRB loan books of sixteen Nordic banks.</p>
+      <span class="res" id="resMC">Loading …</span><span class="go">Simulate</span></a>
+    <a class="card" href="#ols" style="--k:var(--c2)"><span class="n">02</span><h3>Learning with OLS</h3>
+      <p>Does a bank stock's past volatility predict its future? 178 monthly regressions on thirty Oslo-listed banks: the Galton method.</p>
+      <span class="res" id="resOLS">Loading …</span><span class="go">Learn the correction</span></a>
+    <a class="card" href="#nn" style="--k:var(--c3)"><span class="n">03</span><h3>A neural network</h3>
+      <p>Can a network learn the capital rule from data? Thirteen weights, trained by gradient descent on 258 corporate PD buckets.</p>
+      <span class="res" id="resNN">Loading …</span><span class="go">Train it</span></a>
+  </div>
+
+  <!-- ═══ CHAPTER 1 · MONTE CARLO ════════════════════════════════════════════════════════════════════════ -->
+  <section class="chapter" id="mc">
+    <div class="chapter-head"><span class="big">01</span><span class="kick">Chapter one · Monte Carlo simulation</span>
+      <h2>How bad can a bank's credit losses get in a bad year?</h2></div>
+    <p class="chapter-lede">A loan book holds thousands of borrowers, each with a probability of default (PD) and a loss given
+      default (LGD). In an average year a predictable share defaults: the <b>expected loss</b>, priced into margins and provisions.
+      Capital is for the bad years, when the economy turns and defaults cluster. Nobody can wait a thousand years to see a
+      1-in-1000 year, so we simulate them.</p>
+    <div class="steps"><a href="#mc-book"><b>01</b>The book</a><a href="#mc-sim"><b>02</b>Simulate</a><a href="#mc-results"><b>03</b>Read the tail</a></div>
+
+    <section class="step" id="mc-book">
+      <div class="step-head"><span class="no">Step 1</span><h3>The book</h3>
+        <p>Every bank on the internal-ratings-based approach publishes its loan book PD bucket by PD bucket (Pillar 3 template CR6).
+          Pick a bank: everything in this chapter follows.</p></div>
+      <div class="ctl"><span class="lab">Bank</span><div class="chipset bankset" id="mcBanks"></div></div>
+      <div class="kpis" id="mcKpis"></div>
+      <div class="grid g-wide" style="margin-top:14px">
+        <div class="panel">
+          <h4><span class="g">◉</span>The book on one chart <small>each bubble = one PD bucket of one segment · size = exposure</small></h4>
+          <div class="lk-legend" id="mcMapLeg"></div>
+          <div class="fig fig-mcmap" id="mcMap"></div>
+          <div class="zctl"><span class="lab">The economy Z</span>
+            <input type="range" class="wide" id="mcZ" min="-3.5" max="3" step="0.01" value="0" aria-label="State of the economy Z">
+            <output id="mcZv" class="num">0.00</output></div>
+          <div class="readout" id="mcZread"></div>
+        </div>
+        <div class="panel">
+          <h4><span class="g">ƒ</span>One formula drives everything</h4>
+          <div class="prose" style="font-size:12.5px">
+            <p>Drag the economy into a recession: every bucket's default rate moves right, from its PD to its PD in that year.
+              The formula is Vasicek's one-factor model, the engine of the Basel IRB rules:</p></div>
+          <div class="formula" style="margin:12px 0">PD(<span class="v">Z</span>) = Φ( ( Φ⁻¹(PD) − √<span class="v">R</span> · <span class="v">Z</span> ) ÷ √(1 − <span class="v">R</span>) )
+            <small><b>Z</b> is the economy: a standard normal draw, 0 on average, −3.09 in a 1-in-1000 year. <b>R</b> is the asset
+              correlation Basel assigns: 15% for mortgages, 3–16% for other retail and 12–24% for corporates, both falling with PD.</small></div>
+          <div class="formula">loss = Σ EAD × LGD × PD(<span class="v">Z</span>)<br>K = LGD × [ PD(Z = −3.09) − PD ] × maturity adj.<br>RWEA = 12.5 × K × EAD
+            <small>Loss in a year with economy Z, summed over every bucket. K is the Basel capital per unit of exposure: the loss in
+              a 1-in-1000 year beyond the expected loss.</small></div>
+        </div>
+      </div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="panel">
+          <h4><span class="g">≈</span>Do five lines of maths reproduce the bank's own numbers?</h4>
+          <div class="sub">Risk-weighted exposure from our formula against what the bank reported, by segment. Corporates often come
+            out above 1: the SME supporting factor and size adjustment are left out.</div>
+          <div class="lk-legend" id="mcRwaLeg"></div>
+          <div class="fig fig-sm" id="mcRwa"></div>
+        </div>
+        <div class="panel">
+          <h4><span class="g">▤</span>The book by segment</h4>
+          <div id="mcSegTable" style="overflow-x:auto"></div>
+          <p class="note" style="margin-top:10px">Performing exposures only: loans already in default are left out, because their
+            loss is behind them and provided for. EAD, EL and RWEA in millions of the bank's currency.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="mc-sim">
+      <div class="step-head"><span class="no">Step 2</span><h3>Simulate five thousand years</h3>
+        <p>One simulated year is one draw of the economy. Draw a uniform random number U, turn it into a normal Z with the inverse
+          CDF, work out every bucket's default rate in that economy, add up the losses. Repeat.</p></div>
+      <div class="ctl" id="mcCtl">
+        <button class="play" id="mcPlay" type="button">▶ Play</button>
+        <button class="play ghost" id="mcSkip" type="button">Skip to the end</button>
+        <span class="grp"><span class="lab">Draws</span><span class="seg" id="mcMode"></span></span>
+        <span class="grp"><span class="lab">Years</span><span class="seg" id="mcYears"></span></span>
+        <span class="grp range"><span class="lab">Factor correlation</span><input type="range" id="mcRho" min="0" max="1" step="0.05" value="1"><output id="mcRhoV">1.00</output></span>
+        <span class="grp range"><span class="lab">PD ×</span><input type="range" id="mcPdm" min="0.5" max="3" step="0.1" value="1"><output id="mcPdmV">1.0</output></span>
+        <span class="grp range"><span class="lab">LGD ×</span><input type="range" id="mcLgdm" min="0.5" max="2" step="0.1" value="1"><output id="mcLgdmV">1.0</output></span>
+        <span class="grp"><span class="lab">Confidence</span><span class="seg" id="mcConf"></span></span>
+      </div>
+      <div class="grid g3">
+        <div class="panel"><h4><span class="g">1</span>Draw U, turn it into Z</h4>
+          <div class="sub">U is uniform between 0 and 1. The curve Φ⁻¹ turns it into a normal Z. A small U is a bad year.</div>
+          <div class="fig fig-md" id="mcUZ"></div></div>
+        <div class="panel"><h4><span class="g">2</span>Z sets the year's loss</h4>
+          <div class="sub">With one common factor the loss is a curve in Z. Lower the factor correlation and households and corporates
+            get their own bad years: the curve becomes a cloud.</div>
+          <div class="fig fig-md" id="mcZL"></div></div>
+        <div class="panel"><h4><span class="g">3</span>The years pile up</h4>
+          <div class="sub">Loss in the year as a share of the book. Most years are mild; the long right tail is what capital is for.</div>
+          <div class="fig fig-md" id="mcHist"></div></div>
+      </div>
+      <div class="grid g-wide-r" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">#</span>Years simulated</h4>
+          <div class="counter" id="mcCount">0<small>of 5 000</small></div>
+          <div class="readout" id="mcSimRead"></div>
+          <p class="note" style="margin-top:8px">Frozen draws are the course workbook's 5,000 (seed 2022), so the numbers match the
+            Excel file. Live draws are new each time: play it twice and compare.</p></div>
+        <div class="panel"><h4><span class="g">→</span>The average settles. The tail does not.</h4>
+          <div class="sub">Running average of the simulated losses against the formula's expected loss (left), and the running loss
+            at the chosen confidence level against the formula (right).</div>
+          <div class="lk-legend" id="mcConvLeg"></div>
+          <div class="grid g2"><div class="fig fig-sm" id="mcConvEL"></div><div class="fig fig-sm" id="mcConvVaR"></div></div></div>
+      </div>
+    </section>
+
+    <section class="step" id="mc-results">
+      <div class="step-head"><span class="no">Step 3</span><h3>Read the tail</h3>
+        <p>Expected loss is the average year. Unexpected loss is how much worse a bad year can be: that is what capital absorbs.
+          Basel sets it at the 99.9% quantile, a 1-in-1000 year.</p></div>
+      <div class="kpis" id="mcRes"></div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">↗</span>Loss at each return period</h4>
+          <div class="sub">How much the book loses once in N years: the simulation (dots, while it has enough years beyond the point)
+            against the closed-form formula (line, one common factor).</div>
+          <div class="lk-legend" id="mcQLeg"></div>
+          <div class="fig fig-md" id="mcQ"></div></div>
+        <div class="panel"><h4><span class="g">▥</span>Losses against capital</h4>
+          <div class="sub">The expected loss is covered by earnings; the unexpected loss by capital. The bank's CET1 also covers its
+            other risks, so it should be well above this book's credit tail.</div>
+          <div class="lk-legend" id="mcCapLeg"></div>
+          <div class="fig fig-md" id="mcCap"></div></div>
+      </div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">◧</span>Where the tail comes from</h4>
+          <div class="sub">Each segment's expected loss against its average loss in the worst simulated years (beyond the confidence
+            level).</div>
+          <div class="lk-legend" id="mcTailLeg"></div>
+          <div class="fig fig-sm" id="mcTail"></div></div>
+        <div class="panel"><h4><span class="g">N</span>How bad is a 1-in-N year?</h4>
+          <div id="mcNTable" style="overflow-x:auto"></div></div>
+      </div>
+      <div class="try" style="margin-top:14px"><h5>Try this</h5><ol>
+        <li>Switch to <b>Live</b> draws and play five times. Why does the 99.9% loss jump around while the average hardly moves?</li>
+        <li>Lower the <b>factor correlation</b> to 0.5. Which number falls, and why can't the Basel formula, which has one factor, see it?</li>
+        <li>Set <b>PD × 2</b>. Does the expected loss double? Does the unexpected loss?</li>
+        <li>Compare <b>DNB</b>, <b>Handelsbanken</b> and <b>SBAB</b>. Who has the fattest tail relative to the size of the book, and why?</li>
+      </ol></div>
+    </section>
+  </section>
+
+  <!-- ═══ CHAPTER 2 · OLS / GALTON ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="chapter" id="ols">
+    <div class="chapter-head"><span class="big">02</span><span class="kick">Chapter two · learning with OLS</span>
+      <h2>Does a bank stock's past volatility predict its future?</h2></div>
+    <p class="chapter-lede">The naive forecast says next year will look like last year. The <b>Galton method</b> (Barroso and
+      Saxena; applied to Oslo Børs in Slensvik, 2021) checks that forecast against what actually happened, month after month,
+      and learns how far to trust it. Underneath it is ordinary least squares, repeated 178 times.</p>
+    <div class="steps"><a href="#ols-data"><b>01</b>The data</a><a href="#ols-learn"><b>02</b>Learn the correction</a><a href="#ols-test"><b>03</b>Test it, then use it</a></div>
+
+    <section class="step" id="ols-data">
+      <div class="step-head"><span class="no">Step 1</span><h3>From prices to volatility</h3>
+        <p>Dividend-adjusted daily closes of the thirty Oslo-listed banks, January 2010 to 20 November 2026. At every month-end
+          each bank gets two numbers: its volatility over the past 12 months and over the next 12.</p></div>
+      <div class="grid g-wide">
+        <div class="panel"><h4><span class="g">◆</span>One bank, one month-end, two windows <small>drag along the chart</small></h4>
+          <div class="lk-legend" id="olsDnbLeg"></div>
+          <div class="fig fig-lg" id="olsDnb"></div>
+          <div class="readout" id="olsDnbRead"></div></div>
+        <div class="panel"><h4><span class="g">σ</span>What one volatility is</h4>
+          <div class="prose" style="font-size:12.5px"><p>Take the 252 daily log returns in a window, ln(P<sub>t</sub> ÷ P<sub>t−1</sub>),
+            and their standard deviation. Multiply by √252 to make it annual: that is <b>σ</b>. The average return times 252
+            is <b>μ</b>.</p>
+            <p>The past window gives the forecast; the next window is what actually happened. The pair at one month-end is one
+              observation. Thirty banks over 178 month-ends give 3,920 of them.</p>
+            <p>A bank enters a month only when it was listed for the whole past window and traded on at least 80% of the days in
+              both windows. Small savings banks trade thinly, so their daily volatility is noisier. That is part of the story.</p></div>
+          <div class="formula" style="margin-top:12px">σ = SD( ln P<sub>t</sub> − ln P<sub>t−1</sub> ) × √252</div></div>
+      </div>
+      <div class="panel" style="margin-top:14px"><h4><span class="g">▦</span>The volatility weather map <small>30 banks × 178 month-ends · click a cell to study that month below</small></h4>
+        <div class="sub">Colour = each bank's volatility over the past 12 months. The storms of 2011, March 2020 and 2022 hit every
+          bank at once, which is why the future is partly predictable from the past.</div>
+        <div class="fig" id="olsHeat"></div>
+        <div class="lk-legend" id="olsHeatLeg" style="margin-top:8px"></div></div>
+    </section>
+
+    <section class="step" id="ols-learn">
+      <div class="step-head"><span class="no">Step 2</span><h3>Learn the correction</h3>
+        <p>Each month, regress next year's volatility on last year's across the banks: y = g₀ + g₁·x. Then average the 178
+          intercepts and slopes over time (Fama-MacBeth). The averages are the learned parameters.</p></div>
+      <div class="ctl">
+        <button class="play" id="olsPlay" type="button">▶ Play the months</button>
+        <span class="grp"><span class="lab">Variable</span><span class="seg" id="olsVar"></span></span>
+        <span class="grp range"><span class="lab">Month-end</span><input type="range" class="wide" id="olsMonth" min="0" max="177" step="1" value="156"><output id="olsMonthV">2024-01</output></span>
+      </div>
+      <div class="grid g2">
+        <div class="panel"><h4><span class="g">◇</span>One month: past against future</h4>
+          <div class="lk-legend" id="olsScLeg"></div>
+          <div class="fig fig-lg" id="olsScatter"></div>
+          <div class="readout" id="olsScRead"></div></div>
+        <div class="panel"><h4><span class="g">≋</span>Every month's slope <small>Figure 1 of the thesis, for banks</small></h4>
+          <div class="lk-legend" id="olsSlLeg"></div>
+          <div class="fig fig-lg" id="olsSlope"></div>
+          <div class="readout" id="olsSlRead"></div></div>
+      </div>
+      <div class="grid g-wide" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">T1</span>The thesis' Table 1, recomputed for the banks</h4>
+          <div id="olsT1" style="overflow-x:auto"></div>
+          <p class="note" style="margin-top:8px">Thesis: Slensvik (2021), Table 1, daily data on every Oslo stock 1980–2019. Intercepts
+            are not comparable (the thesis σ is daily, ours annualised); slopes, t-statistics and R² are.</p></div>
+        <div class="panel"><h4><span class="g">?</span>Why the slope is below one</h4>
+          <div class="prose" style="font-size:12.5px"><p>A slope of 1 would mean the past is the forecast. A slope of 0.5 means
+            half of a bank's distance from the average survives into next year. The rest was noise in the estimate, or a calm or
+            stormy year that passed. That is <b>regression to the mean</b>, which Francis Galton found in 1886 in the heights of
+            parents and children.</p>
+            <p>So the learned forecast shrinks every bank towards the middle: σ̂ = ḡ₀ + ḡ₁·σ<sub>past</sub>. Switch to mean
+              return: the slope turns slightly negative, as it did in the thesis. Risk is predictable; returns are not.</p></div></div>
+      </div>
+    </section>
+
+    <section class="step" id="ols-test">
+      <div class="step-head"><span class="no">Step 3</span><h3>Test it, then use it</h3>
+        <p>Out of sample: at each month-end, forecast every bank's next 12 months twice. The naive forecast uses its past value; the
+          Galton forecast uses ḡ₀ + ḡ₁ × past value, with only the coefficients known at the time. Then score both against what
+          happened.</p></div>
+      <div class="ctl"><span class="grp range"><span class="lab">Learning period L (months)</span><input type="range" id="olsL" min="12" max="120" step="1" value="36"><output id="olsLV">36</output></span>
+        <span class="note">A month's coefficients are known 12 months later, when its future window has passed. The thesis used L = 120.</span></div>
+      <div class="kpis" id="olsKpis"></div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">▥</span>Forecast error by year <small>mean squared error, lower is better</small></h4>
+          <div class="lk-legend" id="olsYrLeg"></div>
+          <div class="fig fig-md" id="olsYears"></div></div>
+        <div class="panel"><h4><span class="g">→</span>The model in use: the next 12 months <small>from 20 Nov 2026</small></h4>
+          <div class="lk-legend" id="olsTodayLeg"></div>
+          <div class="fig" id="olsToday"></div></div>
+      </div>
+      <div class="grid g-wide" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">≡</span>Other choices of frequency and history <small>same method, computed offline</small></h4>
+          <div id="olsRob" style="overflow-x:auto"></div>
+          <p class="note" style="margin-top:8px">Below 1.00 in the last column: the learned correction beats the naive forecast out of
+            sample. With the thesis' 60-month window the bank sample gets short (83 test months) and the gain disappears.</p></div>
+        <div class="try"><h5>Try this</h5><ol>
+          <li>Pick <b>2020-01</b>, just before COVID. What happens to the intercept, and why?</li>
+          <li>Switch to <b>mean return</b>. What happens to the slope and R², and what does that say about predicting returns
+            rather than risk?</li>
+          <li>Set the learning period to <b>12</b>, then <b>120</b> months. Does the test improve?</li>
+          <li>Which bank does the model expect to calm down most over the next 12 months?</li>
+        </ol>
+        <p class="note" style="margin-top:12px">The same method runs live in the <a href="galton.html" style="color:var(--amber)">Galton
+          portfolio</a>, on every Oslo stock.</p></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ═══ CHAPTER 3 · NEURAL NETWORK ═════════════════════════════════════════════════════════════════════ -->
+  <section class="chapter" id="nn">
+    <div class="chapter-head"><span class="big">03</span><span class="kick">Chapter three · neural networks</span>
+      <h2>Can a network learn the capital rule from data?</h2></div>
+    <p class="chapter-lede">Banks publish, bucket by bucket, how much capital their corporate loans need (the <b>risk weight</b>)
+      and the PD and LGD behind it. The rule that links them is the Basel IRB formula. Can a small neural network rediscover it
+      from 258 data points? And what does it get wrong?</p>
+    <div class="steps"><a href="#nn-build"><b>01</b>Build</a><a href="#nn-train"><b>02</b>Train</a><a href="#nn-results"><b>03</b>Judge</a></div>
+
+    <section class="step" id="nn-build">
+      <div class="step-head"><span class="no">Step 1</span><h3>Build the network</h3>
+        <p>Pillar 3 CR6, "Corporates – Other": every PD bucket of 21 Nordic IRB banks, 31 December 2025. A random 75% train the
+          network; the other 25% are kept aside to judge it.</p></div>
+      <div class="grid g2">
+        <div class="panel"><h4><span class="g">·</span>Meet the data <small>258 PD buckets · 21 banks</small></h4>
+          <div class="lk-legend" id="nnDataLeg"></div>
+          <div class="fig fig-lg" id="nnData"></div>
+          <p class="note" style="margin-top:8px">The cloud is not a line: risk weights rise steeply with PD, then flatten, and rise
+            faster when LGD is high. Different maturities and supervisory floors add noise.</p></div>
+        <div class="panel"><h4><span class="g">⌬</span>The network, live <small>move PD and LGD to send one loan through it</small></h4>
+          <div class="fig fig-md" id="nnNet"></div>
+          <div class="zctl"><span class="lab">PD</span><input type="range" id="nnPd" min="-8.1" max="-1.2" step="0.01" value="-4.605"><output id="nnPdV" class="num">1.00%</output>
+            <span class="lab">LGD</span><input type="range" id="nnLgd" min="0.05" max="0.65" step="0.01" value="0.40"><output id="nnLgdV" class="num">40%</output></div>
+          <div class="net-out" id="nnOut"></div></div>
+      </div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">ƒ</span>What one hidden neuron computes</h4>
+          <div class="formula">z<sub>j</sub> = b<sub>j</sub> + w<sub>j1</sub>·<span class="v">x₁</span> + w<sub>j2</sub>·<span class="v">x₂</span>
+            &nbsp;&nbsp;&nbsp; h<sub>j</sub> = 1 ÷ (1 + e<sup>−z<sub>j</sub></sup>)<br>
+            RW = c + v₁·h₁ + v₂·h₂ + … + v<sub>H</sub>·h<sub>H</sub>
+            <small>x₁ is ln(PD) and x₂ is LGD, both standardised with the training rows' mean and standard deviation. Each hidden neuron
+              is a little logit model; the output is a linear regression on the neurons. Three neurons give 13 weights to learn.</small></div></div>
+        <div class="panel"><h4><span class="g">⇄</span>Two layers of weights, two jobs</h4>
+          <div class="prose" style="font-size:12.5px"><p>The <b>w</b>'s and <b>b</b>'s sit inside each neuron and decide <em>when it
+            switches on</em>: which combinations of PD and LGD light it up. The <b>v</b>'s and <b>c</b> decide <em>how much each
+            neuron counts</em> in the final risk weight.</p>
+            <p>Think of three junior analysts, each with their own small logit scorecard, and a credit committee that blends their
+              scores. Training adjusts both at once.</p></div></div>
+      </div>
+    </section>
+
+    <section class="step" id="nn-train">
+      <div class="step-head"><span class="no">Step 2</span><h3>Train it</h3>
+        <p>One epoch: run the training buckets through the network, measure the error, compute the gradient (the slope of the error
+          with respect to every weight) and step every weight against it, w ← w − α·gradient. Repeat.</p></div>
+      <div class="ctl" id="nnCtl">
+        <button class="play" id="nnPlay" type="button">▶ Train</button>
+        <button class="play ghost" id="nnStep" type="button">+1 epoch</button>
+        <button class="play ghost" id="nnReset" type="button">Reset</button>
+        <span class="grp range"><span class="lab">Learning rate α</span><input type="range" id="nnLr" min="0.05" max="3" step="0.05" value="1"><output id="nnLrV">1.00</output></span>
+        <span class="grp"><span class="lab">Hidden neurons</span><span class="seg" id="nnH"></span></span>
+        <span class="grp"><span class="lab">Epochs</span><span class="seg" id="nnEp"></span></span>
+        <button class="play ghost" id="nnSeed" type="button">New random start</button>
+      </div>
+      <div class="grid g2">
+        <div class="panel"><h4><span class="g">↘</span>The error, epoch by epoch <small>log scale</small></h4>
+          <div class="lk-legend" id="nnLossLeg"></div>
+          <div class="fig fig-md" id="nnLoss"></div>
+          <div class="readout" id="nnLossRead"></div></div>
+        <div class="panel"><h4><span class="g">∂</span>The slope of the error for every weight</h4>
+          <div class="sub">Each bar is the gradient of one weight: which way the error moves if that weight grows. Training steps
+            each weight against its bar. The bars shrink as the network reaches the bottom of the valley.</div>
+          <div class="fig fig-md" id="nnGrad"></div></div>
+      </div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">∿</span>What the network draws</h4>
+          <div class="lk-legend" id="nnFnLeg"></div>
+          <div class="fig fig-md" id="nnFn"></div>
+          <div class="zctl"><span class="lab">Curves at LGD</span><input type="range" id="nnFnLgd" min="0.1" max="0.6" step="0.01" value="0.40"><output id="nnFnLgdV">40%</output>
+            <span class="note">40% is the supervisory LGD for senior unsecured loans; 25% is typical for a bank with its own LGD model.</span></div></div>
+        <div class="panel"><h4><span class="g">▦</span>The whole surface <small>PD across, LGD up</small></h4>
+          <div class="zctl" style="margin:0 0 8px"><span class="seg" id="nnSurfView"></span></div>
+          <div class="fig fig-md" id="nnSurf"></div>
+          <div class="lk-legend" id="nnSurfLeg" style="margin-top:8px"></div></div>
+      </div>
+    </section>
+
+    <section class="step" id="nn-results">
+      <div class="step-head"><span class="no">Step 3</span><h3>Judge it</h3>
+        <p>The verdict comes from the validation buckets, which the network never trained on. The straight line uses the same two
+          inputs; the Basel formula is not fitted at all.</p></div>
+      <div class="panel"><h4><span class="g">✓</span>Scorecard <small>for the network as trained above</small></h4>
+        <div id="nnScore" style="overflow-x:auto"></div></div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">⊙</span>Validation buckets: predicted against actual</h4>
+          <div class="lk-legend" id="nnPvaLeg"></div>
+          <div class="fig fig-md" id="nnPva"></div>
+          <p class="note" style="margin-top:8px">The straight line even predicts negative risk weights for the safest buckets.</p></div>
+        <div class="panel"><h4><span class="g">◎</span>Inside the black box <small>each neuron's contribution vⱼ·hⱼ along PD</small></h4>
+          <div class="lk-legend" id="nnBoxLeg"></div>
+          <div class="fig fig-md" id="nnBox"></div>
+          <p class="note" style="margin-top:8px">Add the curves and the constant c and you get the network's risk weight. Naming them
+            ("a risk switch", "a safety discount") is how we open the black box a little; the weights themselves say nothing.</p></div>
+      </div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="panel"><h4><span class="g">⚠</span>Overfitting lab</h4>
+          <div class="sub">Train for 10,000 epochs and watch the two curves part: the training error keeps falling, the validation
+            error turns up. The best place to stop is the bottom of the validation curve.</div>
+          <div class="ctl" style="margin:0 0 10px"><button class="play" id="nnOverRun" type="button">▶ Train 10 000 epochs</button>
+            <span class="note" id="nnOverRead"></span></div>
+          <div class="lk-legend" id="nnOverLeg"></div>
+          <div class="fig fig-sm" id="nnOver"></div></div>
+        <div class="panel"><h4><span class="g">⇢</span>From 13 weights to a large language model</h4>
+          <table class="lk-table llm"><thead><tr><th></th><th>This network</th><th>A large language model</th></tr></thead><tbody>
+            <tr><td>Weights</td><td>13</td><td>billions to hundreds of billions</td></tr>
+            <tr><td>Training data</td><td>194 PD buckets</td><td>trillions of word pieces</td></tr>
+            <tr><td>Compute</td><td>~15 million operations</td><td>~10²⁵ operations on thousands of GPUs</td></tr>
+            <tr><td>Input</td><td>2 numbers we prepared</td><td>text, each token turned into a learned vector</td></tr>
+            <tr><td>Output</td><td>one risk weight</td><td>a probability for each of ~100,000 next tokens</td></tr>
+            <tr><td>Labels</td><td>risk weights banks reported</td><td>none: the next word is the label</td></tr>
+          </tbody></table>
+          <p class="note" style="margin-top:10px">The training loop is the same: weighted sums, a squashing curve, the error, its
+            gradient and a step downhill. An LLM adds attention, whose weights are recomputed from each sentence, and writes by
+            sampling its next word, a Monte Carlo draw like chapter one. Its hallucinations rhyme with this network's confident
+            answers where it has seen no data (see the surface at high LGD).</p></div>
+      </div>
+      <div class="try" style="margin-top:14px"><h5>Try this</h5><ol>
+        <li>Press <b>Reset</b> and step one epoch at a time. Watch the gradient bars and the curve in the first ten steps.</li>
+        <li>Set the learning rate to <b>0.2</b>, <b>1.5</b> and <b>2</b>. What happens to the error curve? (Then set it back to 1.)</li>
+        <li>Try <b>1</b> neuron, then <b>8</b>. Does a bigger network judge better on the validation buckets?</li>
+        <li>On the surface, switch to <b>difference</b>. Where does the network disagree with the regulation, and is that the data or
+          extrapolation?</li>
+      </ol></div>
+    </section>
+  </section>
+
+  <!-- ═══ METHOD & DOWNLOADS ═════════════════════════════════════════════════════════════════════════════ -->
+  <section class="chapter" id="method" style="--k:var(--text3)">
+    <div class="chapter-head"><span class="big">§</span><span class="kick">Method · data · downloads</span><h2>How this page works</h2></div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="prose" style="font-size:12.5px">
+        <p><b>Everything is computed in your browser</b> from three small data files, with the formulas of the course workbook:
+          Monte Carlo draws and the Vasicek losses, 178 monthly regressions and their out-of-sample test, and a neural network trained
+          by full-batch gradient descent. With the frozen draws and the default settings the numbers match the Excel workbook.</p>
+        <p><b>Monte Carlo.</b> EBA Pillar 3 data hub, template CR6 as filed, 31 December 2025, collected by slensvik.com. Sixteen IRB
+          banks whose filings are consistent: each bucket's PD lies inside its PD range and the Basel formula reproduces the reported
+          RWEA. Left out: <span id="mcExcluded">Nordea, DLR Kredit, Landshypotek, AL Sydbank, Ziklo Bank</span>. DNB and SpareBank 1
+          Østlandet file no bucket PDs; theirs are EL ÷ (LGD × EAD). Basel formulas follow CRR articles 153–154 and 162 (no 1.06
+          scaling factor since 2025; maturity between 1 and 5 years).</p>
+        <p><b>OLS learning.</b> Daily closes adjusted for dividends, 4 January 2010 to 20 November 2026, all thirty Oslo-listed banks.
+          Past and future windows of 252 trading days at each month-end; 178 month-ends from January 2011 to October 2025.</p>
+        <p><b>Neural network.</b> CR6 "Corporates – Other", fine PD buckets, 31 December 2025; a bucket is kept when its PD lies inside
+          its own range, its risk weight is below 300% and its exposure is at least EUR 10m. Random 75/25 split (seed 2); the
+          default starting weights are the workbook's (seed 42).</p>
+      </div>
+      <div>
+        <div class="dl">
+          <a href="files/learn/ml-case-studies-nordic-banks.xlsx" download><b>The course workbook (Excel) ↓</b>
+            <span>14 sheets, about 162,000 live formulas, Excel 2007-compatible. The same three cases, cell by cell.</span></a>
+          <a href="data/learn/ml-mc.json"><b>ml-mc.json</b><span>16 banks' IRB books by PD bucket, and the 5,000 frozen draws.</span></a>
+          <a href="data/learn/ml-ols.json"><b>ml-ols.json</b><span>3,920 bank-months of past and future volatility and return.</span></a>
+          <a href="data/learn/ml-nn.json"><b>ml-nn.json</b><span>258 corporate PD buckets with the train/validation split.</span></a>
+        </div>
+        <p class="note" style="margin-top:14px">References: Vasicek (2002), "The distribution of loan portfolio value", <i>Risk</i>.
+          Basel Committee (2005), "An explanatory note on the Basel II IRB risk weight functions". Barroso and Saxena (2021), "Lest we
+          forget: learn from out-of-sample forecast errors when optimizing portfolios", <i>Review of Financial Studies</i>.
+          Slensvik (2021), "Learning from out-of-sample errors in Norway's stock market", MSc thesis, Católica Lisbon School of
+          Business and Economics. Fama and MacBeth (1973), <i>Journal of Political Economy</i>.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>Data: European Banking Authority (Pillar 3 data hub), Oslo Børs prices (dividend-adjusted), snapshot 20 November 2026,
+    collected by slensvik.com. Built for the course Modelling III · Machine learning. <a href="learn.html">More courses →</a></footer>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  LK.sky(document.getElementById('sky'), { layers: [2, 4, 3, 1], anchor: 0.72 });
+  LK.rail('#rail');
+});
+</script>
+</body>
+</html>

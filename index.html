@@ -216,6 +216,7 @@
   /* ─── Bento layout: World is the feature card ─────────────────────────── */
   .gateways.bento { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1180px; }
   .gw.span2 { grid-column: span 2; }
+  .gw.span-all { grid-column: 1 / -1; }
   @media (max-width: 1080px) { .gateways.bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 720px)  { .gateways.bento { grid-template-columns: minmax(0, 1fr); max-width: 520px; } .gw.span2 { grid-column: span 1; } }
   .gw.feature { border-color: rgba(79,195,247,0.28); background:
@@ -306,7 +307,7 @@
 </head>
 <body>
 
-<script src="assets/intel.js?v=20261028"></script>
+<script src="assets/intel.js?v=20261123"></script>
 
 <canvas id="matrix-bg"></canvas>
 <div class="vignette"></div>
@@ -476,6 +477,25 @@
         <div class="gw-enter"><span>ENTER</span><span class="gw-arrow">→</span></div>
       </a>
 
+      <a class="gw span-all" href="learn.html">
+        <div class="gw-head">
+          <span class="gw-glyph" style="color:var(--amber)">✦</span>
+          <span class="gw-status live">COURSES</span>
+        </div>
+        <div class="gw-name">Learn<span class="gw-new">NEW</span></div>
+        <p class="gw-desc">
+          Courses on quantitative modelling in banking, computed live from the data on this site. First up: a Monte Carlo
+          simulation of sixteen Nordic banks' credit losses, the Galton method on thirty bank stocks, and a neural network that
+          learns the Basel capital rule from 258 Pillar 3 data points — each with an Excel companion.
+        </p>
+        <div class="gw-meta">
+          <span>Course <strong>Modelling III · ML</strong></span>
+          <span>Case studies <strong>3</strong></span>
+          <span>Computed <strong>in your browser</strong></span>
+        </div>
+        <div class="gw-enter"><span>ENTER</span><span class="gw-arrow">→</span></div>
+      </a>
+
     </nav>
 
     <div class="kbd-hint"><button type="button" onclick="INTEL.openPalette()">Press <kbd>⌘K</kbd> or <kbd>/</kbd> to jump to any ticker or page</button></div>
@@ -484,7 +504,7 @@
   <footer class="foot">
     <span>SLENSVIK<span style="color:var(--amber)">·</span>COM · 2026</span>
     <a class="health" id="footHealth" href="world.html#health"><i></i><span>data health …</span></a>
-    <span class="links"><a href="world.html">WORLD</a><a href="radar.html">RADAR</a><a href="portfolio.html">PORTFOLIO</a><a href="dossier.html">DOSSIER</a><a href="fastrente.html">FASTRENTE →</a></span>
+    <span class="links"><a href="world.html">WORLD</a><a href="radar.html">RADAR</a><a href="portfolio.html">PORTFOLIO</a><a href="dossier.html">DOSSIER</a><a href="fastrente.html">FASTRENTE</a><a href="learn.html">LEARN →</a></span>
   </footer>
 </div>
 
