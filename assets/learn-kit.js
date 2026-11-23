@@ -190,10 +190,18 @@
       go();
       return { redraw() { if (w) render(w); } };
     };
+    // run fn once: when el comes near the viewport, or earlier, when the browser is idle after load. Building a
+    // chapter's charts blocks the main thread for a few hundred ms, which a reader feels if it happens mid-scroll,
+    // so the chapters are warmed up one by one in idle time and scrolling in later finds them ready.
+    let warm = Promise.resolve();
+    const idle = window.requestIdleCallback ? (cb) => requestIdleCallback(cb, { timeout: 3000 }) : (cb) => setTimeout(cb, 200);
     LK.onVisible = function (el, fn, margin = '300px') {
-      if (!('IntersectionObserver' in window)) { fn(); return; }
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); fn(); } }, { rootMargin: margin });
+      let done = false, io = null;
+      const run = () => { if (done) return; done = true; if (io) io.disconnect(); fn(); };
+      if (!('IntersectionObserver' in window)) { run(); return; }
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) run(); }, { rootMargin: margin });
       io.observe(el);
+      warm = warm.then(() => new Promise((res) => idle(() => { run(); res(); })));
     };
 
     // styled d3 axis: faint domain, hairline solid grid optional, mono ticks
@@ -222,11 +230,19 @@
       if (!rail || !('IntersectionObserver' in window)) return;
       const links = LK.$$('a[href^="#"]', rail);
       const map = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+      // keep the active link in view by scrolling the rail sideways, and only the rail. Never scrollIntoView here:
+      // the page's scroll-padding-top makes the sticky rail count as hidden, so the browser pulled the whole page
+      // back up 48px at every section boundary, mid-scroll.
+      const reveal = (a) => {
+        const r = a.getBoundingClientRect(), box = rail.getBoundingClientRect(), pad = 24;
+        const dx = r.left < box.left + pad ? r.left - box.left - pad : r.right > box.right - pad ? r.right - box.right + pad : 0;
+        if (dx) rail.scrollTo({ left: rail.scrollLeft + dx, behavior: LK.reduced ? 'auto' : 'smooth' });
+      };
       const io = new IntersectionObserver((es) => {
         for (const e of es) if (e.isIntersecting) {
           links.forEach((a) => a.classList.remove('on'));
           const a = map.get(e.target.id);
-          if (a) { a.classList.add('on'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+          if (a) { a.classList.add('on'); reveal(a); }
         }
       }, { rootMargin: '-35% 0px -60% 0px' });
       for (const id of map.keys()) { const s = document.getElementById(id); if (s) io.observe(s); }
