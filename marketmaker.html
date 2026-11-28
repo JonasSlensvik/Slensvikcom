@@ -146,7 +146,7 @@
     font-family:var(--mono); font-size:8.5px; letter-spacing:.14em; text-transform:uppercase;
     padding:2px 7px; border:1px solid var(--border2); color:var(--text3);
   }
-  .src-pill.mock { color:var(--amber); border-color:rgba(245,166,35,0.4); background:rgba(245,166,35,0.06); }
+  .src-pill.off { color:var(--amber); border-color:rgba(245,166,35,0.4); background:rgba(245,166,35,0.06); }
   .src-pill.live { color:var(--green); border-color:rgba(67,224,151,0.4); background:rgba(67,224,151,0.06); }
 
   /* ─── Live market dashboard: option-chain OI split bar ─────────────── */
@@ -273,6 +273,10 @@
         <span class="meta"><strong id="mdSrc" class="src-pill">—</strong> <span id="mdAsOf">—</span></span>
       </div>
 
+      <div class="alpha-banner" id="mdOffline" style="display:none;margin-bottom:16px">
+        <span class="tag">Offline</span><span></span>
+      </div>
+
       <div class="kpis">
         <div class="kpi"><div class="kpi-lbl">BTC index</div><div class="kpi-val" id="mdIndex">—</div><div class="kpi-sub" id="mdIndexSub">—</div></div>
         <div class="kpi"><div class="kpi-lbl">DVOL</div><div class="kpi-val" id="mdDvol">—</div><div class="kpi-sub">30-day implied vol index</div></div>
@@ -329,6 +333,10 @@
       </div>
 
       <div id="adContent" style="display:none">
+        <div class="alpha-banner" id="adOffline" style="display:none;margin-bottom:16px">
+          <span class="tag">Offline</span><span></span>
+        </div>
+
         <div class="kpis">
           <div class="kpi"><div class="kpi-lbl">Equity</div><div class="kpi-val" id="adEquity">—</div><div class="kpi-sub" id="adEquitySub">—</div></div>
           <div class="kpi"><div class="kpi-lbl">Margin ratio</div><div class="kpi-val" id="adMarginRatio">—</div><div class="kpi-sub" id="adMarginSub">—</div></div>
@@ -601,7 +609,7 @@ function renderGates() {
 }
 
 /* ─── LIVE ORDER TEST (real Deribit production, 2026-09-03) ──────────────
-   Fixed historical result, not a live/mock feed like the sections below —
+   Fixed historical result, not a live feed like the sections below —
    tools/live_order_export.py joined the run's Parquet book capture with
    its order-event log; values rounded on the way in (see that tool and
    build_page_embed.py's precedent for why: the page prints 4-6 decimals,
@@ -756,6 +764,21 @@ const sgn  = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(5);
 const hhmm = iso => new Date(iso).toISOString().slice(11, 16);
 const fmtUsd0 = v => v == null ? '—' : '$' + Math.round(v).toLocaleString('en-US');
 const fmtPct4 = v => v == null ? '—' : (v * 100).toFixed(4) + '%';
+const ymdhm = iso => new Date(iso).toISOString().slice(0, 16).replace('T', ' ');
+
+/* ─── Pi monitor offline ─────────────────────────────────────────────────
+   The Pi writes every 30s, so a newest snapshot older than 5 minutes means
+   it has stopped, not that it is slow (it was unplugged on 2026-11-28 and
+   parked). The live sections then keep its last readings and say so, and
+   switch back to LIVE by themselves once snapshots arrive again. */
+const MM_STALE_MS = 5 * 60 * 1000;
+const mmStale = iso => Date.now() - new Date(iso).getTime() > MM_STALE_MS;
+function mmShowOffline(id, sinceIso, what) {
+  const el = document.getElementById(id);
+  el.style.display = sinceIso ? 'flex' : 'none';
+  if (sinceIso) el.lastElementChild.innerHTML =
+    `<strong>The Pi monitor has been offline since ${ymdhm(sinceIso)} UTC.</strong> ${what}`;
+}
 
 /* ─── LIVE MARKET DASHBOARD ──────────────────────────────────────────────
    Independent data layer from the paper-trades one above: reads
@@ -769,28 +792,7 @@ const fmtPct4 = v => v == null ? '—' : (v * 100).toFixed(4) + '%';
 const MD_COLOR = { index:'#4fc3f7', dvol:'#a78bfa', funding:'#f5a623' };
 let mdIndexChart = null, mdDvolChart = null, mdFundingChart = null;
 
-function mdBuildMock() {
-  let rng = 20260908;
-  const rand = () => (rng = (rng * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const n = 120, now = Date.now();
-  const index = [], perp = [], dvol = [];
-  let price = 78500, vol = 40, funding = 0.00003;
-  for (let i = 0; i < n; i++) {
-    const ts = new Date(now - (n - i) * 30000).toISOString();
-    price += (rand() - 0.5) * 60;
-    vol = Math.max(10, vol + (rand() - 0.5) * 0.3);
-    funding += (rand() - 0.5) * 0.000004;
-    index.push({ ts, index_price: price });
-    perp.push({ ts, price_change_24h: -0.8, current_funding: funding, funding_8h: funding });
-    dvol.push({ ts, dvol: vol });
-  }
-  const options = [{ ts: new Date(now).toISOString(), num_instruments: 900,
-    call_open_interest: 280000, put_open_interest: 150000,
-    underlying_price: price, atm_expiry: '—', atm_strike: Math.round(price / 500) * 500,
-    atm_iv_call: vol - 13, atm_iv_put: vol - 13 }];
-  return { index, perp, dvol, options, mock: true };
-}
-
+// null when the API has nothing to give (unreachable, or no snapshots yet)
 async function mdLoadData() {
   const [index, perp, dvol, options] = await Promise.all([
     getJSON('mm_index_snapshot?order=ts.desc&limit=500'),
@@ -799,9 +801,9 @@ async function mdLoadData() {
     getJSON('mm_options_market_snapshot?order=ts.desc&limit=1'),
   ]);
   if (index && index.length && perp && perp.length && dvol && dvol.length && options && options.length) {
-    return { index: [...index].reverse(), perp: [...perp].reverse(), dvol: [...dvol].reverse(), options, mock: false };
+    return { index: [...index].reverse(), perp: [...perp].reverse(), dvol: [...dvol].reverse(), options };
   }
-  return mdBuildMock();
+  return null;
 }
 
 function mdLineChart(canvasId, existing, points, color, label, fmt) {
@@ -867,10 +869,20 @@ function renderMarketDashboard(d) {
   document.getElementById('mdOiTotal').textContent = `${oiFmt(total)} BTC total · ${opt.num_instruments} instruments`;
   document.getElementById('mdOiMeta').textContent = `underlying ${fmtUsd0(Number(opt.underlying_price))} at last chain read`;
 
+  const stale = mmStale(lastIndex.ts);
   const src = document.getElementById('mdSrc');
-  src.textContent = d.mock ? 'MOCK' : 'LIVE';
-  src.className = 'src-pill ' + (d.mock ? 'mock' : 'live');
-  document.getElementById('mdAsOf').textContent = d.mock ? 'Pi monitor unreachable' : `updated ${hhmm(lastIndex.ts)} UTC`;
+  src.textContent = stale ? 'OFFLINE' : 'LIVE';
+  src.className = 'src-pill ' + (stale ? 'off' : 'live');
+  document.getElementById('mdAsOf').textContent = stale ? `last reading ${ymdhm(lastIndex.ts)} UTC` : `updated ${hhmm(lastIndex.ts)} UTC`;
+  mmShowOffline('mdOffline', stale ? lastIndex.ts : null,
+    'These are its last readings, not live ones. The section goes live again by itself when the Pi records again.');
+}
+
+function mdRenderNoData() {
+  const src = document.getElementById('mdSrc');
+  src.textContent = 'NO DATA';
+  src.className = 'src-pill off';
+  document.getElementById('mdAsOf').textContent = 'the API returned no snapshots';
 }
 
 /* ─── ACCOUNT & RISK (key-gated) ──────────────────────────────────────────
@@ -1296,7 +1308,11 @@ function adRender(d) {
     adRenderEmpty('adFillsBody', 7, 'NO FILLS YET — zero across every live test to date');
   }
 
-  document.getElementById('adAsOf').textContent = a.ts ? `updated ${hhmm(a.ts)} UTC` : '—';
+  const aStale = a.ts && mmStale(a.ts);
+  document.getElementById('adAsOf').textContent = !a.ts ? '—'
+    : aStale ? `last reading ${ymdhm(a.ts)} UTC · Pi offline` : `updated ${hhmm(a.ts)} UTC`;
+  mmShowOffline('adOffline', aStale ? a.ts : null,
+    'The figures below are its last readings, not the account’s current state.');
 
   renderExpiryTimeline(positions, orders);
   renderPackages(fills);
@@ -1454,8 +1470,12 @@ async function refreshPhaseD() {
   renderLiveOrderTest();
   renderC3Attempts();
 
+  // A failed refresh keeps whatever is already on screen.
+  let mdShown = false;
   async function refreshMarketDashboard() {
-    renderMarketDashboard(await mdLoadData());
+    const d = await mdLoadData();
+    if (d) { renderMarketDashboard(d); mdShown = true; }
+    else if (!mdShown) mdRenderNoData();
   }
   await refreshMarketDashboard();
   // Matches the Pi monitor's own poll interval — no point refreshing faster
