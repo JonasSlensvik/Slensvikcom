@@ -131,59 +131,58 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   commodities/vol, geopolitics, chokepoints, sanctions, Norway lens, live data-health table. Reads the
   ENEXT `api.world_*` tables (see `../ENEXT/docs/world-intel.md`); `?static=1` freezes animation for
   screenshots.
-- `banks.html` — Nordic banks (2026-11-11) above the Norwegian deep dive (2026-10-28), World shell. **Nordics** hero
-  (`assets/banks-nordic.js`, self-starting; d3 v7 + topojson-client + world-atlas 50m from jsDelivr): an SVG map of NO, SE, DK, FI
-  with Iceland in an inset (the copy sits over the Norwegian Sea; on phones it stacks above a tighter frame); banking groups at
-  their head office sized by Nordic credit exposure (CCyB1), collisions resolved with d3-force around the city; arcs = lending
-  into another Nordic country (amber) and from other EEA banks (magenta, from a node in Schleswig-Holstein); countries shaded by
-  market size / concentration / foreign lenders / IRB mortgage risk weight; latest-per-bank or a reference date. Market-share
-  panel per country and for the Nordics (bars coloured by home / other Nordic / other EEA); **Home markets** (`#nordic-home`,
-  2026-11-11): each bank's share of lending and deposits in NO/SE/DK/FI from the national statistics (`api.nordic_shares`,
-  `api.nordic_share_dates`, ENEXT `research/banks/national.py`) — country, measure and (Norway) banks/alliances tabs, bars with
-  the residual hatched, a d3 share-history chart (top six groups + residual, one colour per group from a fixed slot map, click
-  or slider to move the date); clicking a country on the map switches it. **The reporting season** (`#nordic-results`,
-  2026-11-11): every Nordic bank's quarterly report newest first (`api.nordic_report_feed` + `api.nordic_quarters`: net profit and
-  NII y/y, credit losses in annualised bp, ROE, C/I, CET1, link to the announcement), the season's medians and "who reports next"
-  (`api.nordic_report_upcoming`); the bank profile opens with **Quarterly results** (d3 stacked income, costs, losses, profit +
-  an eight-quarter table). **Capital and models across the Nordics** (`#nordic-capital`, 2026-11-12, `assets/banks-nordic-capital.js`,
-  self-starting after `BankNordic.ready`; it reads the registry, `open(lei)` and the tooltip from `window.BankNordic`): per bank CET1
-  against the requirement stack (P1 4.5 % + P2R CET1 + CBR, headroom shaded) and the OV1 composition, sortable, 24 rows until "show
-  all"; mortgage and corporate risk weights (CR6 performing vs CR4 SA, banks without a model pooled), the capital curve, the output floor
-  (`api.nordic_floor.floor_ratio`, IRB banks only), the CR9 back-test and CR8 model moves (`api.nordic_irb_classes`, `nordic_sa`,
-  `nordic_irb_scope`, `nordic_backtest`, `nordic_rwa_flow`). Norway's Capital section keeps its anchor `#capital` but its rail
-  label is "IRB". The **Nordic league** (sortable:
-  exposure + footprint, TREA, CET1, distance to the MDA trigger, leverage, LCR, NSFR, stage 2/3, S3 cover, CR6 mortgage RW) and
-  the **bank profile** (`#bank=<LEI>`: KM1 history, OV1 split incl. credit RWA on top of the models, CCyB1 by country, CR1 by
-  stage with cover, CR6 per class with the PD-grade distribution, IRRBB1, CC1, and "What we fixed" from `api.nordic_fixes`).
-  Map focus (`ST.focus`) is the last thing clicked, nothing on load. Data: ENEXT `api.nordic_*` / `api.p3dh_*`; runbook
-  `../ENEXT/docs/banks-nordic.md`. Then **Norway** → **Ladder** (policy rate → unsecured debt → liens →
-  car loans (SSB stopped the series in 2022, drawn dashed) → mortgages, business bankruptcies as the parallel rung;
-  each rung = y/y change of its 12-month total, stress hot ≥ +15 / warm ≥ +5 / cool ≤ −10, prices inverted) →
-  **History** (rungs since 1995 with episode bands, static lead-lag table from ENEXT `research/banks/ladder.py`) →
-  **Sectors** (bankruptcies by industry, salmon / Brent / NO2 power / dry-bulk freight / house prices) →
-  **Exposure** (banks × sectors heatmap: share of loans, colour = stage-3 allowance bp; DNB's provision shift) →
-  **Capital** and **Models** (2026-11-03, `assets/banks-capital.js`, `BankCapital.render` called from init with the names,
-  `bank_metrics` and `bank_supervision` the page already holds): who models what (banks × portfolios, A-IRB / F-IRB / SA
-  by exposure share from CR6 + CR4), the standardised banks as chips, a modelling scorecard, risk weights against
-  Norway's floors, then one portfolio selector scoping the capital curve (performing PD × LGD against CRR3 iso-RW lines,
-  `rwOf`), EL vs UL per NOK 100 and the CR9 back-test; the output floor (TREA at the CMS1 date ÷ CMS1's floor base),
-  Finanstilsynet's model findings by theme since 2025 and the IRB timeline. Data: `api.bank_pillar3` (long format),
-  `api.bank_irb_status`, `api.bank_pillar3_docs`; runbook `../ENEXT/docs/banks.md` → Capital. `SUSPECT` marks back-test
-  blocks the bank's own table gets wrong. Labels are placed by `placeLabels` (first free spot, leader line when pushed).
-  Nordea (NDA, NDAEK) and Santander Consumer (SCB) are passed in on top of `BANKS` as unlisted comparators
-  (`listed()` from `bank_irb_status.listed`): out of the hero counts, under a divider in the tables and timeline, muted
-  labels in the charts (`LAB`); `GROUP_BOOK` marks Nordea's Nordic mortgage book, which Norway's floor only partly covers →
-  **Banks** (universe table: every listed bank's latest quarter from `api.bank_metrics`, sortable, click a row for its
-  quarters, margins, posted products and Finanstilsynet reports; markers from the reader's `status` / `flags`: `?`
-  disputed, `!` a check failed, faint `·` one reading so far; FSA column; "Next Q EPS vs cons." from `api.nowcast_latest`)
-  → **What they charge** (`api.bank_pricing` latest day: savings ↔ mortgage dumbbell per bank against the policy rate
-  and the median lender, other brands hollow; repricing feed from `api.bank_pricing_events`. `NOT_HEAD` mirrors
-  ENEXT `research/banks/pricing.py`'s `NOT_HEADLINE` — keep them in step) → **What Finanstilsynet found**
-  (`api.bank_supervision`) → **Households**. Data: `rpc/world_history` (`cr.no.*` = World Intel
-  source `credit`), `api.world_board`, `api.bank_metrics`, `api.bank_sector_loans` (ENEXT `sql/banks_schema.sql`,
-  loaded by `research/banks/load_db.py`; the report reader will write them). The sector list mirrors ENEXT
-  `research/banks/sectors.py` — keep the two in step. Tanker freight (`sh.bwet`) is left out until its ~80× rise in
-  2025–26 is verified. Runbook: `../ENEXT/docs/banks.md`.
+- `banks.html` — Nordic banks, rebuilt 2026-12-02 into one story with a **country switch** (Jonas: the Nordic-for-some,
+  Norway-for-others split was "not very intuitive"; "include all IRB entities under the capital and models sections"). World
+  shell; the sticky rail holds the switch (Nordics · NO · SE · DK · FI · IS) and the chapter links. Four scripts:
+  - `assets/banks-core.js` (loaded first, sync): `window.BK` — the scope (`BK.scope`, `setScope`, `onScope`, `inScope`; `?c=SE` in
+    the URL, remembered in localStorage, `html[data-scope]` for CSS), the **bank drawer** (`BK.openBank(id)`; any element with
+    `data-bank="<id>"` opens it; ids are a LEI, `key:<report key>` for a bank outside the EBA hub, `T:<ticker>` for Santander
+    Consumer; `#bank=<id>` deep-links, Esc closes), one tooltip (`BK.tip`, `.bk-tt`, `bindTips`), a request cache (`BK.get`: the
+    scripts share their tables) and the formats.
+  - `assets/banks-nordic.js`: **01 Overview** (the SVG map: NO, SE, DK, FI, Iceland in an inset, groups at their head office sized
+    by Nordic credit exposure (CCyB1), cross-border arcs, countries shaded by size / concentration / foreign lenders / IRB mortgage
+    RW; a country click sets the scope, the sea resets it; market shares of the scope beside it), **02 Markets** (home markets from
+    the national statistics, `api.nordic_shares` / `nordic_share_dates`, ENEXT `national.py`; its own country tabs only under
+    Nordics; Iceland not covered), **03 Results** (every Nordic bank's quarterly report, `api.nordic_report_feed` / `nordic_quarters`
+    / `nordic_report_upcoming`), **04 League** (every bank: the hub's filers and the report-only banks — Norway's 22 listed banks
+    outside the hub, Nasdaq issuers — in four column views (overview, capital and liquidity, credit quality, latest quarter);
+    under Norway the latest-quarter view adds Finanstilsynet's reports and our next-quarter EPS vs consensus; report-only banks more
+    than two quarters behind the season drop out) and the **profile** in the drawer (KM1 history, quarterly results, OV1, CCyB1,
+    CR1 stages, CR6 with PD grades, IRRBB1, CC1, "What we fixed", plus the slots `#nbModels` (banks-models.js) and `#nbNorway`
+    (banks-norway.js)). Data: ENEXT `api.nordic_*` / `api.p3dh_*`, runbook `../ENEXT/docs/banks-nordic.md`.
+  - `assets/banks-models.js` (replaced `banks-capital.js` and `banks-nordic-capital.js` on 2026-12-02): **05 Capital** — CET1
+    against the requirement stack and the OV1 mix for every bank in the scope (sortable, 24 rows until "show all"), and **who models
+    what** for every IRB entity (A-IRB / F-IRB / SA per portfolio); **06 Models** — a data-driven verdict and KPIs, the scorecard
+    (IRB since, on IRB, A-IRB share, mortgage RW, floors & add-ons, model vs SA, defaults/PD, output floor, models moved, pending
+    applications, findings, fixes), risk weights as a beeswarm per portfolio against the standardised approach and Norway's floors,
+    one portfolio on the capital curve / EL against UL / the CR9 back-test, the output floor, CMS2, EL against provisions, CR8, and
+    Finanstilsynet's model findings and the IRB timeline (hand-read registry banks). One "groups and subsidiaries / groups only"
+    toggle drives both chapters. 36 IRB entities (2026-12-02): 26 CR6 filers, 7 mortgage subsidiaries from CR7-A
+    (`api.nordic_irb_cr7a`), Skandia, DNB Boligkreditt (OV1) and Santander Consumer (`api.bank_pillar3`). Everything in EUR. The
+    hand-read layer (`api.bank_irb_status`, matched by `lei`) covers Norway's seven listed IRB banks, Nordea, Nordea Eiendomskreditt
+    and Santander Consumer; the others show "not read". `api.bank_pillar3` only fills in where the hub has nothing. `VIA` marks
+    a bank whose CR6 is its share of a part-owned IRB mortgage company (SpareBank 1 Sogn og Fjordane); `SUSPECT` marks a back-test
+    block the bank's own table gets wrong; flagged CR6 classes (Jyske's mid-2026 mortgages) are drawn dashed and kept out of ranges.
+    `window.BankModels.profile(id)` fills the drawer's models panel. Runbooks: `../ENEXT/docs/banks-nordic.md` → "One page, every
+    IRB entity", `docs/banks.md` → Capital.
+  - `assets/banks-norway.js` (the former inline script): **07 Norway in depth**, folded away under SE/DK/FI/IS ("Show it anyway"
+    → `#norway.force`): **Ladder** (policy rate → unsecured debt → liens → car loans (SSB stopped the series in 2022, drawn dashed)
+    → mortgages, business bankruptcies as the parallel rung; each rung = y/y change of its 12-month total, stress hot ≥ +15 / warm
+    ≥ +5 / cool ≤ −10, prices inverted) → **History** (rungs since 1995 with episode bands, static lead-lag table from ENEXT
+    `research/banks/ladder.py`) → **Sectors** (bankruptcies by industry, salmon / Brent / NO2 power / dry-bulk freight / house
+    prices) → **Exposure** (banks × sectors heatmap: share of loans, colour = stage-3 allowance bp; DNB's provision shift) →
+    **What they charge** (`api.bank_pricing` latest day: savings ↔ mortgage dumbbell against the policy rate and the median lender,
+    other brands hollow; repricing feed from `api.bank_pricing_events`. `NOT_HEAD` mirrors ENEXT `research/banks/pricing.py`'s
+    `NOT_HEADLINE` — keep them in step) → **What Finanstilsynet found** (`api.bank_supervision`) → **Households**. Width-sized charts
+    are drawn when the chapter shows (`drawSized`). `window.BankNorway` gives the league its FSA / EPS cells and the drawer its
+    Norwegian panels (reader markers on stage 3, the loss allowance and the published margins; posted products; the next quarter;
+    Finanstilsynet's reports). Data: `rpc/world_history` (`cr.no.*` = World Intel source `credit`), `api.world_board`,
+    `api.bank_metrics`, `api.bank_sector_loans`, `api.nowcast_latest`. The sector list mirrors ENEXT `research/banks/sectors.py` —
+    keep the two in step. Tanker freight (`sh.bwet`) is left out until its ~80× rise in 2025–26 is verified. Runbook:
+    `../ENEXT/docs/banks.md`.
+  Old anchors still land (`#nordic`, `#nordic-home`, `#nordic-results`, `#nordic-league`, `#nordic-capital`, `#banks`, `#irb` are
+  aliases); `#nordic-bank` is gone (the drawer replaced it). Headless shots: wait for `table.score`; to shoot the drawer, load
+  `banks.html#bank=<LEI>` and scroll `.bk-drawer` itself.
 
 - `learn.html` + `learn-ml.html` — **Learn** (2026-11-23), in the nav as "Learn" (active on every `learn-*.html`). Jonas teaches
   modelling courses at work; this is where they go public. The hub's catalog is the `COURSES` array in `learn.html`: a new course

@@ -4,27 +4,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Banks · Slensvik</title>
-<meta name="description" content="Every Nordic bank's Pillar 3 as filed to the EBA: who lends where in Norway, Sweden, Denmark, Finland and Iceland, market shares, capital, stages, IRB parameters — and the Norwegian credit cycle rung by rung.">
+<meta name="description" content="Every Nordic bank's Pillar 3 as filed to the EBA: who lends where in Norway, Sweden, Denmark, Finland and Iceland, market shares, the reporting season, capital and the internal models of every IRB bank — and Norway's credit cycle rung by rung.">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/intel.css">
 <script src="assets/intel.js?v=20261123"></script>
-<script src="assets/banks-capital.js?v=20261104a"></script>
+<script src="assets/banks-core.js?v=20261202a"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/banks-nordic.js?v=20261112a" defer></script>
-<script src="assets/banks-nordic-capital.js?v=20261112b" defer></script>
+<script src="assets/banks-nordic.js?v=20261202a" defer></script>
+<script src="assets/banks-models.js?v=20261202a" defer></script>
+<script src="assets/banks-norway.js?v=20261202a" defer></script>
 
 <style>
 /* ═══ BANKS — page-local layer on top of assets/intel.css ═══════════════════
+   Since 2026-12-02 the page is one Nordic story in numbered chapters, with a country switch in the sticky rail that every
+   Nordic-wide chapter follows (assets/banks-core.js) and the bank profile in a drawer. Norway in depth folds away when
+   another country is chosen.
    Stress is never colour alone: every reading is signed text, every chart has a readout.
    hot ≥ +15 % y/y · warm +5…15 · flat · cool ≤ −10 (prices invert: a falling salmon price is stress). */
 :root {
   --s1: #23a2d5; --s2: #cb7f00; --s3: #c14489; --s-muted: #3a4252;
   --grid: rgba(255,255,255,0.055); --axis: rgba(255,255,255,0.16);
   --hot: #f06060; --warm: #f5a623; --flat: #5a6377; --cool: #43e097;
-  --panel: rgba(11,15,23,0.72); --rail-h: 38px;
+  --panel: rgba(11,15,23,0.72); --rail-h: 48px;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--rail-h) + 14px); }
@@ -51,15 +55,29 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .meta-pill.bad .led { background: var(--red); box-shadow: 0 0 8px rgba(240,96,96,.7); }
 .meta-pill b { color: var(--text1); font-weight: 600; }
 .rail { position: sticky; top: 0; z-index: 40; margin: 0 -24px 18px; padding: 0 24px; height: var(--rail-h);
-        display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none;
-        background: rgba(5,8,16,0.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        display: flex; align-items: center; gap: 14px;
+        background: rgba(5,8,16,0.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
         border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.rail::-webkit-scrollbar { display: none; }
-.rail a { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text3); text-decoration: none;
+/* the country switch: the one control every Nordic-wide chapter follows */
+.scope { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--border2); border-radius: 18px;
+         background: rgba(5,8,16,.7); flex: 0 0 auto; }
+.scope .scope-lab { font-size: 8.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--text4); padding: 0 6px 0 9px; }
+.scope button { font: inherit; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); background: none;
+                border: 0; border-radius: 14px; padding: 5px 10px; cursor: pointer; white-space: nowrap; transition: color .15s, background .15s; }
+.scope button:hover { color: var(--text1); background: var(--bg3); }
+.scope button.on { color: #120d03; background: var(--amber); font-weight: 600; box-shadow: 0 0 14px rgba(245,166,35,.28); }
+.scope button:focus-visible { outline: 1px solid var(--amber); outline-offset: 1px; }
+.scope .cc { display: none; }
+.rail-links { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1 1 auto; }
+.rail-links::-webkit-scrollbar { display: none; }
+.rail-links a { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text3); text-decoration: none;
           padding: 5px 9px; border-radius: 3px; white-space: nowrap; transition: color .15s, background .15s; }
-.rail a:hover { color: var(--text1); background: var(--bg3); }
-.rail a.on { color: var(--amber); background: rgba(245,166,35,0.08); }
-.rail .rail-asof { margin-left: auto; font-size: 9.5px; color: var(--text4); letter-spacing: .08em; white-space: nowrap; padding-left: 12px; }
+.rail-links a:hover { color: var(--text1); background: var(--bg3); }
+.rail-links a.on { color: var(--amber); background: rgba(245,166,35,0.08); }
+.rail-links a .no { font-size: 8px; color: var(--amber); border: 1px solid rgba(245,166,35,.4); border-radius: 6px; padding: 0 4px; margin-left: 5px; letter-spacing: .08em; }
+html[data-scope="SE"] .rail-links a.rl-no, html[data-scope="DK"] .rail-links a.rl-no, html[data-scope="FI"] .rail-links a.rl-no,
+html[data-scope="IS"] .rail-links a.rl-no { opacity: .45; }
+.rail .rail-asof { margin-left: auto; font-size: 9.5px; color: var(--text4); letter-spacing: .08em; white-space: nowrap; padding-left: 6px; flex: 0 0 auto; }
 
 .sec { margin-top: 44px; }
 .sec-title { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -217,9 +235,7 @@ table.hist th.l, table.hist td.l { text-align: left; color: var(--text3); }
 .posted b { color: var(--text1); font-weight: 500; }
 .posted .k { display: inline-block; min-width: 64px; color: var(--text4); letter-spacing: .08em; text-transform: uppercase; font-size: 9px; }
 
-/* ── capital (assets/banks-capital.js) ───────────────────────────────────── */
-.cap-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; margin-bottom: 14px; }
-.cap-hero .hero-copy { gap: 10px; }
+/* ── capital and models: the matrix, scorecard, findings (assets/banks-models.js) ── */
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .kpi { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px 11px; background: var(--panel); min-width: 0; }
 .kpi .kl { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); }
@@ -251,14 +267,6 @@ table.am td.c:hover, table.am td.c:focus { background: rgba(255,255,255,0.06); o
 .am-sub { display: block; color: var(--text3); font-size: 9.5px; margin-top: 2px; white-space: nowrap; }
 .am-meter { display: block; height: 6px; border-radius: 3px; background: rgba(90,99,119,.45); overflow: hidden; margin-bottom: 6px; }
 .am-meter i { display: block; height: 100%; background: var(--s1); }
-.sa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 8px; margin-top: 10px; }
-.sa-chip { border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px 9px; background: rgba(5,8,16,.45); font-size: 10.5px; min-width: 0; }
-.sa-chip:hover, .sa-chip:focus { border-color: var(--border2); outline: none; }
-.sa-chip b { color: var(--text1); font-weight: 500; }
-.sa-chip .num { display: block; color: var(--text3); font-size: 9.5px; margin-top: 3px; }
-.sa-chip .chip-s { margin-left: 6px; color: var(--s1); border-color: rgba(35,162,213,.45); cursor: help; }
-.sa-bar { display: flex; gap: 2px; height: 5px; border-radius: 3px; overflow: hidden; margin-top: 6px; }
-.sa-bar i { display: block; height: 100%; }
 table.score { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 1180px; }
 table.score th { font-weight: 500; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); padding: 6px 8px;
                  border-bottom: 1px solid var(--border2); text-align: right; vertical-align: bottom; line-height: 1.3; }
@@ -286,19 +294,6 @@ table.fd td.l small { display: block; color: var(--text4); font-size: 9px; }
 table.fd td.c { cursor: pointer; }
 table.fd td.c:hover, table.fd td.c:focus { outline: 1px solid var(--border3); }
 table.fd td b { color: var(--text1); font-weight: 500; }
-.cap-tt { position: fixed; z-index: 80; display: none; pointer-events: none; max-width: 420px; background: rgba(9,13,21,.97);
-          border: 1px solid var(--border2); border-radius: 6px; padding: 8px 10px; font-size: 10.5px; color: var(--text2); line-height: 1.55;
-          box-shadow: 0 8px 24px rgba(0,0,0,.5); white-space: normal; }
-.cap-tt b { color: var(--text1); font-weight: 500; }
-.cap-tt .tl { display: flex; gap: 6px; align-items: baseline; margin-top: 2px; }
-.cap-tt .tl i { display: inline-block; width: 10px; height: 2px; flex: 0 0 10px; transform: translateY(-3px); }
-.cap-tt .tl span { color: var(--text3); }
-.cap-tt .tm { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); color: var(--text3); }
-.cap-tt ul.tf { margin: 6px 0 2px 15px; } .cap-tt ul.tf li { margin-bottom: 3px; color: var(--text2); }
-.cap-tt table.tg { border-collapse: collapse; margin-top: 6px; font-size: 9.5px; }
-.cap-tt table.tg th, .cap-tt table.tg td { padding: 1px 6px; text-align: right; } .cap-tt table.tg th { color: var(--text4); font-weight: 400; }
-.cap-tt table.tg td:first-child, .cap-tt table.tg th:first-child { text-align: left; }
-@media (max-width: 1100px) { .cap-hero { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .kpis { grid-template-columns: minmax(0, 1fr); } .kpi .kv { font-size: 24px; } }
 
 
@@ -357,18 +352,7 @@ table.fd td b { color: var(--text1); font-weight: 500; }
 .nm-clab { font-size: 10px; letter-spacing: .2em; fill: rgba(232,238,247,.82); paint-order: stroke; stroke: rgba(5,8,16,.85); stroke-width: 3px;
            pointer-events: none; font-weight: 500; }
 .nm-clab .v { font-size: 9.5px; letter-spacing: .04em; fill: var(--text3); font-weight: 400; }
-.nm-tt { position: fixed; z-index: 90; display: none; pointer-events: none; max-width: 360px; background: rgba(9,13,21,.97);
-         border: 1px solid var(--border2); border-radius: 6px; padding: 8px 10px; font-size: 10.5px; color: var(--text2); line-height: 1.5;
-         box-shadow: 0 8px 24px rgba(0,0,0,.5); }
-.nm-tt b { color: var(--text1); font-weight: 500; }
-.nm-tt .tm { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); color: var(--text3); }
-.nm-tt table.tg { border-collapse: collapse; margin-top: 6px; font-size: 10px; width: 100%; }
-.nm-tt table.tg th, .nm-tt table.tg td { padding: 1px 6px; text-align: right; white-space: nowrap; }
-.nm-tt table.tg th { color: var(--text4); font-weight: 400; }
-.nm-tt table.tg td:first-child, .nm-tt table.tg th:first-child { text-align: left; padding-left: 0; }
-.nm-tt table.tg i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 6px; }
 .nm-share { display: flex; flex-direction: column; min-width: 0; }
-.nm-tabs { margin-bottom: 12px; }
 .nm-head .big { font-family: var(--sans); font-size: 26px; font-weight: 700; color: var(--text1); line-height: 1.1; }
 .nm-head .sub { font-size: 10.5px; color: var(--text3); margin-top: 4px; line-height: 1.5; }
 .nm-head .sub b { color: var(--text1); font-weight: 500; }
@@ -389,7 +373,6 @@ table.fd td b { color: var(--text1); font-weight: 500; }
 .nm-bar .t i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; }
 .nm-bar .v { text-align: right; color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nm-bar .v small { color: var(--text4); margin-left: 4px; }
-.nm-league-tabs { margin-bottom: 12px; }
 table.nm-ut { min-width: 1380px; }
 .nm-foot { display: flex; gap: 2px; width: 120px; height: 8px; border-radius: 4px; overflow: hidden; vertical-align: middle; }
 /* the bank profile */
@@ -528,16 +511,9 @@ table.nb-res-t { min-width: 760px; font-size: 11px; margin-top: 10px; }
   .rs-season .big { font-size: 22px; }
 }
 
-/* capital and models across the Nordics (assets/banks-nordic-capital.js) */
-.nc-top { margin-bottom: 18px; }
-.nc-ctrl { display: flex; gap: 10px 22px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+/* capital and models: the CET1 rows and dot rows (assets/banks-models.js) */
 .nc-subs { font-size: 10.5px; color: var(--text3); display: flex; gap: 6px; align-items: center; cursor: pointer; }
 .nc-subs input { accent-color: var(--amber); margin: 0; }
-.nc-kpis { display: flex; gap: 10px 30px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
-.nc-kpis .big { font-family: var(--sans); font-size: 26px; font-weight: 700; color: var(--text1); line-height: 1.1; }
-.nc-kpis .k { font-size: 10.5px; color: var(--text3); line-height: 1.5; }
-.nc-kpis .k b { color: var(--text1); font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; }
-.nc-kpis .k b.warm { color: var(--warm); }
 .nc-sort { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .nc-sort .lt { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text4); }
 .nc-head, .nc-row { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 3fr) 116px minmax(0, 2fr) 132px; gap: 14px; align-items: center; }
@@ -560,7 +536,7 @@ table.nb-res-t { min-width: 760px; font-size: 11px; margin-top: 10px; }
 .nc-row .v2 { color: var(--text3); font-size: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .nc-leg { margin-top: 14px; } .nc-leg .nc-legsep { width: 1px; background: var(--border2); align-self: stretch; }
 .legend-row i.nc-tick { width: 2px; height: 11px; background: var(--text1); vertical-align: -2px; }
-.nc-tt-i, .nm-tt table.tg i.nc-p1, .nm-tt table.tg i.nc-p2, .nm-tt table.tg i.nc-cb { display: inline-block; }
+.nc-tt-i, .bk-tt table.tg i.nc-p1, .bk-tt table.tg i.nc-p2, .bk-tt table.tg i.nc-cb { display: inline-block; }
 .nc-grid { margin-top: 0; }
 .nc-drow, .nc-axis, .nc-frow, .nc-mrow { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 86px; gap: 12px; align-items: center; }
 .nc-drow, .nc-frow, .nc-mrow { padding: 3px 4px; margin: 0 -4px; font-size: 10.5px; cursor: pointer; border-radius: 3px; }
@@ -597,7 +573,6 @@ table.nb-res-t { min-width: 760px; font-size: 11px; margin-top: 10px; }
   .nc-row .n { grid-area: n; } .nc-row .v { grid-area: v; } .nc-row .cap { grid-area: cap; } .nc-row .mix { grid-area: mix; }
   .nc-row .v2 { grid-area: v2; text-align: right; }
   .nc-drow, .nc-axis, .nc-frow, .nc-mrow { grid-template-columns: minmax(0, 96px) minmax(0, 1fr) 58px; gap: 8px; }
-  .nc-kpis { gap: 10px 20px; } .nc-kpis .big { font-size: 22px; }
 }
 
 /* ── method ──────────────────────────────────────────────────────────────── */
@@ -620,6 +595,133 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
   .link { padding-left: 56px; } .link::before { left: 27px; }
   .hero-title { font-size: 24px; }
 }
+
+/* ═══ 2026-12-02: chapters, the country switch, the drawer, the league's views, capital and models for every IRB entity ═══ */
+html { scrollbar-gutter: stable; }
+html.bk-locked { overflow: hidden; }
+.chapter { margin-top: 76px; }
+.chapter.first { margin-top: 0; }
+.ch-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 18px; align-items: end; margin-bottom: 18px;
+           padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.ch-num { font-family: var(--sans); font-weight: 800; font-size: 46px; line-height: .85; color: transparent;
+          -webkit-text-stroke: 1px rgba(245,166,35,.6); letter-spacing: -0.03em; user-select: none; }
+.ch-tt h2 { font-family: var(--sans); font-weight: 800; font-size: 26px; line-height: 1.1; color: var(--text1); letter-spacing: -0.015em; }
+.ch-tt p { font-size: 11.5px; color: var(--text3); line-height: 1.65; margin-top: 7px; max-width: 1040px; }
+.ch-tt p b { color: var(--text2); font-weight: 500; }
+.cov { display: inline-flex; gap: 7px; align-items: center; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3);
+       border: 1px solid var(--border2); border-radius: 14px; padding: 5px 11px; white-space: nowrap; align-self: center; }
+.cov i { width: 6px; height: 6px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 8px rgba(79,195,247,.6); }
+.cov.no { color: var(--amber); border-color: rgba(245,166,35,.4); }
+.cov.no i { background: var(--amber); box-shadow: 0 0 8px rgba(245,166,35,.6); }
+.cov b { color: var(--text1); font-weight: 500; }
+.ch-sub { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 6px; }
+.ch-sub a { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); text-decoration: none;
+            border: 1px solid var(--border); border-radius: 12px; padding: 4px 10px; }
+.ch-sub a:hover { color: var(--text1); border-color: var(--border2); }
+.chapter .sec { margin-top: 36px; }
+.chapter .sec-title h2 { font-size: 17px; }
+.alias { display: block; height: 0; overflow: hidden; }
+/* Norway in depth folds away while another country is chosen */
+.ch-fold { display: none; padding: 20px 22px; }
+html[data-scope="SE"] #norway:not(.force) .ch-body, html[data-scope="DK"] #norway:not(.force) .ch-body,
+html[data-scope="FI"] #norway:not(.force) .ch-body, html[data-scope="IS"] #norway:not(.force) .ch-body { display: none; }
+html[data-scope="SE"] #norway:not(.force) .ch-fold, html[data-scope="DK"] #norway:not(.force) .ch-fold,
+html[data-scope="FI"] #norway:not(.force) .ch-fold, html[data-scope="IS"] #norway:not(.force) .ch-fold { display: block; }
+.ch-fold p { font-size: 11.5px; color: var(--text3); line-height: 1.65; max-width: 920px; }
+.ch-fold p b { color: var(--text2); font-weight: 500; }
+.btn-fold { font: inherit; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--amber); background: rgba(245,166,35,.08);
+            border: 1px solid rgba(245,166,35,.45); border-radius: 14px; padding: 6px 14px; cursor: pointer; margin-top: 12px; }
+.btn-fold:hover, .btn-fold:focus-visible { background: rgba(245,166,35,.16); outline: none; }
+/* market shares: the scope's name over the bars */
+.nm-sh-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 10px; letter-spacing: .14em;
+           text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+.nm-sh-h b { color: var(--amber); font-weight: 500; }
+.nm-sh-h small { letter-spacing: .04em; text-transform: none; color: var(--text4); font-size: 9.5px; }
+.nh-cn { font-family: var(--sans); font-weight: 700; font-size: 15px; color: var(--amber); }
+/* the league */
+.lg-ctrl { display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.lg-n { font-size: 10.5px; color: var(--text3); margin-left: auto; } .lg-n b { color: var(--text1); font-weight: 500; }
+table.lg-t { min-width: 900px; }
+table.lg-t th:first-child, table.lg-t td:first-child { position: sticky; left: 0; z-index: 1; background: #0b0f17; }
+table.lg-t tr.row:hover td:first-child { background: #121823; }
+table.lg-t tr.open td:first-child { background: #19160f; }
+table.lg-t td.bn { max-width: 280px; white-space: normal; }
+.blink { cursor: pointer; } .blink:hover, .blink:focus-visible { color: var(--amber); outline: none; }
+/* capital and models (assets/banks-models.js) */
+.md-bar { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.md-scope { font-size: 10px; color: var(--text4); letter-spacing: .06em; }
+.kpis.md-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 14px; }
+.md-head, .md-matrix { margin-bottom: 14px; }
+.md-verdict { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; margin-bottom: 14px; }
+.md-verdict .hero-copy { padding: 18px 20px; gap: 10px; }
+.verdict .md-why { font-family: var(--sans); font-size: 13px; color: var(--text1); line-height: 1.6; margin-top: 4px; }
+.kpis.md-kpis2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kpis.md-pk { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }
+.kpis.md-pk .kpi .kv { font-size: 21px; }
+table.score { min-width: 1380px; }
+.nb-sum { font-size: 11px; color: var(--text2); line-height: 1.6; margin: 2px 0 8px; }
+table.md-meth { margin: 4px 0 8px; }
+table.md-meth td { text-align: left; }
+.nb-next { font-size: 12px; color: var(--text1); line-height: 1.7; }
+.nb-slot { display: contents; }
+/* the bank drawer (assets/banks-core.js) */
+.bk-scrim { position: fixed; inset: 0; z-index: 90; background: rgba(3,5,10,.62); opacity: 0; pointer-events: none; transition: opacity .25s;
+            -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.bk-scrim.open { opacity: 1; pointer-events: auto; }
+.bk-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 91; width: min(1060px, 100vw); overflow-y: auto; overscroll-behavior: contain;
+             background: rgba(8,12,20,.985); border-left: 1px solid var(--border2); box-shadow: -30px 0 80px rgba(0,0,0,.55);
+             transform: translateX(104%); visibility: hidden; outline: none;
+             transition: transform .32s cubic-bezier(.2,.8,.2,1), visibility 0s linear .32s; }
+.bk-drawer.open { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.2,.8,.2,1), visibility 0s; }
+.bk-dr-bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 10px 22px;
+             background: rgba(8,12,20,.95); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.bk-dr-crumb { font-size: 9px; letter-spacing: .26em; text-transform: uppercase; color: var(--amber); }
+.bk-dr-x { background: none; border: 1px solid var(--border2); color: var(--text2); border-radius: 4px; width: 32px; height: 32px; cursor: pointer;
+           font-size: 17px; line-height: 1; }
+.bk-dr-x:hover, .bk-dr-x:focus-visible { color: var(--text1); border-color: var(--amber); outline: none; }
+.bk-dr-body { padding: 16px 22px 64px; }
+@media (prefers-reduced-motion: reduce) { .bk-drawer, .bk-scrim { transition: none; } }
+/* the page's one tooltip */
+.bk-tt { position: fixed; z-index: 120; display: none; pointer-events: none; max-width: 420px; background: rgba(9,13,21,.97);
+         border: 1px solid var(--border2); border-radius: 6px; padding: 8px 10px; font-size: 10.5px; color: var(--text2); line-height: 1.55;
+         box-shadow: 0 8px 24px rgba(0,0,0,.5); white-space: normal; }
+.bk-tt b { color: var(--text1); font-weight: 500; }
+.bk-tt .tm { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); color: var(--text3); }
+.bk-tt .tl { display: flex; gap: 6px; align-items: baseline; margin-top: 2px; }
+.bk-tt .tl i { display: inline-block; width: 10px; height: 2px; flex: 0 0 10px; transform: translateY(-3px); }
+.bk-tt .tl span { color: var(--text3); }
+.bk-tt ul.tf { margin: 6px 0 2px 15px; } .bk-tt ul.tf li { margin-bottom: 3px; color: var(--text2); }
+.bk-tt table.tg { border-collapse: collapse; margin-top: 6px; font-size: 10px; width: 100%; }
+.bk-tt table.tg th, .bk-tt table.tg td { padding: 1px 6px; text-align: right; white-space: nowrap; }
+.bk-tt table.tg th { color: var(--text4); font-weight: 400; }
+.bk-tt table.tg td:first-child, .bk-tt table.tg th:first-child { text-align: left; padding-left: 0; }
+.bk-tt table.tg i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 6px; }
+@media (max-width: 1100px) {
+  .md-verdict { grid-template-columns: minmax(0, 1fr); }
+  .kpis.md-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  :root { --rail-h: 84px; }
+  .rail { flex-wrap: wrap; align-content: center; gap: 5px 8px; }
+  .scope { flex: 1 1 100%; justify-content: space-between; }
+  .scope .scope-lab { display: none; }
+  .scope button { flex: 1 1 0; padding: 5px 2px; }
+  .rail-links { flex: 1 1 100%; }
+  .rail .rail-asof { display: none; }
+}
+@media (max-width: 760px) {
+  .scope .full { display: none; } .scope .cc { display: inline; }
+  .ch-head { grid-template-columns: minmax(0, 1fr); }
+  .ch-num { font-size: 32px; }
+  .ch-tt h2 { font-size: 21px; }
+  .cov { justify-self: start; white-space: normal; max-width: 100%; }
+  .chapter { margin-top: 56px; }
+  .kpis.md-kpis, .kpis.md-pk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis.md-kpis2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bk-dr-body { padding: 12px 14px 56px; }
+  .bk-dr-bar { padding: 8px 14px; }
+  .lg-n { margin-left: 0; }
+}
 </style>
 </head>
 <body>
@@ -628,34 +730,45 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
   <header>
     <div class="logo-block">
       <div class="logo">Slensvik<span>banks</span></div>
-      <div class="logo-sub">Nordic banks · market shares · capital · credit cycle</div>
+      <div class="logo-sub">Nordic banks · market shares · capital · IRB models · credit cycle</div>
     </div>
     <div data-intel-nav></div>
     <div class="header-meta">
-      <div class="meta-pill" id="pillData"><span class="led"></span><span id="pillDataT">Connecting …</span></div>
+      <div class="meta-pill" id="pillData" title="Norway's credit-stress series"><span class="led"></span><span id="pillDataT">Connecting …</span></div>
       <div class="meta-pill" id="pillNordic">—</div>
       <div class="meta-pill" id="pillBanks">—</div>
     </div>
   </header>
 
-  <nav class="rail" id="rail" aria-label="Sections">
-    <a href="#nordic">Nordics</a><a href="#nordic-home">Home markets</a><a href="#nordic-results">Results</a><a href="#nordic-league">League</a><a href="#nordic-capital">Capital</a><a href="#nordic-bank">Bank</a>
-    <a href="#norway">Norway</a><a href="#ladder">Ladder</a><a href="#history">History</a><a href="#sectors">Sectors</a><a href="#exposure">Exposure</a><a href="#capital">IRB</a>
-    <a href="#models">Models</a><a href="#banks">Banks</a><a href="#pricing">Prices</a><a href="#supervision">Supervision</a><a href="#households">Households</a><a href="#method">Method</a>
+  <nav class="rail" id="rail" aria-label="Country and chapters">
+    <div class="scope" role="group" aria-label="Show the Nordics or one country">
+      <span class="scope-lab">View</span>
+      <button type="button" data-scope="ALL" aria-pressed="true"><span class="full">Nordics</span><span class="cc">All</span></button>
+      <button type="button" data-scope="NO" aria-pressed="false"><span class="full">Norway</span><span class="cc">NO</span></button>
+      <button type="button" data-scope="SE" aria-pressed="false"><span class="full">Sweden</span><span class="cc">SE</span></button>
+      <button type="button" data-scope="DK" aria-pressed="false"><span class="full">Denmark</span><span class="cc">DK</span></button>
+      <button type="button" data-scope="FI" aria-pressed="false"><span class="full">Finland</span><span class="cc">FI</span></button>
+      <button type="button" data-scope="IS" aria-pressed="false"><span class="full">Iceland</span><span class="cc">IS</span></button>
+    </div>
+    <div class="rail-links">
+      <a href="#overview">Overview</a><a href="#markets">Markets</a><a href="#results">Results</a><a href="#league">League</a>
+      <a href="#capital">Capital</a><a href="#models">Models</a><a href="#norway" class="rl-no">Norway in depth<span class="no">NO</span></a><a href="#method">Method</a>
+    </div>
     <span class="rail-asof" id="railAsof"></span>
   </nav>
 
-  <!-- ═══ THE NORDIC MAP (assets/banks-nordic.js) ═══════════════════════ -->
-  <section id="nordic" aria-label="Nordic banking: who lends where">
+  <!-- ═══ 01 OVERVIEW: WHO LENDS WHERE (assets/banks-nordic.js) ═════════════ -->
+  <section class="chapter first" id="overview" aria-label="Overview: who lends where">
+    <span class="alias" id="nordic"></span>
     <div class="nm-hero">
       <div class="nm-map" id="nmMap">
         <div class="nm-svg" id="nmSvg"><div class="empty">Loading the Nordic map …</div></div>
         <div class="nm-copy">
-          <div class="hero-kicker">◉ Nordic banking · the EBA's Pillar 3 data hub</div>
+          <div class="hero-kicker">◉ 01 · Nordic banking · the EBA's Pillar 3 data hub</div>
           <h1 class="hero-title">Who lends where in the Nordics.</h1>
           <p class="hero-lede">Every Nordic bank's Pillar 3, as filed to the European Banking Authority. Each circle is a banking group at its
-            head office, sized by what it lends in the five countries; the arcs carry lending across borders. Click a country for its
-            market, a bank for its profile.</p>
+            head office, sized by what it lends in the five countries; the arcs carry lending across borders. Click a country to look at it
+            alone — the whole page follows — and a bank for its profile.</p>
           <div class="chips" id="nmKpis"></div>
         </div>
         <div class="nm-ctrl"><div class="nm-layers" id="nmLayers"></div>
@@ -666,69 +779,95 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
     </div>
   </section>
 
-  <!-- ═══ HOME MARKETS: THE NATIONAL STATISTICS (assets/banks-nordic.js) ══ -->
-  <section class="sec" id="nordic-home">
-    <div class="sec-title"><h2><span class="g">◧</span>Who lends at home</h2>
-      <p>Every bank's share of lending and deposits in its home market, from the national statistics — the small savings banks and the
-        foreign banks' branches the EBA hub misses included, with the history behind each share. Pick a country and a measure; drag the
-        slider or click the chart to move through time; click a bank for its profile.</p></div>
+  <!-- ═══ 02 MARKETS: THE NATIONAL STATISTICS (assets/banks-nordic.js) ═════ -->
+  <section class="chapter" id="markets" aria-label="Markets: who lends at home">
+    <span class="alias" id="nordic-home"></span>
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">02</span>
+      <div class="ch-tt"><h2>Who lends at home</h2>
+        <p>Every bank's share of lending and deposits in its home market, from the national statistics — the small savings banks and the foreign
+          banks' branches the EBA hub misses included, with the history behind each share. Pick a measure; drag the slider or click the chart to
+          move through time; click a bank for its profile.</p></div>
+      <span class="cov" id="covMarkets"><i></i>National statistics · <b>NO · SE · DK · FI</b></span></div>
     <div class="panel nh" id="nhPanel" aria-live="polite"><div class="empty">Loading the national statistics …</div></div>
   </section>
 
-  <!-- ═══ THE REPORTING SEASON (assets/banks-nordic.js) ═════════════════ -->
-  <section class="sec" id="nordic-results">
-    <div class="sec-title"><h2><span class="g">▦</span>The reporting season</h2>
-      <p>Every Nordic bank's quarterly report as it comes out — the listed banks and the bond issuers on Nasdaq Stockholm, Copenhagen,
-        Helsinki and Iceland, and Oslo Børs — each read twice by a language model and checked against its own totals: profit, net interest
-        income, credit losses, returns and capital against the same quarter a year earlier, and who reports next. Click a bank for its
-        profile.</p></div>
+  <!-- ═══ 03 RESULTS: THE REPORTING SEASON (assets/banks-nordic.js) ════════ -->
+  <section class="chapter" id="results" aria-label="Results: the reporting season">
+    <span class="alias" id="nordic-results"></span>
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">03</span>
+      <div class="ch-tt"><h2>The reporting season</h2>
+        <p>Every Nordic bank's quarterly report as it comes out — the banks listed in Oslo, Stockholm, Copenhagen, Helsinki and Reykjavík and the
+          bond issuers — each read twice by a language model and checked against its own totals: profit, net interest income, credit losses,
+          returns and capital against the same quarter a year earlier, and who reports next. Click a bank for its profile.</p></div>
+      <span class="cov" id="covResults"><i></i>Quarterly reports · <b>…</b></span></div>
     <div class="grid g12">
       <div class="panel span8 rs" id="rsFeed" aria-live="polite"><div class="empty">Loading the reports …</div></div>
       <div class="panel span4 rs-up" id="rsUp"></div>
     </div>
   </section>
 
-  <!-- ═══ THE NORDIC LEAGUE ══════════════════════════════════════════════ -->
-  <section class="sec" id="nordic-league">
-    <div class="sec-title"><h2><span class="g">≡</span>The Nordic league</h2>
-      <p>Every Nordic banking group that files to the EBA's Pillar 3 data hub, on one scale: what it lends and where, its capital and how far
-        it sits above its requirement, liquidity, how much of its book is in stage 2 and 3, and the risk weight its models put on a mortgage.
-        Sort by any column; click a bank for its profile.</p></div>
+  <!-- ═══ 04 LEAGUE: EVERY BANK ON ONE SCALE (assets/banks-nordic.js) ═══════ -->
+  <section class="chapter" id="league" aria-label="League: every bank on one scale">
+    <span class="alias" id="nordic-league"></span><span class="alias" id="banks"></span>
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">04</span>
+      <div class="ch-tt"><h2>Every bank on one scale</h2>
+        <p>One table for every Nordic bank: the ones that file to the EBA's Pillar 3 data hub and the smaller ones that only publish quarterly
+          reports — Norway's listed savings banks among them. What it lends and where, its capital and distance to the requirement, liquidity,
+          stage 2 and 3, the risk weight its models put on a mortgage and its latest quarter. Switch the columns, sort by any of them, click a
+          bank for its profile.</p></div>
+      <span class="cov" id="covLeague"><i></i>EBA hub + reports · <b>…</b></span></div>
     <div class="panel" id="nmLeague"><div class="empty">Loading the league …</div></div>
   </section>
 
-  <!-- ═══ CAPITAL AND MODELS ACROSS THE NORDICS (assets/banks-nordic-capital.js) ═══ -->
-  <section class="sec" id="nordic-capital">
-    <div class="sec-title"><h2><span class="g">⛁</span>Capital and models across the Nordics</h2>
-      <p>Every Nordic bank's Pillar 3 on one scale: how far its CET1 sits above what it must hold and what its risk exposure is made of;
-        the risk weights its own models put on a mortgage and on a company against the standardised approach; where its PDs and LGDs sit
-        on the IRB formula; how close the output floor is; whether a year's defaults matched its PDs; and how much its models moved its
-        capital. Banking groups by default, with the mortgage banks and part-owned companies a tick away. Click any bank for its profile.</p></div>
-    <div id="ncPanel" aria-live="polite"><div class="panel"><div class="empty">Loading the Pillar 3 data …</div></div></div>
+  <!-- ═══ 05 CAPITAL (assets/banks-models.js) ═════════════════════════════ -->
+  <section class="chapter" id="capital" aria-label="Capital">
+    <span class="alias" id="nordic-capital"></span>
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">05</span>
+      <div class="ch-tt"><h2>Capital: what each bank holds, and who measures its own risk</h2>
+        <p>How far each bank's CET1 sits above what it must hold, and what its risk exposure is made of — then every IRB entity in the
+          Nordics, the banking groups and their mortgage banks alike: which portfolios it models itself (<b>A-IRB</b>: its own PD, LGD and
+          conversion factors; <b>F-IRB</b>: its own PD, the supervisory LGD) and which sit on the standardised approach (<b>SA</b>), where the
+          regulation sets the weight.</p></div>
+      <span class="cov" id="covCapital"><i></i>EBA Pillar 3 · <b>…</b></span></div>
+    <div id="mdCapital" aria-live="polite"><div class="panel"><div class="empty">Loading the Pillar 3 data …</div></div></div>
   </section>
 
-  <!-- ═══ ONE BANK ═══════════════════════════════════════════════════════ -->
-  <section class="sec" id="nordic-bank">
-    <div class="sec-title"><h2><span class="g">◎</span>Bank profile</h2>
-      <p>One bank down to its templates: capital over the quarters it filed, what its risk exposure is made of, where it lends, its loans by
-        stage, the parameters of its internal models with their PD grades, its rate risk and own funds — and every correction we made to
-        its filings.</p></div>
-    <div class="panel nb" id="nmBank"><div class="empty">Pick a bank on the map or in the league.</div></div>
+  <!-- ═══ 06 MODELS (assets/banks-models.js) ══════════════════════════════ -->
+  <section class="chapter" id="models" aria-label="Models">
+    <span class="alias" id="irb"></span>
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">06</span>
+      <div class="ch-tt"><h2>Models: how well they work</h2>
+        <p>Every IRB entity's modelling side by side: the risk weights its models produce against floors and the standardised approach, where its
+          PDs and LGDs sit on the IRB formula, expected against unexpected loss, whether a year's defaults matched its PDs, how close the output
+          floor is, how much its provisions cover the models' expected loss and how much its models moved its capital — with the approvals,
+          applications and supervisory findings we have read by hand.</p></div>
+      <span class="cov" id="covModels"><i></i>EBA Pillar 3 · <b>…</b></span></div>
+    <div id="mdModels" aria-live="polite"><div class="panel"><div class="empty">Loading the models …</div></div></div>
   </section>
 
-  <!-- ═══ NORWAY ═════════════════════════════════════════════════════════ -->
-  <section class="sec" id="norway">
-    <div class="sec-title"><h2><span class="g">▼</span>Norway: the credit cycle and the listed banks</h2>
-      <p>The deep dive on Norway: the credit-stress ladder, three decades of rungs, sector stress, what the 30 listed banks lend to, their capital
-        models, their quarterly figures, posted prices and what Finanstilsynet found.</p></div>
-  </section>
+  <!-- ═══ 07 NORWAY IN DEPTH (assets/banks-norway.js) ═════════════════════ -->
+  <section class="chapter" id="norway" aria-label="Norway in depth">
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">07</span>
+      <div class="ch-tt"><h2>Norway in depth</h2>
+        <p>What only Norway has yet: the credit-stress ladder and three decades of its rungs, sector stress, what the listed banks lend to by
+          industry, the prices they post on Finansportalen, what Finanstilsynet found, and the households. These read Norwegian registers and
+          reports (SSB, Gjeldsregisteret, the banks' notes, Finanstilsynet, Finansportalen), so they show for Norway and the Nordics and fold
+          away for the other countries.</p></div>
+      <span class="cov no"><i></i>Norway only · <b id="norwayAsof">credit data</b></span></div>
+    <div class="panel ch-fold">
+      <p><b>Norway in depth is Norwegian data only</b> — the credit-stress ladder, sector stress, the exposure map, posted prices and
+        Finanstilsynet's findings come from Norwegian registers and reports that have no counterpart here for the other countries yet.</p>
+      <button type="button" class="btn-fold" id="normalShow">Show it anyway</button>
+    </div>
+    <div class="ch-body">
+      <nav class="ch-sub" aria-label="Norway in depth"><a href="#ladder">Credit cycle</a><a href="#history">Three decades</a><a href="#sectors">Sector stress</a>
+        <a href="#exposure">Who lends to what</a><a href="#pricing">What they charge</a><a href="#supervision">Finanstilsynet</a><a href="#households">Households</a></nav>
 
-  <!-- ═══ THE LADDER ═════════════════════════════════════════════════════ -->
-  <section id="ladder" aria-label="The credit-stress ladder">
+  <section class="sec" id="ladder" aria-label="The credit-stress ladder">
     <div class="hero">
       <div class="panel hero-copy">
         <div class="hero-kicker">◉ Credit cycle · Norway</div>
-        <h1 class="hero-title">Distress climbs down the ladder.</h1>
+        <h2 class="hero-title">Distress climbs down the ladder.</h2>
         <p class="hero-lede">When money gets tight, households miss the unsecured payments first, then the car, then the
           mortgage, and companies go under along the way. Each rung is a public count of people or firms that could not pay,
           so a turn on one rung warns of the next, months before it reaches a bank's loss line.</p>
@@ -739,7 +878,6 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
     </div>
   </section>
 
-  <!-- ═══ HISTORY ════════════════════════════════════════════════════════ -->
   <section class="sec" id="history">
     <div class="sec-title">
       <h2><span class="g">∿</span>Three decades of rungs</h2>
@@ -762,7 +900,6 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
     </div>
   </section>
 
-  <!-- ═══ SECTORS ════════════════════════════════════════════════════════ -->
   <section class="sec" id="sectors">
     <div class="sec-title">
       <h2><span class="g">▦</span>Sector stress</h2>
@@ -775,7 +912,6 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
     <div class="tiles" id="tilesPx"></div>
   </section>
 
-  <!-- ═══ EXPOSURE ═══════════════════════════════════════════════════════ -->
   <section class="sec" id="exposure">
     <div class="sec-title">
       <h2><span class="g">▤</span>Who lends to what</h2>
@@ -804,167 +940,6 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
     </div>
   </section>
 
-  <!-- ═══ CAPITAL (assets/banks-capital.js) ══════════════════════════════ -->
-  <section class="sec" id="capital">
-    <div class="sec-title">
-      <h2><span class="g">⛁</span>Norway's IRB banks: what the models say</h2>
-      <p>The capital side of the exposure map, read from every listed bank's Pillar 3 report. Seven banks set their own risk
-        weights with internal models Finanstilsynet has approved (IRB): <b>A-IRB</b> estimates PD, LGD and conversion factors
-        itself, <b>F-IRB</b> estimates PD and takes the supervisory LGD. Retail IRB always uses own estimates, so it counts as
-        A-IRB here. Everything else, and every exposure of the other banks, sits on the standardised approach (<b>SA</b>), where
-        the regulation sets the weight. Norway put CRR3 in force on 1 April 2025 and raised the mortgage floor from 20 to 25 %
-        on 1 July. Two lenders not listed in Oslo sit beside them for comparison: Nordea, whose Norwegian mortgages are in
-        Nordea Eiendomskreditt and whose models the ECB approves, and Santander Consumer Bank, the Nordic car- and
-        consumer-finance bank licensed in Norway. These sections read each bank's own Pillar 3 report, with its approvals and
-        pending model applications; for every Nordic bank on the EBA's numbers, see <a href="#nordic-capital">Capital and models
-        across the Nordics</a> above. <span id="capAsof" class="faint"></span></p>
-    </div>
-    <div class="cap-body">
-      <div class="cap-hero">
-        <div class="panel hero-copy">
-          <div class="hero-kicker">◉ Capital · IRB and the standardised approach</div>
-          <div class="verdict" id="capVerdict"><div class="lab">What the reports say</div><div class="val">—</div><div class="why"></div></div>
-          <p class="note">Unexpected loss is the capital the IRB formula sets for a one-in-a-thousand-year loss year: 8 % of the
-            risk-weighted assets as the Pillar 1 minimum. Expected loss is what the bank should lose in an average year and is
-            covered by provisions and pricing. Shortfalls of provisions against EL come off CET1.</p>
-        </div>
-        <div class="kpis" id="capKpis"><div class="empty">Loading the Pillar 3 data …</div></div>
-      </div>
-
-      <div class="panel">
-        <h3><span><span class="g">▦</span>Who models what</span><small id="capMatrixAsof"></small></h3>
-        <div class="am-wrap"><table class="am" id="capMatrix"><tr><td class="empty">Loading …</td></tr></table></div>
-        <div class="cap-legend"><span><i style="background:var(--s1)"></i>A-IRB (incl. retail IRB)</span><span><i style="background:var(--s2)"></i>F-IRB</span>
-          <span><i style="background:#5a6377"></i>Standardised approach</span>
-          <span>Bar: share of the portfolio's exposure under each approach · below it, exposure (NOK bn) and the average risk weight</span></div>
-        <p class="note">Exposure after conversion factors and credit-risk mitigation: CR6 for the IRB classes, CR4 for the
-          standardised ones, mapped to one list of portfolios. Hover a cell for each class's PD and LGD and the bank's own approach
-          table. "PPU" is the permanent partial use of the standardised approach the bank reports in CR6-A (governments,
-          institutions, equity, exempt subsidiaries). SpareBank 1 SMN publishes no Excel annex after 30 June 2025, so its
-          IRB figures are from year-end 2024; Møre and Sparebanken Norge from 30 September 2025.</p>
-        <div class="tiles-h">The standardised banks</div>
-        <div class="sa-grid" id="capSA"></div>
-        <p class="note">Risk-weighted assets and CET1 ratio from the bank's Pillar 3 report, or from its quarterly report where
-          the Pillar 3 document prints its tables as images. Bar: credit risk on the standardised approach (grey), IRB risk
-          weights from part-owned IRB mortgage companies it consolidates proportionally (blue: SpareBank 1 Boligkreditt,
-          BN Bank), operational risk (magenta), the rest.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ MODELS ═════════════════════════════════════════════════════════ -->
-  <section class="sec" id="models">
-    <div class="sec-title">
-      <h2><span class="g">⚙</span>How well the models work</h2>
-      <p>The seven listed IRB banks' modelling departments side by side, with Nordea and Santander Consumer below them. A model that sits below a floor does not set the bank's
-        capital; a back-test compares the year's defaults with the PDs assigned at its start; the output floor caps the whole
-        IRB benefit at 72.5 % of the standardised approach from 2030. Finanstilsynet's own inspection reports and the errors we
-        found in each bank's Pillar 3 tables speak to model governance and data quality. Click a row for the bank's report.</p>
-    </div>
-    <div class="panel">
-      <h3><span><span class="g">◈</span>Modelling scorecard</span><small>hover a row for the bank's approvals, conditions and the errors we found</small></h3>
-      <div class="score-wrap"><table class="score" id="capScore"><tr><td class="empty">Loading …</td></tr></table></div>
-      <p class="note">On IRB: share of credit exposure on IRB. Mortgage RW: the model's average risk weight on mortgages before
-        the 25 % floor. Floors &amp; add-ons: risk-weighted assets the bank reports on top of its CR6 model numbers (OV1 credit
-        risk less the standardised part less CR6), as a share of the model numbers. Model vs SA: the models' risk-weighted
-        assets as a share of the standardised approach on the same loans (CMS2). Defaults / PD: 2025 defaults divided by the
-        PD-implied number (below 1 is conservative). Output floor: total risk exposure as a share of the floor's standardised
-        base; below 72.5 % the floor would bind in 2030.</p>
-    </div>
-    <div class="panel" style="margin-top:14px">
-      <h3><span><span class="g">┃</span>Risk weights: model, floor and standard</span><small>average risk weight per portfolio</small></h3>
-      <div class="chart" id="capTracks" style="height:330px"></div>
-      <div class="cap-legend"><span><i class="dot" style="background:var(--s1)"></i>A-IRB model</span><span><i class="dot" style="background:var(--s2)"></i>F-IRB model (·F)</span>
-        <span><i class="ring"></i>Standardised approach, any bank</span><span><i class="rule" style="background:var(--amber)"></i>Norway's floors</span></div>
-      <p class="note">The mortgage floor (25 % since 1 July 2025) and the commercial-property floor (35 %) apply to the
-        portfolio average of IRB loans secured on Norwegian property. Standardised risk weights for the same kinds of loan come
-        from CR4: the IRB banks' own standardised portfolios and the standardised banks that publish CR4.</p>
-    </div>
-
-    <div class="cap-focus-row"><span class="lab">Portfolio</span><div class="seg-tabs" id="capFocus"></div>
-      <span class="faint" style="font-size:10px">scopes the three views below</span></div>
-    <div class="grid g12">
-      <div class="panel span6">
-        <h3><span><span class="g">◍</span>On the capital curve · <span class="cap-seg"></span></span><small>bubble = exposure</small></h3>
-        <div class="chart" id="capCurve" style="height:330px"></div>
-        <p class="note" id="capCurveNote"></p>
-        <p class="note">Each bank's average PD and LGD on its performing exposure, against the IRB formula's lines of equal risk
-          weight. Two banks with the same risk weight can get there differently: a low LGD with a higher PD, or the reverse.</p>
-      </div>
-      <div class="panel span6">
-        <h3><span><span class="g">▤</span>Expected and unexpected loss · <span class="cap-seg"></span></span><small>per NOK 100 of exposure</small></h3>
-        <div class="chart" id="capLoss" style="height:240px"></div>
-        <div class="cap-legend"><span><i style="background:var(--s2)"></i>Expected loss, IRB</span><span><i style="background:var(--s1)"></i>Unexpected loss: 8 % of RWA</span>
-          <span><span style="color:var(--text3)">▲</span> CET1 at the bank's ratio</span></div>
-        <p class="note">From CR6, before the floors. The IRB expected loss is the regulatory one: the models' long-run PD and
-          downturn LGD, twelve months ahead for every performing loan. It is not the IFRS 9 loss allowance the provisions
-          hold (point-in-time PD, best-estimate LGD, twelve months or lifetime by stage), so in a calm year it runs well above
-          them. How much of it the provisions cover, bank by bank, is in the panel below the back-test.</p>
-      </div>
-      <div class="panel span6">
-        <h3><span><span class="g">⊿</span>Do the PDs hold? · <span class="cap-seg"></span></span><small>2025 defaults against the PDs assigned</small></h3>
-        <div class="chart" id="capCalib" style="height:330px"></div>
-        <p class="note">CR9: obligors at the end of 2024, how many defaulted in 2025, and their average PD; the default grade is
-          left out. Whiskers: 95 % interval of the observed rate. PDs are set for the long run, with margins of conservatism,
-          so a calm year should land below the line; a bank above it in a calm year needs a look. A hollow dot (!) means the
-          bank's own table is wrong. SMN: 2024; Sparebanken Norge: September 2025.</p>
-      </div>
-      <div class="panel span6">
-        <h3><span><span class="g">⫠</span>The output floor</span><small>total risk exposure as % of the standardised base</small></h3>
-        <div class="chart" id="capFloor" style="height:240px"></div>
-        <p class="note">CRR3 caps the IRB benefit: from 2025 a bank's risk-weighted assets cannot fall below 50 % of what the
-          standardised approach would give, rising to 72.5 % in 2030 (amber steps). The base is CMS1's output-floor base at
-          the bank's latest disclosure. Norway's mortgage floor already lifts IRB banks' assets, so the output floor is far from
-          binding for most.</p>
-      </div>
-      <div class="panel span12">
-        <h3><span><span class="g">◧</span>Expected loss against provisions · the whole IRB book</span><small>CR6's expected loss and the bank's own deduction (CC1 row 12)</small></h3>
-        <div class="chart" id="capCover" style="height:300px"></div>
-        <div class="cap-legend"><span><i style="background:#c9d3e2"></i>Covered by provisions</span><span><i style="background:var(--hot)"></i>Shortfall, deducted from CET1</span></div>
-        <p class="note">CRR art. 159 sets every provision on the IRB book (stages 1–3) against the IRB expected loss; what the
-          provisions do not cover is deducted from CET1 (art. 36(1)(d)), an excess counts as Tier 2 up to 0.6 % of IRB RWA.
-          Bar: expected loss per NOK 100 of IRB exposure. The deduction is the bank's own figure, so this comparison is like
-          for like; CR6's provisions column often is not: five banks put only the defaulted loans' provisions there, which the
-          EBA instructions do not allow (hover a bar).</p>
-      </div>
-    </div>
-
-    <div class="panel" style="margin-top:14px">
-      <h3><span><span class="g">⚖</span>What Finanstilsynet found in the models</span><small>model inspections since 2025 · findings per theme · click for the report</small></h3>
-      <div class="fd-wrap"><table class="fd" id="capFindings"><tr><td class="empty">Loading …</td></tr></table></div>
-      <p class="note">Findings from Finanstilsynet's IRB inspections and credit inspections that cover the models
-        (Tilsynsportalen and the archive), sorted into themes by their wording; one finding can touch several themes. The
-        "use test" is the CRR's requirement that the IRB estimates are actually used in granting and pricing credit.</p>
-    </div>
-    <div class="panel" style="margin-top:14px">
-      <h3><span><span class="g">⟿</span>Two decades of IRB</span><small>approvals, applications, rejections, inspections</small></h3>
-      <div class="chart" id="capTimeline" style="height:300px"></div>
-      <div class="cap-legend"><span><i class="dot" style="background:var(--s1)"></i>Approval</span><span><i class="ring" style="border-color:var(--s3)"></i>Application</span>
-        <span><i style="background:var(--s3);opacity:.6"></i>Still pending</span><span><span style="color:var(--hot)">✕</span> Rejection</span>
-        <span><span style="color:var(--text3)">◆</span> Merger</span><span><span style="color:var(--hot)">▲</span> Inspection with model findings</span></div>
-      <p class="note">From each bank's 2025 Pillar 3 report (approval dates where the report states them) and Finanstilsynet's
-        inspection reports.</p>
-    </div>
-  </section>
-
-  <!-- ═══ BANKS ══════════════════════════════════════════════════════════ -->
-  <section class="sec" id="banks">
-    <div class="sec-title">
-      <h2><span class="g">◧</span>The banks</h2>
-      <p>Every listed Norwegian bank, latest reported quarter (group figures). DeepSeek reads each report twice; a value
-        is published when both readings agree. <span class="mk q">?</span> the readings disagree (the careful one is shown),
-        <span class="mk x">!</span> a check failed, <span class="mk s">·</span> one reading so far. Five banks were also read
-        by hand. Click a bank for its quarters. "Next Q": our EPS forecast for the coming quarter against analyst consensus
-        (policy rate → interest income, fees and costs by season, losses at run-rate; the bridge is in each dossier).</p>
-    </div>
-    <div class="panel"><div class="ut-wrap"><table class="ut" id="universe"><tr><td class="empty">Loading …</td></tr></table></div>
-      <p class="note">Loss rate = the quarter's credit losses annualised over loans to customers. Stage 3 and ECL as the bank
-        states them (Møre's stage 3 includes guarantees and undrawn lines). Loans exclude those moved to SpareBank 1 or Eika
-        Boligkreditt. Small banks print in NOK thousands; everything here is converted to NOK. Margins are the ones each bank
-        publishes (lending and deposit margins against 3-month NIBOR, retail and corporate where split); † = year to date.</p></div>
-  </section>
-
-  <!-- ═══ POSTED PRICES ══════════════════════════════════════════════════ -->
   <section class="sec" id="pricing">
     <div class="sec-title">
       <h2><span class="g">⇄</span>What they charge</h2>
@@ -987,7 +962,6 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
     </div>
   </section>
 
-  <!-- ═══ SUPERVISION ════════════════════════════════════════════════════ -->
   <section class="sec" id="supervision">
     <div class="sec-title">
       <h2><span class="g">⚖</span>What Finanstilsynet found</h2>
@@ -999,7 +973,6 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
     <div class="fsa-feed" id="fsaFeed"><div class="empty">Loading …</div></div>
   </section>
 
-  <!-- ═══ HOUSEHOLDS ═════════════════════════════════════════════════════ -->
   <section class="sec" id="households">
     <div class="sec-title">
       <h2><span class="g">⌂</span>Households</h2>
@@ -1029,10 +1002,13 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
       </div>
     </div>
   </section>
+    </div>
+  </section>
 
-  <!-- ═══ METHOD ═════════════════════════════════════════════════════════ -->
-  <section class="sec" id="method">
-    <div class="sec-title"><h2><span class="g">§</span>Method and sources</h2></div>
+  <!-- ═══ 08 METHOD ════════════════════════════════════════════════════════ -->
+  <section class="chapter" id="method" aria-label="Method and sources">
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">08</span>
+      <div class="ch-tt"><h2>Method and sources</h2></div><span class="cov"><i></i><b>EBA · national statistics · reports</b></span></div>
     <div class="panel method">
       <p><b>Nordic banks.</b> Every Nordic bank's Pillar 3 as filed to the European Banking Authority's Pillar 3 data hub (since
         June 2025; the templates KM1, OV1, CR1, CR6, CCyB1, CC1, LIQ1 and IRRBB1), read from the EBA's own data model, not by a
@@ -1049,15 +1025,19 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
         their mortgage and finance companies. Where a legal entity books branches abroad — DNB, Danske Bank, Santander Consumer —
         its home figure is scaled to the central bank's domestic one or left in the residual, and the note says which. What no
         named institution accounts for is shown as its own bar, never spread over the others.</p>
-      <p><b>Capital and models across the Nordics.</b> The EBA's Pillar 3 data hub, as each bank filed it: KM1 for capital and its
-        requirement, OV1 for what the risk exposure is made of, CR6 and CR6-A for the internal models and how much of the book they
-        cover, CR4 for the standardised weights, CMS1 for the output floor, CR9 for the back-test and CR8 for what moved the risk
-        exposure. The requirement is the CET1 a bank must hold before the restrictions on distributions bite: 4.5 % plus the CET1 part
-        of Pillar 2 plus the combined buffer; guidance is not disclosed. Filings that break the template's own arithmetic are
-        repaired and say so: Danish banks that put the whole solvency need in the Pillar 2 row, a combined buffer below the
-        bank's own overall requirement, a CMS1 total that disagrees with the bank's KM1. Risk weights and PDs are for the performing
-        grades, before national floors and add-ons (Norway's 25 % floor on the mortgage portfolio average among them), so a low
-        model weight need not mean low capital.</p>
+      <p><b>Capital and models.</b> One section for every Nordic bank and every IRB entity, from the EBA's Pillar 3 data hub as each bank filed
+        it: KM1 for capital and its requirement, OV1 for what the risk exposure is made of, CR6 and CR6-A for the internal models and how much of
+        the book they cover — CR7-A for the mortgage subsidiaries that file no CR6 (Nordea's, Handelsbanken's, Swedbank's and Länsförsäkringar's
+        mortgage banks), so their classes and risk weights sit beside the groups' — CR4 for the standardised weights, CMS1 for the output floor,
+        CMS2 for the models against the standardised approach on the same loans, CR9 for the back-test, CR8 for what moved the risk exposure and
+        CC1's row 12 for the shortfall of provisions against expected loss. The requirement is the CET1 a bank must hold before the
+        restrictions on distributions bite: 4.5 % plus the CET1 part of Pillar 2 plus the combined buffer; guidance is not disclosed. Filings
+        that break the template's own arithmetic are repaired and say so. Risk weights and PDs are for the performing grades, before national
+        floors and add-ons (Norway's 25 % floor on the mortgage portfolio average among them), so a low model weight need not mean low capital.
+        Norway's listed banks that do not file to the hub, and Santander Consumer, come from their own Pillar 3 reports, read twice by DeepSeek
+        with every number checked against the source; the approach tables, approvals, pending applications and Finanstilsynet's model findings
+        are read by hand — for Norway's seven listed IRB banks, Nordea, Nordea Eiendomskreditt and Santander Consumer so far. Amounts in EUR at
+        the ECB rate of each filing's date.</p>
       <p><b>Rungs.</b> Unsecured debt: Gjeldsregisteret's monthly key figures (interest-bearing balances — revolving or
         past due — since 2022). Liens: registered execution proceedings for unpaid debt (tinglyste utlegg, SSB 07218).
         Car loans: forced-sale requests on chattel (SSB 07218), which SSB stopped in January 2022 — there is no live
@@ -1070,22 +1050,15 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
       <p><b>Exposures.</b> Each bank's loans-by-industry note (group), mapped to one sector list. DNB's financial row holds
         repo trading volumes; Sør-Norge's excludes loans moved to SpareBank 1 Boligkreditt and Næringskreditt; Møre
         states stage 3 as commitments (loans, guarantees and undrawn lines).</p>
-      <p><b>Banks.</b> Figures are read from the quarterly reports on Oslo Børs NewsWeb. DeepSeek Flash reads every report
-        twice, once quickly and once carefully, after it matched a hand-read test set of 14 reports field by field; each value
-        is checked against the report's own totals, the bank's history and its peers. Five banks were also read by hand,
-        and hand readings win.</p>
+      <p><b>Quarterly reports.</b> Norway's 30 listed banks' reports come from Oslo Børs NewsWeb, the other Nordic banks' from
+        Nasdaq Nordic's announcement feed (OP Pohjola's from GlobeNewswire). DeepSeek Flash reads every report twice, once quickly
+        and once carefully, after it matched a hand-read test set of 14 reports field by field; each value is checked against the
+        report's own totals, the bank's history and its peers. Five Norwegian banks were also read by hand, and hand readings win.</p>
       <p><b>Posted prices.</b> Forbrukerrådet's comparison tool on Finansportalen, loaded every evening in a browser
         exactly as the public sees it. A bank's dot is its own brand's best standard mortgage (a flexi loan where it lists
         no standard loan) and its best floating savings rate, leaving out BSU, pension, green, lock-in and special-terms
         products. Every product is recorded, so a repricing is a change in a product's own price, not a new product
         taking the lead.</p>
-      <p><b>Capital and models.</b> Each bank's Pillar 3 disclosure (risk and capital management): the EBA templates KM1,
-        OV1, CMS1/2, CR4, CR6, CR6-A and CR9, usually from the Excel annex, for the small banks from the PDF. DeepSeek reads
-        each template twice; a value is published when both readings agree and every number must appear in the source. Code
-        then checks the template's own arithmetic (approaches add up to credit risk, density = RWA / exposure, PD ranges add
-        up to their class) and that templates agree with each other; values the readers got wrong are read by hand. The
-        approach tables, approvals and pending applications are read by hand from each report. Year-end 2025 is the common
-        date: it is the one every bank discloses in full.</p>
       <p><b>Formula lines.</b> The CRR3 IRB risk-weight function without the 1.06 scaling factor: correlation 15 % for
         mortgages, the corporate correlation at 2.5 years maturity, the other-retail correlation. Unexpected loss is shown as
         8 % of risk-weighted assets, the Pillar 1 minimum. The output-floor base is the bank's own CMS1 figure.</p>
@@ -1102,659 +1075,13 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
 </div>
 
 <script>
-(() => {
-  const $ = (s, r = document) => r.querySelector(s);
-  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const get = (p) => window.INTEL ? INTEL.safeGet(p) : fetch('https://api.slensvik.com/' + p).then((r) => r.ok ? r.json() : null).catch(() => null);
-
-  const CREDIT = ['cr.no.gjr_total', 'cr.no.gjr_interest', 'cr.no.gjr_card_revolving', 'cr.no.gjr_consumer_loans', 'cr.no.liens',
-    'cr.no.forced_req_movables', 'cr.no.forced_req_realestate', 'cr.no.forced_dwellings', 'cr.no.forced_coop', 'cr.no.forced_commercial',
-    'cr.no.bankrupt', 'cr.no.bankrupt_primary', 'cr.no.bankrupt_manufacturing', 'cr.no.bankrupt_construction', 'cr.no.bankrupt_trade',
-    'cr.no.bankrupt_transport', 'cr.no.bankrupt_hospitality', 'cr.no.bankrupt_ict', 'cr.no.bankrupt_realestate', 'cr.no.bankrupt_professional',
-    'cr.no.unemployment', 'cr.no.house_prices', 'cr.no.hh_mortgages', 'cr.no.hh_cards', 'cr.no.hh_unsecured', 'cr.no.rate_new_mortgage',
-    'cr.no.rate_new_other'];
-  const MARKET = ['pol.no', 'nor.salmon', 'cmd.brent', 'pwr.no2', 'sh.bdry'];
-  const BANKS = ['DNB', 'SB1NO', 'MING', 'NONG', 'SPOL', 'SBNOR', 'MORG', 'HELG', 'SOAG', 'RING', 'SPOG', 'PARB', 'INSTA', 'KRAB',
-                 'JAREN', 'SKUE', 'MELG', 'AURG', 'BIEN', 'GRONG', 'NISB', 'SNOR', 'ROGS', 'SOGN', 'TINDE', 'TRSB', 'VVL', 'HSPG', 'HGSB', 'AASB'];
-  const NAMES = { DNB: 'DNB', SB1NO: 'SpareBank 1 Sør-Norge', MING: 'SpareBank 1 SMN', NONG: 'SpareBank 1 Nord-Norge',
-    SPOL: 'SpareBank 1 Østlandet', SBNOR: 'Sparebanken Norge', MORG: 'Sparebanken Møre', HELG: 'SpareBank 1 Helgeland',
-    SOAG: 'SpareBank 1 Østfold Akershus', RING: 'SpareBank 1 Ringerike Hadeland', SPOG: 'Sparebanken Øst', PARB: 'Pareto Bank',
-    INSTA: 'Instabank', KRAB: 'Kraft Bank', JAREN: 'Jæren Sparebank', SKUE: 'Skue Sparebank', MELG: 'Melhus Sparebank',
-    AURG: 'Aurskog Sparebank', BIEN: 'Bien Sparebank', GRONG: 'Grong Sparebank', NISB: 'Nidaros Sparebank',
-    SNOR: 'SpareBank 1 Nordmøre', ROGS: 'Rogaland Sparebank', SOGN: 'Sogn Sparebank', TINDE: 'Tinde Sparebank',
-    TRSB: 'Trøndelag Sparebank', VVL: 'Voss Veksel- og Landmandsbank', HSPG: 'Høland og Setskog Sparebank',
-    HGSB: 'Haugesund Sparebank', AASB: 'Aasen Sparebank',
-    NDA: 'Nordea (group)', NDAEK: 'Nordea Eiendomskreditt', SCB: 'Santander Consumer Bank' };   // the last three: capital section only
-  const EPISODES = [['2008-09', '2009-12', 'Financial crisis'], ['2014-10', '2016-12', 'Oil downturn'],
-                    ['2020-03', '2021-06', 'Pandemic'], ['2021-09', '2023-12', 'Rate hikes']];
-
-  // sector list: research/banks/sectors.py (names, signals); counts are bankruptcies, prices invert
-  const SECTORS = [
-    ['households', 'Households', 'cr.no.liens'], ['cre', 'Commercial real estate', 'cr.no.bankrupt_realestate'],
-    ['residential_dev', 'Residential development', 'cr.no.bankrupt_construction'], ['construction', 'Building and construction', 'cr.no.bankrupt_construction'],
-    ['seafood', 'Fishing and aquaculture', 'nor.salmon'], ['agriculture', 'Agriculture and forestry', 'cr.no.bankrupt_primary'],
-    ['shipping', 'Shipping', 'sh.bdry'], ['oil_offshore', 'Oil, gas and offshore', 'cmd.brent'], ['power', 'Power and renewables', 'pwr.no2'],
-    ['manufacturing', 'Manufacturing', 'cr.no.bankrupt_manufacturing'], ['trade_hospitality', 'Trade, hotels, restaurants', 'cr.no.bankrupt_trade'],
-    ['tmt', 'Technology, media, telecom', 'cr.no.bankrupt_ict'], ['services', 'Business and other services', 'cr.no.bankrupt_professional'],
-    ['transport', 'Transport (excl. shipping)', 'cr.no.bankrupt_transport'], ['finance', 'Financial and insurance', null],
-    ['healthcare', 'Healthcare', null], ['public', 'Public sector', null], ['corporate', 'Corporate, not split', 'cr.no.bankrupt'],
-    ['other', 'Other corporate', 'cr.no.bankrupt'],
-  ];
-  const PRICES = new Set(['nor.salmon', 'cmd.brent', 'sh.bwet', 'sh.bdry', 'pwr.no1', 'pwr.no2', 'pwr.no3', 'pwr.no4', 'pwr.no5']);
-
-  // ── series transforms ───────────────────────────────────────────────────
-  const S = {};            // id → [{k:'YYYY-MM', t: ms, v}]
-  const META = {};
-  const ymShift = (k, n) => { const [y, m] = k.split('-').map(Number); const i = y * 12 + m - 1 + n; return `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`; };
-  const kToT = (k) => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, 15);
-  const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-  function monthly(id) {            // month buckets (mean within a month) — daily/weekly prices, monthly/quarterly series
-    const m = new Map();
-    for (const o of S[id] || []) { const a = m.get(o.k) || [0, 0]; a[0] += o.v; a[1]++; m.set(o.k, a); }
-    return new Map([...m].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, [s, n]]) => [k, s / n]));
-  }
-  function yoy12(id) {              // counts: y/y change of the 12-month total (monthly → 12 obs, quarterly → 4)
-    const m = monthly(id); const freq = (META[id] || {}).frequency === 'Q' ? 4 : 12;
-    const tot = new Map();
-    for (const k of m.keys()) {
-      let s = 0, n = 0; for (let i = 0; i < 12; i++) { const v = m.get(ymShift(k, -i)); if (v != null) { s += v; n++; } }
-      if (n === freq) tot.set(k, s);
-    }
-    const out = [];
-    for (const [k, s] of tot) { const p = tot.get(ymShift(k, -12)); if (p) out.push({ k, t: kToT(k), v: (s / p - 1) * 100, tot: s }); }
-    return out;
-  }
-  function total12(id) { const r = yoy12(id); return r.length ? r[r.length - 1].tot : null; }
-  function yoyLevel(id) {           // balances and prices: 3-month average vs a year earlier
-    const m = monthly(id); const out = [];
-    for (const k of m.keys()) {
-      const now = [0, -1, -2].map((i) => m.get(ymShift(k, i))).filter((v) => v != null);
-      const then = [0, -1, -2].map((i) => m.get(ymShift(k, i - 12))).filter((v) => v != null);
-      if (now.length && then.length && mean(then) > 0) out.push({ k, t: kToT(k), v: (mean(now) / mean(then) - 1) * 100 });
-    }
-    return out;
-  }
-  function yoyStock(id) {           // stocks (credit): value vs 12 months earlier
-    const m = monthly(id); const out = [];
-    for (const [k, v] of m) { const p = m.get(ymShift(k, -12)); if (p) out.push({ k, t: kToT(k), v: (v / p - 1) * 100 }); }
-    return out;
-  }
-  function levels(id) { return [...monthly(id)].map(([k, v]) => ({ k, t: kToT(k), v })); }
-  const last = (a) => a && a.length ? a[a.length - 1] : null;
-  const isPrice = (id) => PRICES.has(id) || /house_prices/.test(id);
-  function reading(id) {            // the sector/rung reading used for stress colour
-    if (!id) return null;
-    const r = id.startsWith('cr.no.bankrupt') || id === 'cr.no.liens' || id.startsWith('cr.no.forced') ? last(yoy12(id)) : last(yoyLevel(id));
-    return r ? { ...r, invert: isPrice(id) } : null;
-  }
-  function stress(v, invert) {
-    if (v == null || isNaN(v)) return 'na';
-    const x = invert ? -v : v;
-    return x >= 15 ? 'hot' : x >= 5 ? 'warm' : x <= -10 ? 'cool' : 'flat';
-  }
-  const CLR = { hot: 'var(--hot)', warm: 'var(--warm)', flat: 'var(--flat)', cool: 'var(--cool)', na: 'var(--text4)' };
-  const sgn = (v, dp = 0) => v == null || isNaN(v) ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dp) + '%';
-  const fmtN = (v, dp = 0) => v == null || isNaN(v) ? '—' : (+v).toLocaleString('nb-NO', { minimumFractionDigits: dp, maximumFractionDigits: dp });
-  const monthName = (k) => k ? new Date(kToT(k)).toLocaleString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—';
-
-  // ── tiny SVG charts ─────────────────────────────────────────────────────
-  function spark(pts, color, { zero = false, h = 34 } = {}) {
-    if (!pts || pts.length < 2) return '<svg></svg>';
-    const W = 200, H = h, vs = pts.map((p) => p.v);
-    let lo = Math.min(...vs), hi = Math.max(...vs); if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-    if (hi === lo) hi = lo + 1;
-    const x = (i) => (i / (pts.length - 1)) * W, y = (v) => H - 3 - ((v - lo) / (hi - lo)) * (H - 6);
-    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-    const z = zero && lo < 0 && hi > 0 ? `<line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="rgba(255,255,255,.14)" stroke-dasharray="2 3"/>` : '';
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${z}<path d="${d}" fill="none" stroke="${color}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>` +
-      `<circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(vs[vs.length - 1]).toFixed(1)}" r="2.2" fill="${color}"/></svg>`;
-  }
-
-  function lineChart(el, lines, { yFmt = (v) => v.toFixed(0), clamp = null, zero = true, bands = false, unit = '' } = {}) {
-    lines = lines.filter((l) => l.pts && l.pts.length > 1);
-    if (!el) return;
-    if (!lines.length) { el.innerHTML = '<div class="empty">No data</div>'; return; }
-    const W = el.clientWidth || 700, H = el.clientHeight || 220, L = 40, R = 10, T = 8, B = 22;
-    const cl = (v) => clamp ? Math.max(-clamp, Math.min(clamp, v)) : v;
-    const ts = lines.flatMap((l) => l.pts.map((p) => p.t)), vs = lines.flatMap((l) => l.pts.map((p) => cl(p.v)));
-    const t0 = Math.min(...ts), t1 = Math.max(...ts);
-    let lo = Math.min(...vs), hi = Math.max(...vs); if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-    const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
-    const x = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R), y = (v) => T + (1 - (cl(v) - lo) / (hi - lo)) * (H - T - B);
-    const step = niceStep((hi - lo) / 5); const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
-    const yrs = []; const y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear();
-    const every = Math.max(1, Math.ceil((y1 - y0 + 1) / Math.max(2, Math.floor((W - L) / 70))));
-    for (let yr = y0; yr <= y1 + 1; yr++) { const t = Date.UTC(yr, 0, 1); if (t >= t0 && t <= t1 && (yr - y0) % every === 0) yrs.push([yr, t]); }
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
-    if (bands) for (const [ei, [a, b, name]] of EPISODES.entries()) {
-      const ta = kToT(a), tb = kToT(b); if (tb < t0 || ta > t1) continue;
-      const xa = x(Math.max(ta, t0)), xb = x(Math.min(tb, t1));
-      s += `<rect x="${xa}" y="${T}" width="${Math.max(1, xb - xa)}" height="${H - T - B}" fill="rgba(245,166,35,0.055)"/>` +
-           `<text x="${xa + 3}" y="${T + 9 + (ei % 2) * 11}" fill="rgba(245,166,35,0.5)" font-size="8.5" letter-spacing=".08em">${esc(name.toUpperCase())}</text>`;
-    }
-    for (const v of ticks) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v) < 1e-9 && zero ? 'rgba(255,255,255,.2)' : 'var(--grid)'}"/>` +
-      `<text x="${L - 6}" y="${y(v) + 3}" text-anchor="end" fill="var(--text4)" font-size="9">${esc(yFmt(v))}</text>`;
-    for (const [yr, t] of yrs) s += `<text x="${x(t)}" y="${H - 6}" text-anchor="middle" fill="var(--text4)" font-size="9">${yr}</text>`;
-    for (const l of lines) {
-      const d = l.pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-      s += `<path d="${d}" fill="none" stroke="${l.color}" stroke-width="${l.w || 1.5}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} stroke-linejoin="round"/>`;
-    }
-    s += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.25)" visibility="hidden"/></svg><div class="tt"></div>`;
-    el.innerHTML = s;
-    const svg = el.querySelector('svg'), tt = el.querySelector('.tt'), xh = el.querySelector('.xh');
-    el.onmousemove = (e) => {
-      const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) * (W / r.width);
-      const t = t0 + ((px - L) / (W - L - R)) * (t1 - t0);
-      const rows = lines.map((l) => { let best = null; for (const p of l.pts) if (!best || Math.abs(p.t - t) < Math.abs(best.t - t)) best = p; return [l, best]; })
-        .filter(([, p]) => p && Math.abs(p.t - t) < 1000 * 86400 * 70);
-      if (!rows.length) { tt.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); return; }
-      const tx = x(rows[0][1].t); xh.setAttribute('x1', tx); xh.setAttribute('x2', tx); xh.setAttribute('visibility', 'visible');
-      tt.innerHTML = `<b>${monthName(rows[0][1].k)}</b><br>` + rows.map(([l, p]) => `<i style="background:${l.color}"></i>${esc(l.name)} <b>${esc(yFmt(p.v))}${unit}</b>`).join('<br>');
-      tt.style.display = 'block';
-      const left = (tx / W) * r.width; tt.style.left = Math.min(r.width - tt.offsetWidth - 4, Math.max(0, left + 12)) + 'px'; tt.style.top = '6px';
-    };
-    el.onmouseleave = () => { tt.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); };
-  }
-  function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
-  const legend = (el, lines) => { if (el) el.innerHTML = lines.map((l) => `<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join(''); };
-
-  // ── the ladder ──────────────────────────────────────────────────────────
-  const RUNGS = [
-    { id: 'cr.no.gjr_interest', name: 'Unsecured debt', sub: 'interest-bearing balances · Gjeldsregisteret', kind: 'level',
-      lag: 'Pressure gauge: balances that are revolving or past due. <b>Since 2022</b> — too short to time.' },
-    { id: 'cr.no.liens', name: 'Liens for unpaid debt', sub: 'tinglyste utlegg · SSB 07218', kind: 'count',
-      lag: 'Rates → peak <b>29 months</b> later. Business bankruptcies lead it by <b>~6 months</b> (r 0.62).' },
-    { id: 'cr.no.forced_req_movables', name: 'Car loans', sub: 'forced-sale requests, chattel · ended Jan 2022', kind: 'count', ended: true,
-      lag: 'Liens lead by <b>~10 months</b> (r 0.57); rates by <b>41</b> — the cleanest link. Needs a live successor.' },
-    { id: 'cr.no.forced_dwellings', name: 'Mortgages', sub: 'completed forced home sales · SSB 08948', kind: 'count',
-      lag: 'Liens lead by <b>~11 months</b> (r 0.33); rates by <b>41</b>. The 2022–23 hikes land around now.' },
-    { id: 'cr.no.bankrupt', name: 'Business bankruptcies', sub: 'all enterprises · SSB 07218', kind: 'count',
-      lag: 'Rates → peak <b>18 months</b> later: the fastest rung, and it pulls households after it.' },
-  ];
-  const LINKS = ['→ defaults start', '~10 months', 'about the same time', 'parallel rung · leads household liens by ~6 months'];
-
-  function renderLadder() {
-    const box = $('#ladderBox'); const pol = monthly('pol.no'); const polNow = last([...pol.values()]);
-    const polK = last([...pol.keys()]); const polYago = pol.get(ymShift(polK || '2026-01', -12));
-    let html = `<div class="rung trigger"><div class="bar" style="--rc:var(--amber)"></div>
-      <div><div class="nm">Policy rate · the trigger</div><div class="sb">Norges Bank${polYago != null ? ` · ${polYago.toFixed(2)} % a year ago` : ''}</div></div>
-      <div class="rd num">${polNow != null ? polNow.toFixed(2) + '<small>%</small>' : '—'}</div>
-      <div class="sp">${spark(levels('pol.no').slice(-60), 'var(--amber)')}</div>
-      <div class="lg">Rate rises reach the rungs below <b>18–41 months</b> later; cuts take as long to help.</div></div>`;
-    const states = [];
-    RUNGS.forEach((g, i) => {
-      const series = g.kind === 'level' ? yoyLevel(g.id) : yoy12(g.id);
-      const now = last(series); const st = g.ended ? 'na' : stress(now && now.v, false);
-      if (!g.ended && now) states.push([g, now, st]);
-      const sp = spark(series.slice(g.kind === 'level' ? 0 : -72), g.ended ? 'var(--text4)' : CLR[st], { zero: true });
-      html += `<div class="rung${g.ended ? ' ended' : ''}"><div class="bar" style="--rc:${CLR[st]}"></div>
-        <div><div class="nm">${esc(g.name)}</div><div class="sb">${esc(g.sub)}</div></div>
-        <div class="rd num ${g.ended ? 'faint' : st}">${now ? sgn(now.v) : '—'}<small>${g.ended ? 'last ' + monthName(now && now.k) : (g.kind === 'level' ? '3m avg y/y · ' : '12m total y/y · ') + monthName(now && now.k)}</small></div>
-        <div class="sp">${sp}</div><div class="lg">${g.lag}</div></div>`;
-      if (i < RUNGS.length - 1) html += `<div class="link">${esc(LINKS[i])}</div>`;
-    });
-    box.innerHTML = html;
-    // verdict: count the live rungs heating up; the mortgage rung is what banks provision against
-    const hot = states.filter(([, , s]) => s === 'hot' || s === 'warm'), cool = states.filter(([, , s]) => s === 'cool');
-    const names = (a) => a.map(([g, n]) => `${g.name.toLowerCase()} ${sgn(n.v)}`).join(', ');
-    const v = $('#verdict');
-    const label = hot.length >= 3 ? 'Stress is spreading down the ladder' : hot.length ? 'Pockets of stress, not a wave' : cool.length >= 2 ? 'Easing' : 'Quiet';
-    v.querySelector('.val').textContent = label;
-    v.querySelector('.why').innerHTML = (hot.length ? `Rising: ${esc(names(hot))}. ` : '') + (cool.length ? `Falling: ${esc(names(cool))}. ` : '') +
-      'Readings are 12-month totals against the year before, so one bad month does not move them.';
-    const un = last(levels('cr.no.unemployment')); const unY = un && monthly('cr.no.unemployment').get(ymShift(un.k, -12));
-    const hp = last(yoyLevel('cr.no.house_prices'));
-    $('#heroChips').innerHTML = [
-      un ? `<span class="chip">Unemployment <b>${un.v.toFixed(1)} %</b>${unY != null ? ` (${(un.v - unY >= 0 ? '+' : '−') + Math.abs(un.v - unY).toFixed(1)} pp y/y)` : ''}</span>` : '',
-      hp ? `<span class="chip">House prices <b>${sgn(hp.v, 1)}</b> y/y</span>` : '',
-      polNow != null ? `<span class="chip">Policy rate <b>${polNow.toFixed(2)} %</b></span>` : '',
-    ].join('');
-  }
-
-  // ── history ─────────────────────────────────────────────────────────────
-  function renderHistory() {
-    const lines = [
-      { name: 'Business bankruptcies', color: 'var(--s3)', pts: yoy12('cr.no.bankrupt') },
-      { name: 'Liens', color: 'var(--s1)', pts: yoy12('cr.no.liens') },
-      { name: 'Car forced-sale requests (to 2022)', color: 'var(--s2)', pts: yoy12('cr.no.forced_req_movables'), dash: '3 3' },
-      { name: 'Forced home sales', color: '#e8eef7', pts: yoy12('cr.no.forced_dwellings'), w: 1.8 },
-    ];
-    lineChart($('#histChart'), lines, { clamp: 80, bands: true, yFmt: (v) => (v > 0 ? '+' : '') + v.toFixed(0), unit: '%' });
-    legend($('#histLegend'), lines);
-    const LL = [['Rate change', 'Business bankruptcies', 18, 0.41], ['Rate change', 'Liens', 29, 0.38], ['Rate change', 'Car forced sales', 41, 0.55],
-                ['Rate change', 'Forced home sales', 41, 0.29], ['Business bankruptcies', 'Liens', 6, 0.62], ['Liens', 'Car forced sales', 10, 0.57],
-                ['Liens', 'Forced home sales', 11, 0.33], ['Car forced sales', 'Forced home sales', 0, 0.45]];
-    $('#leadLag').innerHTML = '<tr><th>Leader</th><th>Follower</th><th class="r">Lag</th><th>r</th></tr>' +
-      LL.map(([a, b, m, r]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td class="r num">${m} mo</td><td class="num"><span class="corr" style="width:${Math.round(r * 60)}px"></span>${r.toFixed(2)}</td></tr>`).join('');
-  }
-
-  // ── sectors ─────────────────────────────────────────────────────────────
-  function tile(label, sub, id, kind) {
-    const series = kind === 'count' ? yoy12(id) : yoyLevel(id); const now = last(series);
-    const inv = kind !== 'count'; const st = stress(now && now.v, inv);
-    const lvl = kind === 'count' ? total12(id) : last(levels(id));
-    const unit = (META[id] || {}).unit || '';
-    const lv = kind === 'count' ? `${fmtN(lvl)} in 12 months` : lvl ? `${fmtN(lvl.v, lvl.v < 10 ? 2 : 1)} ${unit}` : '';
-    const pts = kind === 'count' ? yoy12(id).slice(-60) : levels(id).slice(-40);
-    return `<div class="tile" style="--rc:${CLR[st]}"><div class="tl"><span>${esc(label)}</span><small>${esc(sub)}</small></div>
-      <div class="tv num ${st}">${now ? sgn(now.v) : '—'}</div><div class="ts">${esc(lv)} · ${monthName(now && now.k)}</div>
-      ${spark(pts, CLR[st], { zero: kind === 'count' })}</div>`;
-  }
-  function renderSectors() {
-    const bk = [['All enterprises', 'cr.no.bankrupt'], ['Construction', 'cr.no.bankrupt_construction'], ['Real estate', 'cr.no.bankrupt_realestate'],
-                ['Trade', 'cr.no.bankrupt_trade'], ['Hotels, restaurants', 'cr.no.bankrupt_hospitality'], ['Transport', 'cr.no.bankrupt_transport'],
-                ['Manufacturing', 'cr.no.bankrupt_manufacturing'], ['Primary (agri, fish)', 'cr.no.bankrupt_primary'], ['ICT', 'cr.no.bankrupt_ict'],
-                ['Professional services', 'cr.no.bankrupt_professional'], ['Forced sales, commercial', 'cr.no.forced_commercial']];
-    $('#tilesBk').innerHTML = bk.map(([l, id]) => tile(l, 'y/y', id, 'count')).join('');
-    const px = [['Salmon', 'NOK/kg · seafood', 'nor.salmon'], ['Brent', 'USD · oil & offshore', 'cmd.brent'], ['Power NO2', 'NOK/kWh · producers', 'pwr.no2'],
-                ['Dry-bulk freight', 'BDRY · shipping', 'sh.bdry'], ['House prices', 'index · collateral', 'cr.no.house_prices']];
-    $('#tilesPx').innerHTML = px.map(([l, s, id]) => tile(l, s, id, 'price')).join('');
-  }
-
-  // ── exposure ────────────────────────────────────────────────────────────
-  function s3Colour(bp) {          // stage-3 allowance per NOK lent: 0 → calm, 25 → amber, 100+ → red
-    if (bp == null) return 'rgba(255,255,255,0.02)';
-    const a = Math.min(1, Math.log10(1 + bp) / 2.2);
-    return bp >= 60 ? `rgba(240,96,96,${0.12 + a * 0.45})` : bp >= 20 ? `rgba(245,166,35,${0.10 + a * 0.35})` : `rgba(79,195,247,${0.04 + a * 0.18})`;
-  }
-  // banks as rows, sectors as columns (largest first, the small ones folded into "other"); the column header carries
-  // the sector's stress reading; a click on a sector ranks the banks by their exposure to it
-  const HM_MAIN = ['households', 'cre', 'residential_dev', 'construction', 'seafood', 'agriculture', 'shipping', 'oil_offshore',
-                   'power', 'manufacturing', 'trade_hospitality', 'services', 'tmt', 'transport'];
-  let HM = { sort: null };
-  function renderExposure(loans, names) {
-    const latest = {};
-    for (const r of loans) if (!latest[r.ticker] || r.period > latest[r.ticker]) latest[r.ticker] = r.period;
-    const banks = Object.keys(latest);
-    if (!banks.length) { $('#heatmap').innerHTML = '<tr><td class="empty">No exposure tables yet</td></tr>'; return; }
-    const agg = {};
-    for (const r of loans) {
-      if (r.period !== latest[r.ticker] || r.sector === 'total') continue;
-      const col = HM_MAIN.includes(r.sector) ? r.sector : 'other';
-      const a = ((agg[r.ticker] ||= {})[col] ||= [0, 0, false]);
-      a[0] += (r.gross_amortised || 0) + (r.fair_value || 0); a[1] += r.ecl_s3 || 0; if (r.ecl_s3 != null) a[2] = true;
-    }
-    const tot = Object.fromEntries(banks.map((b) => [b, Object.values(agg[b] || {}).reduce((s, a) => s + a[0], 0)]));
-    const cols = [...HM_MAIN, 'other'].filter((c) => banks.some((b) => agg[b] && agg[b][c] && agg[b][c][0] > 0));
-    const sname = Object.fromEntries(SECTORS.map(([id, nm]) => [id, nm])); sname.other = 'Other corporate';
-    const ssig = Object.fromEntries(SECTORS.map(([id, , sig]) => [id, sig]));
-    const share = (b, c) => agg[b] && agg[b][c] && tot[b] ? agg[b][c][0] / tot[b] : 0;
-    const order = HM.sort ? [...banks].sort((x, y) => share(y, HM.sort) - share(x, HM.sort)) : [...banks].sort((x, y) => tot[y] - tot[x]);
-    let h = '<tr><th class="l">Bank</th>' + cols.map((c) => {
-      const rd = ssig[c] ? reading(ssig[c]) : null, st = rd ? stress(rd.v, rd.invert) : 'na';
-      return `<th data-c="${c}" class="hmc${HM.sort === c ? ' on' : ''}" title="Rank the banks by their ${esc(sname[c])} share">${esc(sname[c] || c)}` +
-        `<span class="per ${st}">${rd ? sgn(rd.v) + ' ' + esc(((META[ssig[c]] || {}).short || '').replace('Bankruptcies, ', 'bankr. ').replace('Bankruptcies', 'bankruptcies')) : '·'}</span></th>`;
-    }).join('') + '</tr>';
-    for (const b of order) {
-      h += `<tr><td class="l">${esc(names[b] || b)}<small>${esc(latest[b])} · NOK ${fmtN(tot[b] / 1000, tot[b] < 1e4 ? 1 : 0)} bn</small></td>`;
-      for (const c of cols) {
-        const a = agg[b] && agg[b][c];
-        if (!a || !a[0]) { h += '<td class="c na">·</td>'; continue; }
-        const bp = a[2] ? 1e4 * a[1] / a[0] : null;
-        h += `<td class="c" style="background:${s3Colour(bp)}" title="${esc(names[b] || b)} · ${esc(sname[c])}: NOK ${fmtN(a[0])} m${bp != null ? `, stage-3 allowance ${bp.toFixed(0)} bp` : ', no stage split'}">` +
-             `<b class="num">${(100 * a[0] / tot[b]).toFixed(1)}%</b>${bp != null ? `<span class="num">${bp.toFixed(0)} bp</span>` : ''}</td>`;
-      }
-      h += '</tr>';
-    }
-    const t = $('#heatmap'); t.innerHTML = h;
-    t.querySelectorAll('th[data-c]').forEach((th) => th.onclick = () => { HM.sort = HM.sort === th.dataset.c ? null : th.dataset.c; renderExposure(loans, names); });
-    $('#hmAsof').textContent = `${banks.length} banks · latest loans-by-industry note · click a sector to rank`;
-    $('#hmScale').innerHTML = 'stage-3 allowance per NOK lent: ' + [[5, '5 bp'], [25, '25'], [60, '60'], [120, '120+']]
-      .map(([bp, l]) => `<span><i style="background:${s3Colour(bp)}"></i>${l}</span>`).join('') + ' · uncoloured: the note has no stage split';
-    const notes = [...new Map(loans.filter((r) => r.note && r.period === latest[r.ticker]).map((r) => [r.ticker, r.note])).entries()];
-    $('#hmNotes').textContent = notes.map(([b, n]) => `${names[b] || b}: ${n}.`).join(' ') +
-      ' Read from each bank’s latest report; banks whose report has no industry table are missing (Instabank and Kraft Bank lend to households only).';
-    const pool = {}; let nb = new Set();
-    for (const r of loans) {
-      if (r.period !== latest[r.ticker] || r.sector === 'total' || r.ecl_s3 == null) continue;
-      const x = (pool[r.sector] ||= [0, 0]); x[0] += (r.gross_amortised || 0) + (r.fair_value || 0); x[1] += r.ecl_s3; nb.add(r.ticker);
-    }
-    const sys = Object.entries(pool).filter(([, [g]]) => g > 2000).map(([c, [g, s3]]) => [sname[c] || c, 1e4 * s3 / g]).sort((x, y) => y[1] - x[1]);
-    $('#sysAsof').textContent = `${nb.size} banks with a stage split`;
-    hbars($('#sysChart'), sys, (v) => v.toFixed(0) + ' bp');
-    const dnbPer = [...new Set(loans.filter((r) => r.ticker === 'DNB' && r.source === 'hand-read').map((r) => r.period))].sort();
-    if (dnbPer.length >= 2) {
-      const [p0, p1] = dnbPer.slice(-2), by = (p) => { const m = {}; for (const r of loans) if (r.ticker === 'DNB' && r.period === p && r.sector !== 'total') m[r.sector] = (m[r.sector] || 0) + (r.ecl_s3 || 0); return m; };
-      const a = by(p0), b2 = by(p1);
-      const d = SECTORS.map(([id, nm]) => [nm, (b2[id] || 0) - (a[id] || 0)]).filter(([, v]) => Math.abs(v) >= 1).sort((x, y) => y[1] - x[1]);
-      $('#shiftAsof').textContent = `${p0} → ${p1}`;
-      bars($('#shiftChart'), d);
-    }
-  }
-  function hbars(el, data, fmt) {
-    const W = el.clientWidth || 380, rowH = 19, H = Math.max(120, data.length * rowH + 16), L = 170, R = 56;
-    const mx = Math.max(...data.map(([, v]) => v), 1), sc = (W - L - R) / mx;
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
-    data.forEach(([nm, v], i) => {
-      const y = 8 + i * rowH, w = Math.max(1, v * sc), c = v >= 60 ? 'var(--hot)' : v >= 20 ? 'var(--warm)' : 'var(--s1)';
-      s += `<text x="${L - 8}" y="${y + 11}" text-anchor="end" fill="var(--text3)" font-size="10">${esc(nm.length > 26 ? nm.slice(0, 25) + '…' : nm)}</text>` +
-           `<rect x="${L}" y="${y + 2}" width="${w}" height="${rowH - 7}" rx="2" fill="${c}" opacity=".75"/>` +
-           `<text x="${L + w + 5}" y="${y + 11}" fill="var(--text2)" font-size="10">${fmt(v)}</text>`;
-    });
-    el.style.height = H + 'px'; el.innerHTML = s + '</svg>';
-  }
-  function bars(el, data) {
-    const W = el.clientWidth || 380, rowH = 19, H = Math.max(120, data.length * rowH + 16), L = 150, R = 8;
-    const mx = Math.max(...data.map(([, v]) => Math.abs(v)), 1), mid = L + (W - L - R) / 2, sc = ((W - L - R) / 2 - 42) / mx;
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><line x1="${mid}" x2="${mid}" y1="0" y2="${H}" stroke="rgba(255,255,255,.18)"/>`;
-    data.forEach(([nm, v], i) => {
-      const y = 8 + i * rowH, w = Math.abs(v) * sc, x = v >= 0 ? mid : mid - w, c = v >= 0 ? 'var(--hot)' : 'var(--cool)';
-      s += `<text x="${L - 8}" y="${y + 11}" text-anchor="end" fill="var(--text3)" font-size="10">${esc(nm.length > 24 ? nm.slice(0, 23) + '…' : nm)}</text>` +
-           `<rect x="${x}" y="${y + 2}" width="${Math.max(1, w)}" height="${rowH - 7}" rx="2" fill="${c}" opacity=".75"/>` +
-           `<text x="${v >= 0 ? x + w + 5 : x - 5}" y="${y + 11}" text-anchor="${v >= 0 ? 'start' : 'end'}" fill="var(--text2)" font-size="10">${v >= 0 ? '+' : '−'}${fmtN(Math.abs(v))}</text>`;
-    });
-    el.style.height = H + 'px'; el.innerHTML = s + '</svg>';
-  }
-
-  // ── the universe table ──────────────────────────────────────────────────
-  const COLS = [
-    ['loans', 'Loans', (m) => m.loans_to_customers && m.loans_to_customers.v / 1000, (v) => fmtN(v, v < 10 ? 1 : 0) + ' bn', ['loans_to_customers']],
-    ['cet1', 'CET1', (m) => m.cet1_ratio_pct && m.cet1_ratio_pct.v, (v) => v.toFixed(1) + '%', ['cet1_ratio_pct']],
-    ['roe', 'ROE', (m) => m.return_on_equity_pct && m.return_on_equity_pct.v, (v) => v.toFixed(1) + '%', ['return_on_equity_pct']],
-    ['ci', 'Cost/inc.', (m) => m.cost_income_ratio_pct && m.cost_income_ratio_pct.v, (v) => v.toFixed(1) + '%', ['cost_income_ratio_pct']],
-    ['loss', 'Loss rate', (m) => ratio(m, 'impairment_losses', 'loans_to_customers', 4e4), (v) => v.toFixed(0) + ' bp', ['impairment_losses', 'loans_to_customers']],
-    ['s3', 'Stage 3', (m) => ratio(m, 'stage3_gross_loans', 'loans_to_customers', 100), (v) => v.toFixed(2) + '%', ['stage3_gross_loans', 'loans_to_customers']],
-    ['ecl', 'ECL cover', (m) => ratio(m, 'ecl_allowance_total', 'loans_to_customers', 1e4), (v) => v.toFixed(0) + ' bp', ['ecl_allowance_total', 'loans_to_customers']],
-    ['dep', 'Dep./loans', (m) => ratio(m, 'deposits_from_customers', 'loans_to_customers', 100), (v) => v.toFixed(0) + '%', ['deposits_from_customers', 'loans_to_customers']],
-  ];
-  function ratio(m, a, b, k) { return m[a] && m[b] && m[b].v ? k * m[a].v / m[b].v : null; }
-  function marks(m, keys) {
-    let q = [], x = [], one = false;
-    for (const k of keys) {
-      const c = m[k]; if (!c) continue;
-      if (c.status === 'single') one = true;
-      if (c.status === 'disputed') q.push(`${k}: second reading ${c.alt == null ? 'empty' : fmtN(c.alt, 2)}`);
-      if (c.flags && c.flags.length) x.push(`${k}: ${c.flags.join('; ')}`);
-    }
-    return (q.length ? `<span class="mk q" title="${esc(q.join('\n'))}">?</span>` : '') + (x.length ? `<span class="mk x" title="${esc(x.join('\n'))}">!</span>` : '') +
-      (one && !q.length && !x.length ? '<span class="mk s" title="one reading so far — the second, careful reading has not run yet">·</span>' : '');
-  }
-  let UT = null;
-  const SEV = { breach: 3, weakness: 2, recommendation: 1, none: 0 };
-  const SEV_LAB = { breach: 'breach of rules', weakness: 'weakness', recommendation: 'recommendation', none: 'no grade' };
-  function renderBanks(metrics, names, isins, ncRows, fsaRows) {
-    const FSA = {};
-    const cutoff = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
-    for (const r of fsaRows || []) (FSA[r.ticker] ||= []).push(r);
-    const NC = {};
-    for (const r of ncRows || []) {                     // the next unreported quarter per bank
-      const k = r.fiscal_year * 10 + +r.period[1];
-      if (!NC[r.ticker] || k < NC[r.ticker].k) NC[r.ticker] = { ...r, k };
-    }
-    const by = {};
-    for (const r of metrics) ((by[r.ticker] ||= {})[r.period] ||= {})[r.metric] = { v: r.value, status: r.status, alt: r.alt_value, flags: r.flags, src: r.source };
-    const rows = Object.keys(by).map((t) => {
-      const pers = Object.keys(by[t]).filter((p) => by[t][p].cet1_ratio_pct || by[t][p].net_interest_income).sort();
-      const p = last(pers); if (!p) return null;
-      const m = by[t][p];
-      const roe = pers.slice(-8).map((q) => by[t][q].return_on_equity_pct).filter((c) => c && c.v != null).map((c) => ({ v: c.v }));
-      const vals = Object.fromEntries(COLS.map(([k, , f]) => [k, f(m)]));
-      vals.nc = NC[t] && NC[t].surprise_pct != null ? +NC[t].surprise_pct : null;
-      const recent = (FSA[t] || []).filter((x) => x.report_date >= cutoff);
-      const worst = recent.reduce((w, x) => (SEV[x.severity] || 0) > (SEV[w] || 0) ? x.severity : w, 'none');
-      vals.fsa = recent.length ? (SEV[worst] || 0) * 10 + recent.length : null;
-      return { t, p, m, pers, roe, nc: NC[t], fsa: FSA[t] || [], fsaRecent: recent, fsaWorst: worst, hand: Object.values(m).some((c) => c.src === 'hand-read'), vals };
-    }).filter(Boolean);
-    if (!rows.length) { $('#universe').innerHTML = '<tr><td class="empty">No bank figures yet</td></tr>'; return; }
-    $('#pillBanks').innerHTML = `<b>${rows.length}</b>&nbsp;of 30 banks read`;
-    UT = { rows, by, names, isins, sort: UT ? UT.sort : ['loans', -1], open: UT ? UT.open : null };
-    drawUniverse();
-  }
-  function drawUniverse() {
-    const { rows, by, names, isins, sort: [sk, dir] } = UT;
-    rows.sort((a, b) => sk === 'bank' ? dir * (names[a.t] || a.t).localeCompare(names[b.t] || b.t)
-      : ((a.vals[sk] ?? -Infinity) - (b.vals[sk] ?? -Infinity)) * dir);
-    let h = `<tr><th class="l${sk === 'bank' ? ' on' : ''}" data-k="bank">Bank</th><th>Quarter</th>` +
-      COLS.map(([k, lab]) => `<th data-k="${k}" class="${sk === k ? 'on' : ''}">${lab}${sk === k ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('') +
-      `<th data-k="fsa" class="${sk === 'fsa' ? 'on' : ''}" title="Finanstilsynet's supervision reports in the last two years: the worst finding, and how many reports">FSA, 2 yrs${sk === 'fsa' ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>` +
-      `<th data-k="nc" class="${sk === 'nc' ? 'on' : ''}" title="Our forecast of the next quarter's EPS against analyst consensus (radar drawer / dossier: the bridge)">Next Q EPS vs cons.${sk === 'nc' ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th><th>ROE, 8 q</th></tr>`;
-    for (const r of rows) {
-      const nm = names[r.t] || r.t;
-      h += `<tr class="row${UT.open === r.t ? ' open' : ''}" data-t="${esc(r.t)}"><td class="l bn">${esc(nm)}<small>${esc(r.t)}${r.hand ? ' · hand-read' : ''}</small></td><td class="num">${esc(r.p)}</td>` +
-        COLS.map(([k, , , fmt, keys]) => {
-          const v = r.vals[k], bad = keys.some((x) => r.m[x] && r.m[x].flags && r.m[x].flags.length);   // failed a check: faded
-          return `<td class="num">${v == null ? '<span class="faint">—</span>' : (bad ? `<span class="faint">${fmt(v)}</span>` : fmt(v)) + marks(r.m, keys)}</td>`;
-        }).join('') +
-        `<td class="num">${fsaCell(r)}</td><td class="num">${ncCell(r.nc)}</td><td class="sp">${r.roe.length > 1 ? spark(r.roe, 'var(--s1)', { h: 22 }) : ''}</td></tr>`;
-      if (UT.open === r.t) h += `<tr class="detail"><td colspan="${COLS.length + 5}">${detail(r, by[r.t], isins[r.t])}</td></tr>`;
-    }
-    const tb = $('#universe'); tb.innerHTML = h;
-    tb.querySelectorAll('th[data-k]').forEach((th) => th.onclick = () => {
-      const k = th.dataset.k; UT.sort = UT.sort[0] === k ? [k, -UT.sort[1]] : [k, k === 'bank' ? 1 : -1]; drawUniverse();
-    });
-    tb.querySelectorAll('tr.row').forEach((tr) => tr.onclick = () => { UT.open = UT.open === tr.dataset.t ? null : tr.dataset.t; drawUniverse(); });
-  }
-  function fsaCell(r) {
-    if (!r.fsaRecent.length) return '<span class="faint">—</span>';
-    const w = r.fsaWorst, cls = w === 'breach' ? 'hot' : w === 'weakness' ? 'warm' : 'muted';
-    const tip = r.fsaRecent.map((x) => `${x.report_date}: ${SEV_LAB[x.severity] || x.severity}${x.credit ? ', credit' : ''} — ${(x.summary || '').slice(0, 160)}`).join('\n');
-    return `<span class="${cls}" title="${esc(tip)}">${w === 'breach' ? '▲' : w === 'weakness' ? '◆' : '·'} ${r.fsaRecent.length}${r.fsaRecent.some((x) => x.credit) ? ' <small>credit</small>' : ''}</span>`;
-  }
-  function fsaItem(x) {
-    const cls = x.severity === 'breach' ? 'hot' : x.severity === 'weakness' ? 'warm' : 'muted';
-    const fs = (x.findings || []).filter((f) => f.severity !== 'none').slice(0, 3);
-    return `<div class="fsa-item"><span class="num">${esc(x.report_date)}</span> <span class="${cls}">${esc(SEV_LAB[x.severity] || '')}</span>` +
-      `${x.credit ? ' <span class="chip-s">credit</span>' : ''} <span class="muted">${esc((x.topics || []).join(' · '))}</span>` +
-      `${x.source_url ? ` <a class="dlink" href="${esc(x.source_url)}" target="_blank" rel="noopener">report →</a>` : ''}` +
-      (fs.length ? `<ul>${fs.map((f) => `<li><b>${esc(f.subtopic || f.topic || '')}</b> ${esc(f.finding)}</li>`).join('')}</ul>`
-        : `<p class="muted">${esc((x.summary || '').slice(0, 320))}${(x.summary || '').length > 320 ? '…' : ''}</p>`) + '</div>';
-  }
-  function renderSupervision(rows, names) {
-    const el = document.getElementById('fsaFeed'); if (!el) return;
-    const recent = rows.filter((x) => x.source === 'tilsynsportalen').slice(0, 10);
-    if (!recent.length) { el.innerHTML = '<div class="empty">No supervision reports yet</div>'; return; }
-    el.innerHTML = recent.map((x) => `<div class="panel fsa-card"><div class="bh"><div class="bn">${esc(names[x.ticker] || x.ticker)}</div>` +
-      `<div class="bp">${esc(x.report_type || '')}</div></div>${fsaItem(x)}</div>`).join('');
-  }
-  function ncCell(n) {
-    if (!n || n.eps_mid == null) return '<span class="faint">—</span>';
-    const sp = n.surprise_pct, cls = sp == null ? 'muted' : Math.abs(sp) < 5 ? 'flat' : sp > 0 ? 'cool' : 'hot';
-    const tip = `${n.period} ${n.fiscal_year}: our EPS ${(+n.eps_mid).toFixed(2)} (${(+n.eps_low).toFixed(2)}–${(+n.eps_high).toFixed(2)})` +
-      (n.consensus_eps != null ? ` vs consensus ${(+n.consensus_eps).toFixed(2)} from ${n.consensus_n} analyst${n.consensus_n > 1 ? 's' : ''}` : ', no consensus yet') +
-      (n.report_date ? `; report ${n.report_date}` : '');
-    return `<span title="${esc(tip)}">${(+n.eps_mid).toFixed(2)}${n.consensus_eps != null ? ` <span class="faint">vs ${(+n.consensus_eps).toFixed(2)}</span>` : ''}` +
-      `${sp != null && Math.abs(sp) < 200 ? ` <span class="${cls}">${sp >= 0 ? '+' : '−'}${Math.abs(sp).toFixed(0)}%</span>` : ''}</span>`;
-  }
-  function detail(r, perBank, isin) {
-    const pers = r.pers.slice(-8);
-    const lines = [['NII, NOK m', 'net_interest_income', (c) => fmtN(c.v, c.v < 100 ? 1 : 0)], ['Profit, NOK m', 'net_profit', (c) => fmtN(c.v, c.v < 100 ? 1 : 0)],
-                   ['Losses, NOK m', 'impairment_losses', (c) => fmtN(c.v, Math.abs(c.v) < 100 ? 1 : 0)], ['CET1 %', 'cet1_ratio_pct', (c) => c.v.toFixed(1)],
-                   ['ROE %', 'return_on_equity_pct', (c) => c.v.toFixed(1)], ['Cost/income %', 'cost_income_ratio_pct', (c) => c.v.toFixed(1)],
-                   ['Stage 3, NOK m', 'stage3_gross_loans', (c) => fmtN(c.v, c.v < 100 ? 1 : 0)], ['Loans, NOK bn', 'loans_to_customers', (c) => fmtN(c.v / 1000, 1)]];
-    // the margins banks publish (margin_reader.py): shown where the bank prints them; † = year to date
-    const pct2 = (c) => c.v.toFixed(2);
-    for (const [lab, k] of [['Lending margin, retail %', 'lending_margin_retail_pct'], ['Deposit margin, retail %', 'deposit_margin_retail_pct'],
-                            ['Lending margin, corporate %', 'lending_margin_corporate_pct'], ['Deposit margin, corporate %', 'deposit_margin_corporate_pct'],
-                            ['Lending margin, total %', 'lending_margin_total_pct'], ['Deposit margin, total %', 'deposit_margin_total_pct'],
-                            ['Net interest margin %', 'net_interest_margin_pct']])
-      if (pers.some((p) => perBank[p][k])) lines.push([lab, k, (c, p) => pct2(c) + (perBank[p].margin_basis && perBank[p].margin_basis.v === 0 ? '†' : '')]);
-    const href = isin && window.INTEL ? INTEL.dossierHref(isin) : null;
-    return `<b style="color:var(--text1)">${esc(UT.names[r.t] || r.t)}</b>${href ? `<a class="dlink" href="${href}">Dossier →</a>` : ''}
-      <table class="hist"><tr><th class="l"></th>${pers.map((p) => `<th>${esc(p)}</th>`).join('')}</tr>` +
-      lines.map(([lab, k, f]) => `<tr><td class="l">${lab}</td>${pers.map((p) => { const c = perBank[p][k]; return `<td class="num">${c && c.v != null ? f(c, p) + marks(perBank[p], [k]) : '<span class="faint">—</span>'}</td>`; }).join('')}</tr>`).join('') +
-      '</table>' + postedBlock(r.t) +
-      (r.fsa.length ? `<div class="fsa-list"><div class="tiles-h" style="margin:12px 0 6px">Finanstilsynet</div>${r.fsa.slice(0, 4).map(fsaItem).join('')}</div>` : '');
-  }
-
-  // ── posted prices (Finansportalen; ENEXT research/banks/pricing.py) ───────
-  // the headline rule mirrors pricing.py: own brand, best standard loan / savings rate, special products left out
-  const NOT_HEAD = /bsu|boligspar|pensjon|grønn|grønt|miljø|binding|bundet|særvilkår|depositum|ungdom|\bung\b|student|tobb|bate|nbbo|abbl|medlem|tomt|hytte|fritid|\bbygg/i;
-  const ownerOf = (l) => { const m = /\(([^()]*)\)\s*$/.exec(l); return m ? m[1] : l; };
-  const brandOf = (l) => l.replace(/\s*\([^()]*\)\s*$/, '');
-  const KIND = { mortgage: 'Mortgage', deposit: 'Savings' };
-  let PRICED = {}, PRICE_DATE = null;
-  function postedBlock(t) {
-    const b = PRICED[t]; if (!b) return '';
-    const line = (kind) => {
-      const rs = b.all.filter((r) => r.kind === kind).sort((x, y) => kind === 'mortgage' ? x.rate_eff - y.rate_eff : y.rate_eff - x.rate_eff);
-      if (!rs.length) return '';
-      return `<div><span class="k">${KIND[kind]}</span>` + rs.map((r) => {
-        const s = `${esc(r.product)}${ownerOf(r.lender) !== r.lender ? ` <span class="faint">(${esc(brandOf(r.lender))})</span>` : ''} ${r.rate_eff.toFixed(2)}`;
-        return r.headline ? `<b>${s}</b>` : s;
-      }).join(' · ') + '</div>';
-    };
-    return `<div class="posted"><div class="tiles-h" style="margin:0 0 4px">Posted on Finansportalen, ${esc(PRICE_DATE)} · effective %</div>${line('mortgage')}${line('deposit')}</div>`;
-  }
-  function renderPricing(rows, events, names) {
-    const board = $('#priceBoard'), feed = $('#priceFeed');
-    if (!rows.length) { board.innerHTML = '<div class="empty">No posted prices yet</div>'; feed.innerHTML = ''; return; }
-    PRICE_DATE = rows[0].obs_date;
-    const mkt = {}; PRICED = {};
-    for (const r of rows) {
-      if (r.ticker === 'MARKET') { mkt[r.kind] = r; continue; }
-      const b = (PRICED[r.ticker] ||= { t: r.ticker, mortgage: null, deposit: null, brands: { mortgage: {}, deposit: {} }, all: [] });
-      b.all.push(r);
-      if (r.headline) { b[r.kind] = r; continue; }
-      if (ownerOf(r.lender) === r.lender || NOT_HEAD.test(r.product) || (r.kind === 'mortgage' && r.category !== 'Standardlån')) continue;
-      const k = brandOf(r.lender), cur = b.brands[r.kind][k];             // another brand's best offer: a hollow dot
-      if (!cur || (r.kind === 'mortgage' ? r.rate_eff < cur.rate_eff : r.rate_eff > cur.rate_eff)) b.brands[r.kind][k] = r;
-    }
-    for (const b of Object.values(PRICED))       // a brand that carries the headline (no own-brand offer) is not drawn twice
-      for (const kind of ['mortgage', 'deposit']) if (b[kind]) delete b.brands[kind][brandOf(b[kind].lender)];
-    const banks = Object.values(PRICED).sort((a, b) => (a.mortgage ? a.mortgage.rate_eff : 99) - (b.mortgage ? b.mortgage.rate_eff : 99)
-      || (b.deposit ? b.deposit.rate_eff : 0) - (a.deposit ? a.deposit.rate_eff : 0));
-    const polPt = last(S['pol.no'] || []), pol = polPt ? polPt.v : null;
-    const W = board.clientWidth || 800, narrow = W < 560, rowH = 22, T = 30, B = 26, L = narrow ? 104 : 200, R = 40;
-    const H = T + banks.length * rowH + B;
-    const brandPts = (b, kind) => Object.values(b.brands[kind]);
-    const vals = banks.flatMap((b) => [b.mortgage, b.deposit, ...brandPts(b, 'mortgage'), ...brandPts(b, 'deposit')]).filter(Boolean).map((r) => r.rate_eff);
-    if (pol != null) vals.push(pol);
-    const lo = Math.max(0, Math.floor(Math.min(...vals) - 0.25)), hi = Math.ceil(Math.max(...vals) + 0.25);
-    const x = (v) => L + ((v - lo) / (hi - lo)) * (W - L - R), yc = (i) => T + i * rowH + rowH / 2;
-    const MC = 'var(--s3)', DC = 'var(--s1)';
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
-    const tick = narrow ? 2 : hi - lo > 6 ? 1 : 0.5;
-    for (let v = lo; v <= hi; v += tick) {
-      s += `<line x1="${x(v)}" x2="${x(v)}" y1="${T - 6}" y2="${H - B + 4}" stroke="var(--grid)"/>` +
-           `<text x="${x(v)}" y="${H - 8}" text-anchor="middle" fill="var(--text4)" font-size="9">${v.toFixed(v % 1 ? 1 : 0)}${narrow ? '' : ' %'}</text>`;
-    }
-    // policy label centred above; the savings median's label sits left of its line, the mortgage median's right of it
-    const ref = (v, color, dash, label, anchor) => v == null ? '' :
-      `<line x1="${x(v)}" x2="${x(v)}" y1="${T - 6}" y2="${H - B + 4}" stroke="${color}" ${dash ? `stroke-dasharray="${dash}"` : ''} opacity=".8"/>` +
-      `<text x="${x(v) + (anchor === 'end' ? -3 : anchor === 'start' ? 3 : 0)}" y="${anchor === 'middle' ? T - 18 : T - 8}" text-anchor="${anchor}" fill="${color}" font-size="9">${esc(label)}</text>`;
-    s += ref(pol, 'var(--amber)', null, `policy ${pol != null ? pol.toFixed(2) : ''}`, 'middle');
-    if (mkt.deposit) s += ref(mkt.deposit.rate_eff, DC, '3 3', `${narrow ? '' : 'median '}${mkt.deposit.rate_eff.toFixed(2)}`, 'end');
-    if (mkt.mortgage) s += ref(mkt.mortgage.rate_eff, MC, '3 3', `${narrow ? '' : 'median '}${mkt.mortgage.rate_eff.toFixed(2)}`, 'start');
-    banks.forEach((b, i) => {
-      const y = yc(i), nm = names[b.t] || b.t, lab = narrow ? b.t : (nm.length > 30 ? nm.slice(0, 29) + '…' : nm);
-      s += `<rect x="0" y="${y - rowH / 2}" width="${W}" height="${rowH}" fill="${i % 2 ? 'rgba(255,255,255,0.018)' : 'transparent'}"/>` +
-           `<text x="${L - 10}" y="${y + 3.5}" text-anchor="end" fill="var(--text2)" font-size="10.5">${esc(lab)}</text>`;
-      if (b.mortgage && b.deposit) s += `<line x1="${x(b.deposit.rate_eff)}" x2="${x(b.mortgage.rate_eff)}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.2)" stroke-width="2"/>`;
-      for (const r of brandPts(b, 'deposit')) s += `<circle cx="${x(r.rate_eff)}" cy="${y}" r="3.6" fill="var(--bg0)" stroke="${DC}" stroke-width="1.3"/>`;
-      for (const r of brandPts(b, 'mortgage')) s += `<circle cx="${x(r.rate_eff)}" cy="${y}" r="3.6" fill="var(--bg0)" stroke="${MC}" stroke-width="1.3"/>`;
-      if (b.deposit) { const dx = x(b.deposit.rate_eff), edge = dx - L < 34;     // at the left edge the label goes right of the dot
-        s += `<circle cx="${dx}" cy="${y}" r="4.6" fill="${DC}"/>` +
-          `<text x="${edge ? dx + 8 : dx - 8}" y="${y + 3.5}" text-anchor="${edge ? 'start' : 'end'}" fill="var(--text3)" font-size="9.5">${b.deposit.rate_eff.toFixed(2)}</text>`; }
-      if (b.mortgage) s += `<circle cx="${x(b.mortgage.rate_eff)}" cy="${y}" r="4.6" fill="${MC}"/>` +
-        `<text x="${x(b.mortgage.rate_eff) + 8}" y="${y + 3.5}" fill="var(--text3)" font-size="9.5">${b.mortgage.rate_eff.toFixed(2)}</text>`;
-      else if (!narrow) s += `<text x="${x(hi) - 2}" y="${y + 3.5}" text-anchor="end" fill="var(--text4)" font-size="9">no mortgage listed</text>`;
-    });
-    board.style.height = H + 'px';
-    board.innerHTML = s + '</svg><div class="tt"></div>';
-    const svg = board.querySelector('svg'), tt = board.querySelector('.tt');
-    const offer = (r) => `${r.rate_eff.toFixed(2)} % <span class="faint">${esc(r.product)}${ownerOf(r.lender) !== r.lender ? ' · ' + esc(brandOf(r.lender)) : ''}</span>`;
-    board.onmousemove = (e) => {
-      const rc = svg.getBoundingClientRect(), py = (e.clientY - rc.top) * (H / rc.height), i = Math.floor((py - T) / rowH);
-      const b = banks[i]; if (!b) { tt.style.display = 'none'; return; }
-      const br = (kind) => brandPts(b, kind).map((r) => `<br>&nbsp;&nbsp;${esc(brandOf(r.lender))}: ${r.rate_eff.toFixed(2)} %`).join('');
-      tt.innerHTML = `<b>${esc(names[b.t] || b.t)}</b><br><i style="background:${MC}"></i>Mortgage ${b.mortgage ? offer(b.mortgage) : '—'}${br('mortgage')}` +
-        `<br><i style="background:${DC}"></i>Savings ${b.deposit ? offer(b.deposit) : '—'}${br('deposit')}` +
-        (b.mortgage && b.deposit ? `<br>Posted spread <b>${(b.mortgage.rate_eff - b.deposit.rate_eff).toFixed(2)} pp</b>` : '') +
-        (b.mortgage && mkt.mortgage ? ` · mortgage vs median <b>${sgnPp(b.mortgage.rate_eff - mkt.mortgage.rate_eff)}</b>` : '');
-      tt.style.display = 'block';
-      tt.style.left = Math.min(rc.width - tt.offsetWidth - 4, Math.max(0, (e.clientX - rc.left) + 14)) + 'px';
-      tt.style.top = Math.max(0, (yc(i) / H) * rc.height - tt.offsetHeight - 8) + 'px';
-    };
-    board.onmouseleave = () => { tt.style.display = 'none'; };
-    $('#pbAsof').textContent = `${PRICE_DATE} · ${banks.length} banks · sorted by mortgage rate`;
-    $('#pbLegend').innerHTML = `<span><i style="background:${DC};height:8px;width:8px;border-radius:50%"></i>Savings, own brand</span>` +
-      `<span><i style="background:${MC};height:8px;width:8px;border-radius:50%"></i>Mortgage, own brand</span>` +
-      `<span><i style="border:1.3px solid var(--text3);height:8px;width:8px;border-radius:50%;background:none"></i>Other brands</span>` +
-      `<span><i style="background:var(--amber)"></i>Policy rate</span><span><i style="border-top:1px dashed var(--text3);background:none"></i>Median lender</span>`;
-    const sum = `<div class="pf-sum">${esc(PRICE_DATE)}: the median lender posts <b>${mkt.mortgage ? mkt.mortgage.rate_eff.toFixed(2) : '—'} %</b> on a floating
-      mortgage (${mkt.mortgage ? mkt.mortgage.n_offers : '?'} lenders) and <b>${mkt.deposit ? mkt.deposit.rate_eff.toFixed(2) : '—'} %</b> on savings
-      (${mkt.deposit ? mkt.deposit.n_offers : '?'})${pol != null ? `; the policy rate is <b>${pol.toFixed(2)} %</b>` : ''}.</div>`;
-    feed.innerHTML = sum + (events.length ? events.map((e) => {
-      const m = +e.median_change, rng = e.n_products > 1 && e.min_change !== e.max_change ? ` (${sgnPp(+e.min_change)} … ${sgnPp(+e.max_change)})` : '';
-      return `<div class="pf-row"><span class="d num">${esc(e.obs_date)}</span><span class="b">${esc(names[e.ticker] || e.ticker)}` +
-        `<small>${KIND[e.kind] || e.kind} · ${e.n_products} product${e.n_products > 1 ? 's' : ''}${rng}</small></span>` +
-        `<span class="num ${m > 0 ? 'up' : 'dn'}">${sgnPp(m)}</span></div>`;
-    }).join('') : '<div class="empty">No posted price has changed since the record began on 29 October 2026. A repricing lands here the evening it reaches Finansportalen.</div>');
-  }
-  const sgnPp = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' pp';
-
-  // ── households ──────────────────────────────────────────────────────────
-  function renderHouseholds() {
-    const since = Date.UTC(2015, 0, 1), cut = (a) => a.filter((p) => p.t >= since);
-    const credit = [{ name: 'Mortgages', color: 'var(--s1)', pts: cut(yoyLevel('cr.no.hh_mortgages')) },
-                    { name: 'Unsecured', color: 'var(--s3)', pts: cut(yoyLevel('cr.no.hh_unsecured')) },
-                    { name: 'Credit cards', color: 'var(--s2)', pts: cut(yoyLevel('cr.no.hh_cards')) }];
-    lineChart($('#hhCredit'), credit, { yFmt: (v) => v.toFixed(0), unit: '%' }); legend($('#hhCreditLeg'), credit);
-    const rates = [{ name: 'Policy rate', color: 'var(--amber)', pts: cut(levels('pol.no')) },
-                   { name: 'New mortgages', color: 'var(--s1)', pts: cut(levels('cr.no.rate_new_mortgage')) },
-                   { name: 'New other loans', color: 'var(--s3)', pts: cut(levels('cr.no.rate_new_other')) }];
-    lineChart($('#hhRates'), rates, { yFmt: (v) => v.toFixed(1), zero: true, unit: ' %' }); legend($('#hhRatesLeg'), rates);
-    const house = [{ name: 'House prices, % y/y', color: 'var(--s1)', pts: cut(yoyLevel('cr.no.house_prices')) },
-                   { name: 'Unemployment, %', color: 'var(--s3)', pts: cut(levels('cr.no.unemployment')) }];
-    lineChart($('#hhHouse'), house, { yFmt: (v) => v.toFixed(0) }); legend($('#hhHouseLeg'), house);
-    const gjr = [{ name: 'Unsecured debt', color: '#e8eef7', pts: levels('cr.no.gjr_total') },
-                 { name: 'Interest-bearing', color: 'var(--s3)', pts: levels('cr.no.gjr_interest') },
-                 { name: 'Consumer loans', color: 'var(--s1)', pts: levels('cr.no.gjr_consumer_loans') },
-                 { name: 'Cards revolving', color: 'var(--s2)', pts: levels('cr.no.gjr_card_revolving') }];
-    lineChart($('#hhGjr'), gjr, { yFmt: (v) => v.toFixed(0), unit: ' bn' }); legend($('#hhGjrLeg'), gjr);
-  }
-
-  function scrollSpy() {
-    const links = [...document.querySelectorAll('#rail a')];
-    if (!('IntersectionObserver' in window)) return;
-    const vis = new Map();
-    const io = new IntersectionObserver((es) => {
-      for (const e of es) vis.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0);
-      let best = null, br = 0; for (const [id, r] of vis) if (r > br) { br = r; best = id; }
-      links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + best));
-    }, { threshold: [0, 0.15, 0.4, 0.7], rootMargin: '-40px 0px -40% 0px' });
-    for (const a of links) { const s = document.getElementById(a.getAttribute('href').slice(1)); if (s) io.observe(s); }
-  }
-
-  async function init() {
-    if (window.INTEL && INTEL.injectNav) INTEL.injectNav();
-    scrollSpy();
-    const ids = (a) => encodeURIComponent('{' + a.join(',') + '}');
-    const pricingP = get('bank_pricing?select=obs_date&order=obs_date.desc&limit=1').then((d) => d && d[0]
-      ? get(`bank_pricing?obs_date=eq.${d[0].obs_date}&select=obs_date,ticker,kind,lender,product,category,rate_eff,headline,n_offers`) : []);
-    const [credit, market, board, metrics, loans, inst, nc, fsa, priced, repricing] = await Promise.all([
-      get(`rpc/world_history?ids=${ids(CREDIT)}&since=1995-01-01`),
-      get(`rpc/world_history?ids=${ids(MARKET)}&since=2014-01-01`),
-      get(`world_board?series_id=in.(${[...CREDIT, ...MARKET].join(',')})&select=series_id,short,unit,frequency,last_date,stale`),
-      get('bank_metrics?select=ticker,period,metric,value,status,alt_value,flags,source'),
-      get('bank_sector_loans?select=ticker,period,row_label,sector,gross_amortised,fair_value,ecl_s1,ecl_s2,ecl_s3,net,note,source'),
-      get(`instruments?ticker=in.(${BANKS.join(',')})&select=ticker,name,isin`),
-      get(`nowcast_latest?ticker=in.(${BANKS.join(',')})&variant=eq.guided&select=ticker,fiscal_year,period,eps_mid,eps_low,eps_high,consensus_eps,consensus_n,surprise_pct,report_date`),
-      get('bank_supervision?select=ticker,report_date,report_type,conclusion,severity,credit,topics,summary,findings,source_url,source&order=report_date.desc'),
-      pricingP,
-      get('bank_pricing_events?order=obs_date.desc,ticker&limit=80'),
-    ]);
-    for (const r of [...(credit || []), ...(market || [])]) S[r.series_id] = r.dates.map((d, i) => ({ k: d.slice(0, 7), t: Date.parse(d + 'T00:00:00Z'), v: +r.vals[i] })).filter((o) => isFinite(o.v));
-    for (const r of board || []) META[r.series_id] = r;
-    const NAME = NAMES;
-    const isins = Object.fromEntries((inst || []).map((r) => [r.ticker, r.isin]));
-    const LIMIT = { D: 10, W: 14, M: 75, Q: 150 }, now = Date.now();
-    const staleIds = (board || []).filter((r) => !/forced_req/.test(r.series_id) && r.last_date &&
-      (now - Date.parse(r.last_date)) / 864e5 > (LIMIT[r.frequency] || 75)).map((r) => (r.short || r.series_id));
-    const pill = $('#pillData'), n = Object.keys(S).length, stale = staleIds.length;
-    if (stale) pill.title = 'Behind their usual publication lag: ' + staleIds.join(', ');
-    pill.className = 'meta-pill ' + (!n ? 'bad' : stale > 3 ? 'warn' : 'ok');
-    $('#pillDataT').textContent = n ? `${n} series${stale ? ` · ${stale} stale` : ''}` : 'API unreachable';
-    const newest = (board || []).filter((r) => r.series_id.startsWith('cr.no.')).map((r) => r.last_date).sort().pop();
-    $('#railAsof').textContent = newest ? 'credit data to ' + newest : '';
-    const steps = [renderLadder, renderHistory, renderSectors, () => renderExposure(loans || [], NAME), () => renderBanks(metrics || [], NAME, isins, nc || [], fsa || []),
-                   () => renderPricing(priced || [], repricing || [], NAME), () => renderSupervision(fsa || [], NAME), renderHouseholds,
-                   () => window.BankCapital && BankCapital.render({ names: NAME, metrics: metrics || [], fsa: fsa || [], banks: [...BANKS, 'NDA', 'NDAEK', 'SCB'] })];
-    for (const f of steps) { try { f(); } catch (e) { console.error(e); } }
-    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderHistory(); renderHouseholds(); renderExposure(loans || [], NAME); renderPricing(priced || [], repricing || [], NAME); }, 200); });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-})();
+  // "Show it anyway": Norway in depth stays open under another country until the scope changes again
+  (() => {
+    const sec = document.getElementById('norway'), btn = document.getElementById('normalShow');
+    if (!sec || !btn || !window.BK) return;
+    btn.addEventListener('click', () => { sec.classList.add('force'); document.dispatchEvent(new CustomEvent('bk:norway-shown')); });
+    BK.onScope(() => sec.classList.remove('force'));
+  })();
 </script>
 </body>
 </html>
