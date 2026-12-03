@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designspråket · Tella</title>
+<meta name="description" content="Tellas designspråk: prinsipper, maskot, farger, typografi, mønstre, komponenter og stemme.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<script>(function () { var t = null; try { t = JSON.parse(localStorage.getItem('tella.theme')); } catch (e) {} if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tella.css?v=20261203">
+<script src="assets/tella.js?v=20261203"></script>
+<style>
+.dh { padding-top: clamp(28px, 5vw, 60px); display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 24px; align-items: end; }
+.dh h1 { font-size: clamp(40px, 5.6vw, 70px); margin: 14px 0 16px; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.toc a { font: 600 14.5px/1 var(--ui); padding: 10px 14px; border-radius: 999px; background: var(--ull-2); border: 1px solid var(--strek-2); color: var(--torv-2); text-decoration: none; }
+.ds { padding-top: clamp(52px, 7vw, 88px); scroll-margin-top: 80px; }
+.ds > header { display: grid; gap: 10px; margin-bottom: 26px; max-width: 760px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pr { padding: 20px; }
+.pr .n { font: 600 34px/1 var(--display); color: var(--kofte); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+.pr h3 { margin: 10px 0 8px; font-size: 21px; }
+.pr p { font-size: 15.5px; color: var(--torv-2); }
+.moods { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.mood { padding: 14px 14px 16px; text-align: center; }
+.mood b { display: block; font: 600 20px/1.2 var(--display); margin-top: 6px; font-variation-settings: 'SOFT' 100, 'opsz' 36; }
+.mood span { font-size: 14px; color: var(--torv-2); }
+.sheet { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 20px; margin-top: 16px; }
+.sheet .card { padding: 20px; }
+.sheet ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15.5px; color: var(--torv-2); }
+.dodont { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dodont div { border-radius: 12px; padding: 14px 16px; font-size: 15px; }
+.dodont .do { background: var(--mose-wash); } .dodont .dont { background: var(--kofte-wash); }
+.dodont b { display: block; font: 700 12px/1.2 var(--ui); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+.dodont .do b { color: var(--mose); } .dodont .dont b { color: var(--kofte-ink); }
+.sw { border-radius: 16px; overflow: hidden; border: 1px solid var(--strek); background: var(--ull-2); box-shadow: var(--shadow); }
+.sw .chipc { height: 92px; position: relative; }
+.sw .chipc i { position: absolute; right: 10px; bottom: 10px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); }
+.sw .meta { padding: 12px 14px 14px; }
+.sw b { font: 600 19px/1.2 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 36; }
+.sw code { font: 600 12.5px/1.4 ui-monospace, Menlo, monospace; color: var(--torv-3); display: block; margin-top: 2px; }
+.sw p { font-size: 13.5px; color: var(--torv-2); margin-top: 6px; }
+.type { display: grid; gap: 14px; }
+.type .row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; padding: 18px 20px; align-items: center; }
+.type .row .lab { font-size: 14px; color: var(--torv-3); }
+.type .row .lab b { display: block; color: var(--torv); font-size: 16px; }
+.spec-d { font: 600 clamp(36px, 5vw, 60px)/1.05 var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; letter-spacing: -0.02em; }
+.spec-u { font: 500 19px/1.55 var(--ui); }
+.spec-h { font: 700 34px/1.1 var(--hand); color: var(--kofte-ink); }
+.motifs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.motif { padding: 16px; display: grid; gap: 12px; }
+.motif .art { height: 120px; border-radius: 10px; background-repeat: repeat; background-position: center; border: 1px solid var(--strek); }
+.motif h3 { font-size: 20px; }
+.motif p { font-size: 14.5px; color: var(--torv-2); }
+.comp { padding: 22px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.comp + .comp { margin-top: 12px; }
+.comp .cap { width: 100%; font: 700 12.5px/1.2 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--torv-3); }
+.voice { display: grid; gap: 12px; }
+.say { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.say div { border-radius: 12px; padding: 14px 16px; font-size: 15.5px; }
+.say .do { background: var(--mose-wash); } .say .dont { background: var(--kofte-wash); text-decoration: line-through; text-decoration-color: var(--kofte); color: var(--torv-2); }
+.gloss { columns: 3 260px; column-gap: 28px; }
+.gloss div { break-inside: avoid; padding: 8px 0; border-bottom: 1px solid var(--strek); font-size: 15px; }
+.gloss b { font-weight: 700; }
+.gloss span { color: var(--torv-3); }
+@media (max-width: 1000px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .moods { grid-template-columns: repeat(3, minmax(0, 1fr)); } .motifs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .dh { grid-template-columns: minmax(0, 1fr) 110px; } .grid3, .grid2, .sheet, .say, .dodont { grid-template-columns: minmax(0, 1fr); }
+  .moods { grid-template-columns: repeat(2, minmax(0, 1fr)); } .motifs { grid-template-columns: minmax(0, 1fr); } .type .row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+@media (max-width: 460px) { .grid4 { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body data-page="ds">
+<div data-t-header></div>
+<main class="wrap">
+  <section class="dh" aria-labelledby="d-title">
+    <div>
+      <div class="kicker">Designspråket · for oss som lager Tella</div>
+      <h1 id="d-title">Varmt, taktilt og norsk. Alt er strikket.</h1>
+      <p class="lede">Tella skal ikke se ut som en app for finans eller for alt mulig. Hun skal se ut som noe som ligger på sofabordet ved siden av strikketøyet: ull, papir, blyant og et mønster du kjenner igjen.</p>
+      <nav class="toc" aria-label="Innhold"><a href="#prinsipper">Prinsipper</a><a href="#tella">Tella</a><a href="#farger">Farger</a><a href="#typografi">Typografi</a><a href="#monstre">Mønstre</a><a href="#komponenter">Komponenter</a><a href="#stemme">Stemme og ord</a></nav>
+    </div>
+    <div id="dhTella"></div>
+  </section>
+
+  <section class="ds" id="prinsipper" aria-labelledby="p-t">
+    <header><div class="kicker">Prinsipper</div><h2 id="p-t">Fire ting vi ikke fraviker</h2></header>
+    <div class="grid4">
+      <div class="pr card"><div class="n">1</div><h3>Alt er strikket</h3><p>Ornamenter er ekte masker tegnet fra ekte diagram: lus, tenner, ruter, åttebladrosen. Ingen klistrede «strikkemønster»-bilder. Kan det ikke strikkes, tegner vi det ikke.</p></div>
+      <div class="pr card"><div class="n">2</div><h3>Tall du kan stole på</h3><p>Masketall står alltid synlig, i like brede sifre, i en egen lapp: «= 344 m». Stempelet «Talt over» får bare oppskrifter som har bestått Maskekontrollen.</p></div>
+      <div class="pr card"><div class="n">3</div><h3>Varmt, ikke søtt</h3><p>Udyrket ull, torv og kofterødt, ikke pastell. Tella er vennlig, men flink. Hun er ikke pynt; hun dukker opp når noe skjer.</p></div>
+      <div class="pr card"><div class="n">4</div><h3>Skrevet som en strikkevenninne</h3><p>Norske strikkeord, korte setninger, du-form. Vi forklarer hva som skjedde og hva du kan gjøre, aldri bare at noe er «feil».</p></div>
+    </div>
+  </section>
+
+  <section class="ds" id="tella" aria-labelledby="t-t">
+    <header><div class="kicker">Ansiktet</div><h2 id="t-t">Tella, villsau og masketeller</h2><p class="lede">En søye av gammelnorsk sau fra en holme ytterst på kysten. Små krøllete horn, mørkt ansikt, lys ull, et kofterødt skjerf med en rad hvite masker. Briller når hun teller.</p></header>
+    <div class="moods" id="moods"></div>
+    <div class="sheet">
+      <div class="card"><h3 style="margin-bottom:10px">Hvem hun er</h3><ul>
+        <li>Navnet kommer av <b>å telle</b>. Folk teller sauer når de ikke får sove; Tella teller masker.</li>
+        <li>Hun er nøyaktig, rolig og litt tørrvittig. Hun blir aldri sur.</li>
+        <li>Hun sier «Oi!» når noe ikke går opp, og forklarer hvor det glapp.</li>
+        <li>Hun er ansiktet til Maskekontrollen: når hun er fornøyd, har oppskriften bestått.</li>
+      </ul></div>
+      <div class="card"><h3 style="margin-bottom:12px">Slik bruker vi henne</h3>
+        <div class="dodont">
+          <div class="do"><b>Gjør</b>La humøret følge det som skjer: teller mens motoren regner, fornøyd når alt går opp, oi når noe ikke gjør det, sover på tomme sider.</div>
+          <div class="dont"><b>Ikke</b>Strø henne utover som pynt, gi henne stemme i hver setning, eller la henne si «Feil!». Ikke tegn henne om; bruk <code>Tella.face()</code>.</div>
+          <div class="do"><b>Gjør</b>Bruk håndskriften hennes (Caveat) til korte notater i margen, slik strikkere skriver med blyant på oppskriften.</div>
+          <div class="dont"><b>Ikke</b>Bruk håndskrift til brødtekst eller knapper. Den er for notater på opptil én setning.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ds" id="farger" aria-labelledby="f-t">
+    <header><div class="kicker">Farger</div><h2 id="f-t">Ull, torv og koftefarger</h2><p class="lede">Lys bunn som udyrket ull, mørk tekst som torv, og fargene fra koftene. Kveld-modus er de samme navnene i dypere ull. Alle tekstfarger holder 4,5:1 mot bunnen.</p></header>
+    <div class="grid4" id="swatches"></div>
+  </section>
+
+  <section class="ds" id="typografi" aria-labelledby="ty-t">
+    <header><div class="kicker">Typografi</div><h2 id="ty-t">Tre skrifter, tre roller</h2></header>
+    <div class="type">
+      <div class="row card"><div class="lab"><b>Fraunces</b>Overskrifter og store tall. Myk (SOFT 100), litt skjev (WONK) i de største.</div><div class="spec-d">Strikkeoppskrifter som <em style="color:var(--kofte)">går opp.</em></div></div>
+      <div class="row card"><div class="lab"><b>Figtree</b>Brødtekst, oppskrifter og knapper. 17 px, 1,6 linjeavstand, like brede sifre i masketall.</div><div class="spec-u">Strikk økeomgang A og så 1 omg rett. Gjenta disse 2 omgangene til sammen 26 ganger = <strong style="color:var(--kofte-ink)">304 m</strong>.</div></div>
+      <div class="row card"><div class="lab"><b>Caveat</b>Tellas blyant: notater i margen, snakkebobler, stempelets signatur.</div><div class="spec-h">Det blir 304. Jeg har talt to ganger.</div></div>
+    </div>
+  </section>
+
+  <section class="ds" id="monstre" aria-labelledby="m-t">
+    <header><div class="kicker">Mønstre</div><h2 id="m-t">Ornamentene er diagrammer</h2><p class="lede">Hvert ornament er et diagram, tegnet maske for maske av <code>Tella.knitSVG()</code>: to skrå bein per maske, 0,78 så høye som brede, som ekte glattstrikk. Fritt etter tradisjonen, ikke kopier av vernede mønstre.</p></header>
+    <div class="motifs" id="motifs"></div>
+  </section>
+
+  <section class="ds" id="komponenter" aria-labelledby="k-t">
+    <header><div class="kicker">Komponenter</div><h2 id="k-t">Byggeklossene</h2></header>
+    <div class="comp card"><div class="cap">Knapper</div><a class="btn primary" href="#komponenter">Legg opp en genser</a><button class="btn" type="button">Hils på Tella</button><button class="btn ghost" type="button">Kopier</button><button class="btn small" type="button">Liten knapp</button></div>
+    <div class="comp card"><div class="cap">Valg og status</div><div class="chips"><button class="chip" type="button" aria-pressed="true">M</button><button class="chip" type="button" aria-pressed="false">L</button><button class="chip" type="button" disabled>Votter</button></div><span class="tag live"><i></i>Klar</span><span class="tag proto"><i></i>Prototype</span><span class="tag soon">Kommer</span><div class="seg"><button type="button" aria-pressed="true">Dag</button><button type="button" aria-pressed="false">Kveld</button></div></div>
+    <div class="comp card"><div class="cap">Tall og stempler</div><span class="count">= 344 <small>m</small></span><span class="count">= 232 <small>m</small></span><span class="stamp">Talt over<small>14 av 14 · Tella</small></span><span class="stamp bad">Sendt tilbake<small>9 av 14 i orden</small></span></div>
+    <div class="comp card"><div class="cap">Tellas blyant og stemme</div><span class="pencil">Husk prøvelappen!</span><span class="pencil red">Det blir 304, ikke 302.</span><div class="bubble">Hei! Jeg teller, du strikker.</div></div>
+  </section>
+
+  <section class="ds" id="stemme" aria-labelledby="s-t">
+    <header><div class="kicker">Stemme og ord</div><h2 id="s-t">Snakk som en som strikker</h2><p class="lede">Korte setninger. Du-form. Norske strikkeord, med forkortelsene alle kjenner. Forklar hva som skjedde og hva du foreslår.</p></header>
+    <div class="voice">
+      <div class="say"><div class="do">Oi! Det andre ermet får 78 masker, det første 80. Jeg tar to masker til under ermet.</div><div class="dont">Valideringsfeil i trinn 5.6: masketall avviker.</div></div>
+      <div class="say"><div class="do">Du strikker fastere enn oppskriften. Prøv en pinne ½ mm tykkere.</div><div class="dont">Gauge mismatch detected. Please adjust needle size.</div></div>
+      <div class="say"><div class="do">Talt over! 14 av 14 kontroller er i orden.</div><div class="dont">Mønsteret er generert med AI og kan inneholde feil.</div></div>
+    </div>
+    <h3 style="margin:34px 0 14px">Ordlista</h3>
+    <div class="gloss">
+      <div><b>maske (m)</b> <span>stitch</span></div><div><b>omgang (omg)</b> <span>round, når du strikker rundt</span></div><div><b>pinne (p)</b> <span>row, og selve strikkepinnen</span></div>
+      <div><b>rett (r) / vrang (vr)</b> <span>knit / purl</span></div><div><b>glattstrikk</b> <span>stockinette</span></div><div><b>vrangbord</b> <span>ribbing, f.eks. 2 r, 2 vr</span></div>
+      <div><b>legge opp</b> <span>cast on</span></div><div><b>felle av</b> <span>bind off</span></div><div><b>øke / felle</b> <span>increase / decrease</span></div>
+      <div><b>bærestykke</b> <span>yoke</span></div><div><b>bol</b> <span>body</span></div><div><b>raglan</b> <span>skrå økning fra hals til ermehull</span></div>
+      <div><b>vendepinne (vp)</b> <span>short row</span></div><div><b>dobbelmaske (DM)</b> <span>tysk vendemaske</span></div><div><b>strikkefasthet</b> <span>gauge</span></div>
+      <div><b>prøvelapp</b> <span>swatch</span></div><div><b>maskemarkør</b> <span>stitch marker</span></div><div><b>rundpinne / strømpepinner</b> <span>circular / double-pointed</span></div>
+      <div><b>rekke opp</b> <span>frog, rip back</span></div><div><b>nøste / hespe</b> <span>ball / skein</span></div><div><b>innfarging</b> <span>dye lot</span></div>
+    </div>
+  </section>
+</main>
+<div data-t-footer></div>
+<script>
+(function () {
+'use strict';
+const T = window.Tella, $ = T.$;
+$('#dhTella').innerHTML = T.face({ mood: 'glad' });
+const MOODS = [['glad', 'Glad', 'Velkommen, standard'], ['teller', 'Teller', 'Når motoren regner'], ['fornoyd', 'Fornøyd', 'Alt gikk opp'], ['oi', 'Oi!', 'Noe går ikke opp'], ['sover', 'Sover', 'Tomme sider']];
+$('#moods').innerHTML = MOODS.map(([m, n, d]) => `<div class="mood card">${T.face({ mood: m })}<b>${n}</b><span>${d}</span></div>`).join('');
+
+const SW = [
+  ['Ull', '--ull', '#f6f0e4', 'Bunnen. Udyrket ull.'], ['Papir', '--ull-2', '#fdfaf4', 'Kort, oppskrifter, paneler.'], ['Torv', '--torv', '#2b241f', 'Tekst og blekkstreker.'], ['Kofterød', '--kofte', '#b03a2e', 'Hovedknapper, aksent, feil.'],
+  ['Fjord', '--fjord', '#1f3b5c', 'Radtelleren, båndet øverst.'], ['Lyng', '--lyng', '#7d4c7b', 'Lyngen på holmen. Sparsomt.'], ['Mose', '--mose', '#4f6a2c', '«Går opp», bestått, klar.'], ['Ringblom', '--ringblom', '#d99a2b', 'Fokus, markering, sola.'],
+];
+$('#swatches').innerHTML = SW.map(([n, v, hex, use]) => `<div class="sw"><div class="chipc" style="background:var(${v})"><i style="background:${hex}"></i></div><div class="meta"><b>${n}</b><code>${v} · ${hex}</code><p>${use}</p></div></div>`).join('');
+
+const MOT = [
+  ['lus', 'Lus', 'Enkeltmasker spredt på bunnen, fra lusekofta i Setesdal.', 'kofte', 12],
+  ['tenner', 'Tenner', 'Den enkleste borden: en rad trekanter.', 'fjord', 12],
+  ['bolge', 'Bølge', 'Siksak som havet utenfor holmen.', 'lyng', 12],
+  ['ruter', 'Ruter', 'Rutemønster med kors i midten. Vår standardbord.', 'kofte', 12],
+  ['rose', 'Åttebladrosen', 'Stjernen fra selbuvotter og kofter. Brukes stort og sjelden.', 'fjord', 8],
+  ['sau', 'Sauen', 'Tella som strikkediagram. Kan strikkes på en lue.', 'ull', 10],
+];
+function motifs() {
+  $('#motifs').innerHTML = MOT.map(([k, n, d, pal, w]) => `<div class="motif card"><div class="art" data-m="${k}" data-p="${pal}" data-w="${w}"></div><h3>${n}</h3><p>${d}</p></div>`).join('');
+  document.querySelectorAll('[data-m]').forEach(el => {
+    const chart = T.MOTIFS[el.dataset.m], w = +el.dataset.w;
+    const p = T.isDark() && el.dataset.p !== 'ull' ? 'natt' : el.dataset.p;
+    const padded = chart.map(r => '.' + r + '.');
+    const blank = '.'.repeat(padded[0].length);
+    const tile = [blank].concat(padded, [blank]);
+    el.style.backgroundImage = T.svgUrl(T.knitSVG(tile, T.PALETTES[p], w));
+    el.style.backgroundSize = `${tile[0].length * w}px ${tile.length * w * 0.78}px`;
+  });
+}
+motifs();
+document.addEventListener('tella:theme', motifs);
+})();
+</script>
+</body>
+</html>

@@ -202,6 +202,30 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   scrolling never finishes in headless Chrome, so chapters further down don't initialise — set
   `document.documentElement.style.scrollBehavior = 'auto'` and `scrollIntoView({behavior: 'instant'})` first.
 
+- `strikk/` — **Tella** (2026-12-03), a Norwegian knitting workshop: AI-designed patterns that are checked stitch by stitch,
+  calculators, a project log, and later yarn. **Semi-hidden on purpose**: nothing on the market site links to it (not the nav,
+  not the ⌘K palette in `intel.js`, not the landing page) and every page carries `noindex, nofollow`. Keep it that way until
+  Jonas says launch. URL `slensvik.com/strikk/`. Bokmål throughout. It has its own design language and shares nothing with the
+  market pages (no `intel.css` / `intel.js`), so it can move to its own domain as a folder.
+  - `assets/tella.css` — tokens named after wool and kofte colours (`--ull`, `--torv`, `--kofte`, `--fjord`, `--lyng`, `--mose`,
+    `--ringblom`), Fraunces / Figtree / Caveat, light "Dag" and dark "Kveld". Each page's head script always sets
+    `html[data-theme]` (localStorage `tella.theme`, else the system), so dark overrides key on `[data-theme="dark"]`.
+  - `assets/tella.js` (`window.Tella`) — `Tella.face({ mood })` is the mascot, Tella the villsau (moods glad / teller / oi /
+    fornoyd / sover; don't redraw her elsewhere). `Tella.knitSVG(chart, palette, w)` draws every ornament as real stitches from a
+    chart; `[data-band="name palette w"]` paints knitted borders. Header and footer are injected into `[data-t-header]` /
+    `[data-t-footer]`. `assets/favicon.svg` is generated from `face({ mini: true })`.
+  - `assets/motor.js` (`window.TellaMotor`, no DOM) — size / fit / yarn tables (Craft Yarn Council), the top-down raglan
+    generator, and the **Maskekontroll**: a simulator that knits a pattern's ops and checks 14 things against the order
+    (counts per step, raglan fit, widths, symmetry, sleeve decreases, rib multiples, neck, short rows, lengths, bind-off).
+    A pattern is steps of `{ text, ops, claim }`: the contract a language model will later write into, checked by the same
+    simulator. `aiDraft` plants four typical AI mistakes for the demo; `readOrder` is a keyword reader standing in for the LLM.
+  - Pages: `index.html` (story, four rooms, strikkevettreglene, roadmap), `design.html` (Mønsterverkstedet; `#utkast` opens the
+    AI-draft demo; "Legg i strikkeloggen" hands the pattern to the log), `regn.html` (Regnestua), `logg.html` (Strikkeloggen:
+    localStorage `tella.logg.v1`, wake lock, space / arrows / foot pedal, JSON backup), `designsprak.html` (the brand book).
+  - Tests: `cd strikk && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -e "load('assets/motor.js')"
+    test/motor-test.js`. Every size × fit × yarn × rib × short rows must pass all 14 checks, every AI draft must fail, and the
+    even-spread instructions are re-counted by a small reader of the Norwegian text (~20k assertions).
+
 ## Useful API views
 
 - World Intel: `api.world_board` (every series + snapshot metrics), `api.world_brief`, `api.world_regime`,

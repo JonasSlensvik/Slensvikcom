@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tella · strikkeoppskrifter som går opp</title>
+<meta name="description" content="Et norsk strikkeverksted: få en oppskrift regnet ut etter dine mål, ditt garn og din strikkefasthet, talt over maske for maske av villsauen Tella.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<script>(function () { var t = null; try { t = JSON.parse(localStorage.getItem('tella.theme')); } catch (e) {} if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tella.css?v=20261203">
+<script src="assets/tella.js?v=20261203"></script>
+<style>
+/* hero */
+.hero { position: relative; padding: clamp(34px, 6vw, 84px) 0 0; overflow: hidden; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: clamp(16px, 3vw, 40px); align-items: center; }
+.hero h1 { margin: 18px 0 20px; }
+.hero h1 em { font-style: italic; color: var(--kofte); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+.hero .acts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+.hero .proof { margin-top: 22px; display: flex; gap: 10px; align-items: center; color: var(--torv-3); font-size: 14.5px; }
+.hero .proof .stamp { transform: rotate(-4deg) scale(.72); transform-origin: left center; margin-right: -26px; }
+.stage { position: relative; aspect-ratio: 1 / 1; width: min(520px, 100%); justify-self: center; }
+.stage .sun { position: absolute; inset: 7% 7% 13% 7%; border-radius: 50%; overflow: hidden; border: 3px solid var(--torv); box-shadow: 0 4px 0 var(--torv); }
+:root[data-theme="dark"] .stage .sun { border-color: #000; box-shadow: 0 4px 0 #000; }
+.stage .sun .knit { position: absolute; inset: 0; background-size: auto; }
+.stage .who { position: absolute; left: 11%; right: 11%; bottom: 0; cursor: pointer; }
+.stage .ball { position: absolute; width: 27%; left: -2%; bottom: 3%; transform: rotate(-12deg); }
+.stage .bubble { position: absolute; right: -2%; top: 4%; max-width: 54%; z-index: 3; }
+.stage .bubble::after { left: 34px; }
+.hero-band { margin-top: clamp(30px, 5vw, 56px); }
+@media (max-width: 860px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); }
+  .stage { width: min(400px, 92%); margin-top: 10px; }
+}
+
+/* facts */
+.facts-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--strek); border-radius: var(--radius); background: var(--ull-2); box-shadow: var(--shadow); overflow: hidden; }
+.fact-tile { padding: 24px 22px 26px; border-right: 1px dashed var(--strek-2); }
+.fact-tile:last-child { border-right: 0; }
+.fact-tile .big { font: 600 clamp(38px, 4.2vw, 54px)/1 var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; color: var(--fjord); letter-spacing: -0.02em; }
+.fact-tile:nth-child(2) .big { color: var(--kofte); }
+.fact-tile:nth-child(3) .big { color: var(--lyng); }
+.fact-tile:nth-child(4) .big { color: var(--mose); }
+.fact-tile p { margin-top: 12px; font-size: 15.5px; color: var(--torv-2); }
+.facts-src { margin-top: 10px; font-size: 13px; color: var(--torv-3); }
+@media (max-width: 900px) { .facts-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fact-tile:nth-child(2) { border-right: 0; } .fact-tile:nth-child(-n+2) { border-bottom: 1px dashed var(--strek-2); } }
+@media (max-width: 480px) { .facts-strip { grid-template-columns: minmax(0, 1fr); } .fact-tile { border-right: 0; border-bottom: 1px dashed var(--strek-2); } }
+
+/* rooms */
+.rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.room { display: flex; flex-direction: column; overflow: hidden; text-decoration: none; color: inherit; transition: transform .18s ease, box-shadow .18s ease; }
+a.room:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); color: inherit; }
+.room .top { height: 92px; position: relative; }
+.room .top .band { position: absolute; inset: 0; height: auto !important; background-repeat: repeat; }
+.room .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.room h3 { font-size: 23px; }
+.room p { font-size: 15.5px; color: var(--torv-2); }
+.room .go { margin-top: auto; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 700 15px/1 var(--ui); color: var(--kofte-ink); }
+.room .go svg { width: 18px; height: 18px; }
+.room.soon { opacity: .86; }
+.room.soon .go { color: var(--torv-3); }
+@media (max-width: 1000px) { .rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .rooms { grid-template-columns: minmax(0, 1fr); } }
+
+/* flow */
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; position: relative; counter-reset: f; }
+.flow-step { padding: 22px 20px; position: relative; }
+.flow-step .n { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 20px/1 var(--display); background: var(--ull-3); color: var(--torv); border: 2px solid var(--torv); margin-bottom: 14px; }
+.flow-step h3 { font-size: 21px; margin-bottom: 8px; }
+.flow-step p { font-size: 15.5px; color: var(--torv-2); }
+.flow-step.hl { background: var(--fjord); border-color: var(--fjord); color: #f3eadc; }
+.flow-step.hl h3 { color: #fff4e4; }
+.flow-step.hl p { color: #d6dde6; }
+.flow-step.hl .n { background: #f3cf86; color: #1f3b5c; border-color: #f3cf86; }
+:root[data-theme="dark"] .flow-step.hl { background: #213549; border-color: #2e4a66; }
+.flow-step .tella-mini { position: absolute; right: 12px; top: 10px; width: 64px; }
+.flow-step .tag { margin-top: 12px; }
+.flow-yarn { position: absolute; left: 4%; right: 4%; top: 44px; height: 30px; z-index: 0; pointer-events: none; }
+.flow-step { z-index: 1; }
+@media (max-width: 900px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flow-yarn { display: none; } }
+@media (max-width: 520px) { .flow { grid-template-columns: minmax(0, 1fr); } }
+.catches { margin-top: 26px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.catch { padding: 18px 20px 16px; }
+.catch .was { font: 500 16px/1.45 var(--ui); color: var(--torv-2); text-decoration: line-through; text-decoration-color: var(--kofte); text-decoration-thickness: 2px; }
+.catch .pencil { margin-top: 10px; font-size: 23px; display: block; }
+.catch .src { margin-top: 8px; font-size: 12.5px; color: var(--torv-3); letter-spacing: .04em; text-transform: uppercase; font-weight: 700; }
+.see-draft { margin-top: 18px; }
+@media (max-width: 900px) { .catches { grid-template-columns: minmax(0, 1fr); } }
+
+/* story */
+.story { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.scene { width: 100%; }
+.scene svg { width: 100%; height: auto; }
+.story .copy p { font-size: 18.5px; line-height: 1.7; color: var(--torv-2); }
+.story .copy p + p { margin-top: 16px; }
+.story .copy p:first-of-type::first-letter { font: 600 3.4em/0.8 var(--display); float: left; margin: 6px 10px 0 0; color: var(--kofte); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+.story .copy .quote { margin-top: 24px; font: 700 34px/1.1 var(--hand); color: var(--kofte-ink); transform: rotate(-1.5deg); }
+@media (max-width: 860px) { .story { grid-template-columns: minmax(0, 1fr); } .scene { max-width: 460px; } }
+.why { margin-top: clamp(48px, 7vw, 84px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
+.why .copy p { font-size: 17.5px; line-height: 1.7; color: var(--torv-2); }
+.why .copy p + p { margin-top: 14px; }
+.principles { display: grid; gap: 12px; }
+.principle { padding: 18px 20px; display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 14px; align-items: start; }
+.principle .ico { width: 54px; height: 42px; border-radius: 10px; overflow: hidden; }
+.principle h4 { font-size: 19px; margin-bottom: 4px; }
+.principle p { font-size: 15.5px; color: var(--torv-2); }
+@media (max-width: 860px) { .why { grid-template-columns: minmax(0, 1fr); } }
+
+/* strikkevettreglene */
+.rules { padding: clamp(22px, 4vw, 44px); display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(20px, 4vw, 48px); background: var(--kofte); color: var(--on-kofte); border: 3px solid var(--torv); box-shadow: 0 5px 0 var(--torv); border-radius: 24px; position: relative; overflow: hidden; }
+:root[data-theme="dark"] .rules { background: #6e2219; color: #fbe9dc; border-color: #000; box-shadow: 0 5px 0 #000; }
+.rules h2 { color: inherit; }
+.rules .lede { color: inherit; opacity: .9; margin-top: 14px; }
+.rules ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: r; }
+.rules li { counter-increment: r; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: baseline; font: 600 18px/1.4 var(--ui); }
+.rules li::before { content: counter(r); font: 600 30px/1 var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; color: #f3cf86; }
+.rules li .pencil { color: #fff4e4; font-size: 22px; display: block; margin-top: 2px; }
+.rules .who { width: 150px; margin-top: 22px; }
+@media (max-width: 860px) { .rules { grid-template-columns: minmax(0, 1fr); } .rules .who { width: 110px; } }
+
+/* road */
+.road { display: grid; gap: 0; position: relative; }
+.phase { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: clamp(16px, 3vw, 36px); padding: 22px 0; border-top: 1px dashed var(--strek-2); align-items: start; }
+.phase:last-child { border-bottom: 1px dashed var(--strek-2); }
+.phase .swatch { height: 78px; border-radius: 10px; border: 2px solid var(--torv); overflow: hidden; position: relative; }
+.phase .swatch.open { border-style: dashed; border-color: var(--strek-2); background: var(--ull-2); }
+.phase .swatch .knit { position: absolute; left: 0; right: 0; bottom: 0; background-repeat: repeat; }
+.phase .when { font: 700 13px/1.2 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--kofte-ink); margin-bottom: 6px; }
+.phase h3 { margin-bottom: 8px; }
+.phase p { color: var(--torv-2); font-size: 16.5px; max-width: 70ch; }
+.phase .tag { margin-top: 12px; }
+@media (max-width: 640px) { .phase { grid-template-columns: 92px minmax(0, 1fr); } .phase .swatch { height: 60px; } }
+</style>
+</head>
+<body data-page="home">
+<div data-t-header></div>
+<main>
+  <section class="hero" aria-labelledby="h-title">
+    <div class="wrap">
+      <div>
+        <div class="kicker">Et strikkeverksted på norsk</div>
+        <h1 id="h-title">Strikkeoppskrifter som <em>går opp.</em></h1>
+        <p class="lede">Fortell hva du vil strikke. Tella lager en oppskrift etter dine mål, ditt garn og din strikkefasthet, og teller over hver eneste maske før du legger opp.</p>
+        <div class="acts">
+          <a class="btn primary" href="design.html">Legg opp en genser <span data-icon="arrow"></span></a>
+          <a class="btn" href="#historien">Hils på Tella</a>
+        </div>
+        <p class="proof"><span class="stamp">Talt over<small>14 av 14</small></span><span>Hver oppskrift går gjennom Maskekontrollen: 14 sjekker før du får den.</span></p>
+      </div>
+      <div class="stage" id="stage">
+        <div class="sun"><div class="knit" id="sunKnit"></div></div>
+        <div class="who" id="heroTella" role="button" tabindex="0" aria-label="Tella. Klikk for å hilse."></div>
+        <div class="ball" id="heroBall"></div>
+        <div class="bubble" id="heroBubble">Hei! Jeg teller, du strikker.</div>
+      </div>
+    </div>
+    <div class="band hero-band" data-band="kofte kofte 10"></div>
+  </section>
+
+  <section class="section wrap" aria-labelledby="f-title">
+    <div class="section-head">
+      <div class="kicker">Norge strikker</div>
+      <h2 id="f-title">Her er strikking ikke en hobby. Det er kultur.</h2>
+    </div>
+    <div class="facts-strip">
+      <div class="fact-tile"><div class="big num">1857</div><p>Marit Gulsetbrua, 16 år, går til kirken i Selbu i tofargede stjernevotter. Selbuvotten er født.</p></div>
+      <div class="fact-tile"><div class="big num">5 mill.</div><p>Mariusgenseren er Norges mest solgte strikkeoppskrift, med over fem millioner solgte eksemplarer.</p></div>
+      <div class="fact-tile"><div class="big num">1,3 mill.</div><p>Så mange fulgte Nasjonal strikkekveld på NRK i 2013, med en genser strikket fra sau til ferdig plagg.</p></div>
+      <div class="fact-tile"><div class="big num">4–5000 år</div><p>Så lenge har det gått sau i Norge. Villsauen, Tellas slekt, ligner mest på de aller første.</p></div>
+    </div>
+    <p class="facts-src">Kilder: Store norske leksikon, NRK, NIBIO.</p>
+  </section>
+
+  <section class="section wrap" aria-labelledby="r-title">
+    <div class="section-head">
+      <div class="kicker">Verkstedet</div>
+      <h2 id="r-title">Ett verksted, fire rom.</h2>
+      <p class="lede">Alt en strikker trenger, fra idé til ferdig plagg. Rommene regner med de samme tallene, så oppskriften, handlelisten og radtelleren alltid er enige.</p>
+    </div>
+    <div class="rooms">
+      <a class="room card" href="design.html"><div class="top"><div class="band" data-band="ruter kofte 9"></div></div><div class="body"><span class="tag proto"><i></i>Prototype</span><h3>Mønsterverkstedet</h3><p>Beskriv plagget, så regner Tella ut oppskriften: måleskisse, garnmengde og hver eneste omgang, tilpasset deg.</p><span class="go">Åpne verkstedet <span data-icon="arrow"></span></span></div></a>
+      <a class="room card" href="regn.html"><div class="top"><div class="band" data-band="lus fjord 9"></div></div><div class="body"><span class="tag live"><i></i>Klar</span><h3>Regnestua</h3><p>Strikkefasthet, pinnestørrelser, øk og fell jevnt fordelt, garnbytte. Regnestykkene alle strikkere gjør på baksiden av en konvolutt.</p><span class="go">Regn ut <span data-icon="arrow"></span></span></div></a>
+      <a class="room card" href="logg.html"><div class="top"><div class="band" data-band="bolge lyng 9"></div></div><div class="body"><span class="tag proto"><i></i>Prototype</span><h3>Strikkeloggen</h3><p>Prosjektene dine på ett sted, med en radteller som husker hvor du var og holder skjermen våken mens du strikker.</p><span class="go">Åpne loggen <span data-icon="arrow"></span></span></div></a>
+      <div class="room card soon"><div class="top"><div class="band" data-band="tenner ull 9"></div></div><div class="body"><span class="tag soon">Kommer</span><h3>Garnhylla</h3><p>Oppskriften vet nøyaktig hva du trenger. Etter hvert blir handlelisten en handlekurv hos norske garnhus og garnbutikker.</p><span class="go">Under arbeid</span></div></div>
+    </div>
+  </section>
+
+  <section class="section wrap" aria-labelledby="h2-flow">
+    <div class="section-head">
+      <div class="kicker">Slik blir en oppskrift til</div>
+      <h2 id="h2-flow">AI-en er kreativ. Tella er nøye.</h2>
+      <p class="lede">AI-verktøy skriver strikkeoppskrifter med stor selvtillit og feil masketall. Hos oss får en språkmodell foreslå, men ingen oppskrift slipper ut før Tella har strikket den maske for maske i en regnemotor.</p>
+    </div>
+    <div class="flow">
+      <svg class="flow-yarn" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 15 C80 -5 160 35 250 15 S420 -5 500 15 S670 35 750 15 S920 -5 1000 15" fill="none" stroke="var(--kofte)" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/></svg>
+      <div class="flow-step card"><div class="n">1</div><h3>Du forteller</h3><p>Hva du vil strikke, til hvem og i hvilket garn. Med dine egne ord.</p></div>
+      <div class="flow-step card"><div class="n">2</div><h3>AI-en skisserer</h3><p>En språkmodell gjør bestillingen om til et plagg: konstruksjon, mål og detaljer.</p><span class="tag soon">Neste steg</span></div>
+      <div class="flow-step card hl"><div class="n">3</div><div class="tella-mini" id="flowTella"></div><h3>Tella teller</h3><p>Regnemotoren strikker oppskriften på forhånd og sjekker 14 ting. Går det ikke opp, går utkastet tilbake.</p></div>
+      <div class="flow-step card"><div class="n">4</div><h3>Du strikker</h3><p>Med måleskisse, handleliste og en logg som husker hvor du er.</p></div>
+    </div>
+    <div class="catches">
+      <div class="catch card"><div class="src">Feil sum</div><p class="was">«Gjenta 26 ganger = 302 m»</p><span class="pencil red">Det blir 304. Jeg har talt to ganger.</span></div>
+      <div class="catch card"><div class="src">Ulike ermer</div><p class="was">«Strikk opp 4 m under det andre ermet»</p><span class="pencil red">Det første ermet fikk 6. Da blir de ikke like.</span></div>
+      <div class="catch card"><div class="src">Vrangbord som ikke går opp</div><p class="was">«Fell til 42 m og strikk 2 r, 2 vr»</p><span class="pencil red">42 går ikke opp i fire. Jeg tar 44.</span></div>
+    </div>
+    <p class="see-draft"><a href="design.html#utkast">Se et helt AI-utkast bli sendt tilbake →</a></p>
+  </section>
+
+  <section class="section wrap" id="historien" aria-labelledby="s-title">
+    <div class="story">
+      <div class="scene" id="scene"></div>
+      <div class="copy">
+        <div class="kicker">Historien</div>
+        <h2 id="s-title" style="margin:14px 0 22px">Sauen som teller.</h2>
+        <p>Ytterst i havgapet, på en holme der lyngen går helt ned i fjæra, bor villsauen Tella. Slekta hennes har gått ute hele året langs norskekysten i tusenvis av år, i regn og storm, med ull i to lag: stive dekkhår ytterst og myk botnull innerst.</p>
+        <p>Folk teller sauer når de ikke får sove. Tella gjør det motsatt: hun teller masker. Hver eneste en. Hun blir aldri sur når noe ikke går opp. Hun sier «Oi!», tar fram blyanten og finner ut hvor det glapp.</p>
+        <p>Så da datamaskinene begynte å skrive strikkeoppskrifter, satte Tella seg ved siden av dem. AI-en får drømme. Tella teller.</p>
+        <p class="quote">En oppskrift er ikke ferdig før den går opp.</p>
+      </div>
+    </div>
+    <div class="why">
+      <div class="copy">
+        <h3 style="margin-bottom:14px">Hvorfor vi lager dette</h3>
+        <p>Norge er et strikkeland. Vi strikker på trikken, på hytta og i møter vi ikke trenger å følge med i. Likevel er verktøyene vi bruker laget for et internasjonalt publikum, på engelsk, og oppskriftene er låst til én størrelse, ett garn og én strikkefasthet.</p>
+        <p>Vi vil lage stedet der du får en oppskrift som passer akkurat deg, på norsk og med norske strikkeord, og der hvert tall er sjekket før du legger opp. Så kan vi bygge resten rundt det: regnestua, loggen og etter hvert garnet.</p>
+      </div>
+      <div class="principles">
+        <div class="principle card"><div class="ico" data-swatch="lus fjord"></div><div><h4>Tall du kan stole på</h4><p>Hver oppskrift er talt over, ikke av noen som gjetter, men av en regnemotor som strikker den på forhånd.</p></div></div>
+        <div class="principle card"><div class="ico" data-swatch="ruter kofte"></div><div><h4>Laget for deg</h4><p>Dine mål, ditt garn og din strikkefasthet. Ikke nærmeste standardstørrelse.</p></div></div>
+        <div class="principle card"><div class="ico" data-swatch="bolge lyng"></div><div><h4>Norsk, på ordentlig</h4><p>Norske strikkeord og norske mønstertradisjoner, og etter hvert garn fra norske garnhus.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap" aria-labelledby="v-title">
+    <div class="rules">
+      <div>
+        <div class="kicker" style="color:#f3cf86">Fritt etter fjellvettreglene</div>
+        <h2 id="v-title" style="margin-top:14px">Strikkevett&shy;reglene</h2>
+        <p class="lede">Ni regler for trygg ferd fra opplegg til avfelling. Heng dem på kjøleskapet.</p>
+        <div class="who" id="rulesTella"></div>
+      </div>
+      <ol>
+        <li><span>Planlegg prosjektet og meld fra hva du strikker.</span></li>
+        <li><span>Tilpass prosjektet etter evne og garnlager.</span></li>
+        <li><span>Ta hensyn til strikkefastheten. Strikk prøvelapp.</span></li>
+        <li><span>Vær forberedt på at garnet tar slutt, også på små prosjekter.</span></li>
+        <li><span>Ta med nødvendig utstyr: maskemarkører, saks og en ekstra pinne.</span></li>
+        <li><span>Velg trygge oppskrifter. Kjenn igjen feil masketall. <span class="pencil">… eller la meg telle!</span></span></li>
+        <li><span>Bruk diagram og maskemarkører. Vit alltid hvor du er.</span></li>
+        <li><span>Rekk opp i tide. Det er ingen skam å rekke opp.</span></li>
+        <li><span>Spar på kreftene og søk sofaen om nødvendig.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section wrap" id="veien" aria-labelledby="w-title">
+    <div class="section-head">
+      <div class="kicker">Veien videre</div>
+      <h2 id="w-title">Vi har lagt opp. Første omgang er strikket.</h2>
+      <p class="lede">Dette er et tidlig konsept. Regnemotoren er ekte og testet, men den kan foreløpig bare én ting: raglangensere. Slik vokser verkstedet videre.</p>
+    </div>
+    <div class="road">
+      <div class="phase"><div class="swatch" data-progress="1"></div><div><div class="when">Nå · desember 2026</div><h3>Konseptet og regnemotoren</h3><p>Navnet, Tella og designspråket. Regnemotor og Maskekontroll for raglangensere i sju størrelser, fem garntyper og fire passformer. Regnestua, og strikkeloggen i nettleseren.</p><span class="tag live"><i></i>Strikket</span></div></div>
+      <div class="phase"><div class="swatch" data-progress=".3"></div><div><div class="when">Neste</div><h3>AI-bestilling og flere plagg</h3><p>En språkmodell tolker ønskene dine og foreslår plagget, alltid gjennom Maskekontrollen. Flere konstruksjoner: rundfelt bærestykke, lue, votter og sokker. Fargemønster med diagram.</p><span class="tag proto"><i></i>På pinnene</span></div></div>
+      <div class="phase"><div class="swatch open" data-progress="0"></div><div><div class="when">Deretter</div><h3>Din strikkehverdag</h3><p>Innlogging, så strikkeloggen følger deg mellom mobil og PC. Del oppskrifter og prosjekter, og finn igjen det andre har strikket.</p><span class="tag soon">Planlagt</span></div></div>
+      <div class="phase"><div class="swatch open" data-progress="0"></div><div><div class="when">Garnhylla</div><h3>Alt du trenger, i én kurv</h3><p>Samarbeid med norske garnhus og garnbutikker: handlelisten fra oppskriften blir en handlekurv, med garn i riktig mengde og fra samme innfarging.</p><span class="tag soon">Planlagt</span></div></div>
+    </div>
+  </section>
+</main>
+<div data-t-footer></div>
+
+<script>
+(function () {
+'use strict';
+const T = window.Tella, $ = T.$, $$ = T.$$;
+$$('[data-icon]').forEach(el => { el.outerHTML = T.icon(el.dataset.icon); });
+
+// Hero: Tella in front of a knitted sun, a ball of yarn, and a few things she likes to say.
+const LINES = ['Hei! Jeg teller, du strikker.', 'Har du strikket prøvelapp?', '96 + 8 + 8 + 8 … jeg har det!', 'Oi! Det glapp en maske der.', 'En oppskrift er ikke ferdig før den går opp.', 'Rekk opp i tide. Det er ingen skam.'];
+const MOODS = ['glad', 'teller', 'fornoyd', 'oi', 'glad', 'teller'];
+let line = 0;
+function hero(mood) { $('#heroTella').innerHTML = T.face({ mood: mood || 'glad' }); }
+hero();
+$('#heroBall').innerHTML = T.ball();
+const greet = () => { line = (line + 1) % LINES.length; hero(MOODS[line]); $('#heroBubble').textContent = LINES[line]; };
+$('#heroTella').addEventListener('click', greet);
+$('#heroTella').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); greet(); } });
+
+function sun() {
+  const dark = T.isDark();
+  const pal = dark ? { '.': '#2c2620', a: '#4a3a27', b: '#3a2f25', c: '#e8b65a' } : { '.': '#f2d58f', a: '#e9c06b', b: '#f6e2b0', c: '#b03a2e' };
+  const chart = T.MOTIFS.rose.map(r => '...' + r.replace(/b/g, 'c') + '...');
+  const pad = '.'.repeat(chart[0].length);
+  const tile = [pad, pad, pad].concat(chart, [pad, pad, pad]);
+  const el = $('#sunKnit');
+  el.style.backgroundImage = T.svgUrl(T.knitSVG(tile, pal, 14));
+  el.style.backgroundSize = `${tile[0].length * 14}px ${tile.length * 14 * 0.78}px`;
+  el.style.backgroundPosition = 'center 30%';
+}
+sun();
+document.addEventListener('tella:theme', () => { sun(); swatches(); progress(); });
+
+$('#flowTella').innerHTML = T.face({ mood: 'teller', scarf: false, animate: false });
+$('#rulesTella').innerHTML = T.face({ mood: 'fornoyd' });
+
+// The story scene: Tella on her holme in the sea, heather and a low sun.
+function scene() {
+  const t = T.face({ mood: 'glad' }).replace('<svg class="tella-svg"', '<svg class="tella-svg" x="118" y="70" width="250" height="250"');
+  $('#scene').innerHTML = `<svg viewBox="0 0 480 474" role="img" aria-label="Tella på en holme i havet">
+    <defs><clipPath id="porthole"><circle cx="240" cy="220" r="206"/></clipPath>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e2b0"/><stop offset=".62" stop-color="#f2c98a"/><stop offset="1" stop-color="#e8a777"/></linearGradient></defs>
+    <g clip-path="url(#porthole)">
+      <rect width="480" height="440" fill="url(#sky)"/>
+      <circle cx="350" cy="150" r="46" fill="#fff3d6" opacity=".9"/>
+      <path d="M0 196 Q60 176 120 192 T240 186 T360 196 T480 188 V440 H0 Z" fill="#7f9fb8" opacity=".55"/>
+      <rect y="250" width="480" height="200" fill="#1f3b5c"/>
+      <g fill="none" stroke="#9bbbe0" stroke-width="3" stroke-linecap="round" opacity=".7">
+        <path d="M30 300 q12 -8 24 0 t24 0"/><path d="M380 286 q12 -8 24 0 t24 0"/><path d="M90 360 q12 -8 24 0 t24 0"/><path d="M330 372 q12 -8 24 0 t24 0"/><path d="M200 410 q12 -8 24 0 t24 0"/>
+      </g>
+      <path d="M40 330 C100 248 190 230 250 236 C330 242 400 270 450 340 L450 440 H40 Z" fill="#7d4c7b"/>
+      <path d="M40 330 C100 248 190 230 250 236 C330 242 400 270 450 340" fill="none" stroke="#2b241f" stroke-width="4"/>
+      <g fill="#a36aa0">${Array.from({ length: 26 }, (_, i) => { const x = 70 + (i * 61) % 360, y = 300 + ((i * 37) % 100); return `<circle cx="${x}" cy="${y}" r="${3 + (i % 3)}"/>`; }).join('')}</g>
+      <g fill="#5d7a33">${Array.from({ length: 18 }, (_, i) => { const x = 60 + (i * 83) % 380, y = 318 + ((i * 29) % 100); return `<path d="M${x} ${y} l4 -12 l4 12 Z"/>`; }).join('')}</g>
+      ${t}
+    </g>
+    <circle cx="240" cy="220" r="206" fill="none" stroke="#2b241f" stroke-width="5"/>
+    <text x="240" y="464" text-anchor="middle" font-family="Caveat, cursive" font-weight="700" font-size="30" fill="var(--graphite)">Tella, holmen og havgapet</text>
+  </svg>`;
+}
+scene();
+
+function swatches() {
+  $$('[data-swatch]').forEach(el => {
+    const [name, pal] = el.dataset.swatch.split(' ');
+    const chart = T.MOTIFS[name];
+    el.style.backgroundImage = T.svgUrl(T.knitSVG(chart, T.PALETTES[T.isDark() ? 'natt' : pal], 9));
+    el.style.backgroundSize = `${chart[0].length * 9}px ${chart.length * 9 * 0.78}px`;
+  });
+}
+swatches();
+
+// Road: each phase's swatch is knitted as far as the phase has come.
+function progress() {
+  $$('[data-progress]').forEach(el => {
+    const p = +el.dataset.progress;
+    if (!p) { el.innerHTML = ''; return; }
+    const pal = T.PALETTES[T.isDark() ? 'natt' : 'kofte'];
+    const chart = T.BANDS.lus();
+    el.innerHTML = '<div class="knit"></div>';
+    const k = el.firstChild;
+    k.style.backgroundImage = T.svgUrl(T.knitSVG(chart, pal, 10));
+    k.style.backgroundSize = `${chart[0].length * 10}px ${chart.length * 10 * 0.78}px`;
+    k.style.backgroundPosition = 'left bottom';
+    k.style.height = (p * 100) + '%';
+    if (p < 1) k.style.borderTop = '3px solid var(--torv)';
+  });
+}
+progress();
+})();
+</script>
+</body>
+</html>

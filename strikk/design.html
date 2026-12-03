@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mønsterverkstedet · Tella</title>
+<meta name="description" content="Beskriv genseren du vil strikke. Tella regner ut oppskriften etter dine mål, ditt garn og din strikkefasthet, og teller over hver maske.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<script>(function () { var t = null; try { t = JSON.parse(localStorage.getItem('tella.theme')); } catch (e) {} if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tella.css?v=20261203">
+<script src="assets/tella.js?v=20261203"></script>
+<script src="assets/motor.js?v=20261203"></script>
+<style>
+.ws-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
+.ws-hero h1 { font-size: clamp(40px, 5.6vw, 68px); margin: 14px 0 16px; }
+.tella-box { position: relative; justify-self: center; width: min(300px, 100%); display: grid; gap: 16px; }
+.tella-box .bubble { min-height: 2.6em; }
+.tella-box #tella { width: 84%; justify-self: center; }
+.order { margin-top: 26px; padding: 18px 18px 16px; display: grid; gap: 12px; }
+.order label { font: 700 13px/1.2 var(--ui); color: var(--torv-2); letter-spacing: .02em; }
+.order .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.order .ex { font: 600 14px/1 var(--ui); color: var(--torv-2); background: var(--ull-3); border: 1px solid var(--strek); border-radius: 999px; padding: 9px 12px; cursor: pointer; min-height: 38px; }
+.order .ex:hover { color: var(--torv); border-color: var(--strek-2); }
+.understood { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 0; }
+.understood:empty { display: none; }
+.understood .lab { font: 700 13px/1 var(--ui); color: var(--torv-3); margin-right: 2px; }
+.understood .u { font: 700 14px/1 var(--ui); padding: 7px 10px; border-radius: 8px; background: var(--mose-wash); color: var(--mose); }
+.understood .u.no { background: var(--kofte-wash); color: var(--kofte-ink); }
+.proto-note { font-size: 14px; color: var(--torv-3); display: flex; gap: 8px; align-items: flex-start; }
+.proto-note svg { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--ringblom); }
+
+.ws { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px; margin-top: clamp(32px, 5vw, 48px); align-items: start; }
+.controls { position: sticky; top: 84px; padding: 20px 20px 22px; display: grid; gap: 20px; max-height: calc(100vh - 100px); overflow: auto; overscroll-behavior: contain; }
+.controls h2 { font-size: 26px; }
+.ctl { display: grid; gap: 8px; }
+.ctl > .lab { font: 700 13px/1.2 var(--ui); color: var(--torv-2); letter-spacing: .02em; display: flex; justify-content: space-between; gap: 8px; }
+.ctl > .lab output { font-weight: 600; color: var(--torv-3); font-variant-numeric: tabular-nums; }
+.ctl .chips { gap: 6px; }
+.ctl .chip { padding: 9px 12px; font-size: 14.5px; min-height: 40px; }
+.ctl .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ctl .two .field > span { font-weight: 600; font-size: 12.5px; color: var(--torv-3); }
+.ctl .body-line { font-size: 13.5px; color: var(--torv-3); }
+.garment .chip[disabled] { text-decoration: none; }
+.garment .chip[disabled]::after { content: ' · kommer'; font-weight: 500; font-size: 12px; }
+
+.doc-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.doc-tools .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.paper-doc { padding: clamp(20px, 4vw, 52px); position: relative; overflow: hidden; }
+.paper-doc.draft { background-image: repeating-linear-gradient(-45deg, transparent 0 22px, color-mix(in srgb, var(--kofte) 4%, transparent) 22px 44px); }
+.draft-banner { display: none; border: 2px dashed var(--kofte); border-radius: 14px; padding: 14px 16px; margin-bottom: 26px; color: var(--torv-2); font-size: 15.5px; background: var(--ull-2); }
+.draft .draft-banner { display: block; }
+.draft-banner b { color: var(--kofte-ink); }
+.doc-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; }
+.doc-head .kicker { margin-bottom: 10px; }
+.doc-head h2 { font-size: clamp(30px, 3.6vw, 46px); }
+.doc-head .sub { margin-top: 10px; color: var(--torv-2); font-size: 16px; }
+.stamp-slot { padding-top: 6px; }
+.stamp.in { animation: stamp-in .42s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes stamp-in { from { opacity: 0; transform: rotate(-16deg) scale(1.6); } to { opacity: 1; transform: rotate(-6deg) scale(1); } }
+.gen-notes { margin-top: 18px; display: grid; gap: 6px; }
+.gen-notes:empty { display: none; }
+
+.facts { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: clamp(20px, 3vw, 36px); margin-top: 30px; }
+.schematic { border-radius: 14px; padding: 12px 8px 4px; align-self: start; }
+.schematic svg { width: 100%; height: auto; }
+.schematic text { font-family: var(--hand); font-weight: 700; fill: var(--graphite); }
+.schematic .cap { font: 700 12px/1 var(--ui); color: var(--torv-3); letter-spacing: .12em; text-transform: uppercase; padding: 0 8px 4px; }
+.fact h4 { font: 700 13px/1.2 var(--ui); color: var(--torv-3); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 8px; font-variation-settings: normal; }
+.fact + .fact { margin-top: 20px; }
+.measures { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.measures td { padding: 6px 0; border-bottom: 1px solid var(--strek); font-size: 15.5px; }
+.measures td:nth-child(2) { text-align: right; font-weight: 700; white-space: nowrap; padding-left: 8px; }
+.measures td:nth-child(3) { text-align: right; color: var(--torv-3); font-size: 13px; padding-left: 10px; width: 1%; white-space: nowrap; }
+.fact ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15.5px; }
+.yarn-big { font: 600 30px/1.1 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 48; }
+.yarn-big small { font: 600 15px/1.3 var(--ui); color: var(--torv-2); display: block; margin-top: 4px; }
+.shop { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--torv-3); }
+.abbr { margin-top: 30px; font-size: 14.5px; color: var(--torv-2); line-height: 1.6; padding: 14px 16px; background: var(--ull-3); border-radius: 12px; }
+.abbr b { color: var(--torv); }
+
+.steps-sec { margin-top: 38px; }
+.steps-sec > h3 { display: flex; gap: 12px; align-items: baseline; border-bottom: 2px solid var(--torv); padding-bottom: 9px; margin-bottom: 4px; }
+.steps-sec > h3 .n { color: var(--kofte); font-size: 1.1em; }
+.steps-sec > h4.sub { margin: 18px 0 2px; font: 700 13px/1.2 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--torv-3); font-variation-settings: normal; }
+.step { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 4px 14px; padding: 14px 0; border-bottom: 1px dashed var(--strek-2); align-items: start; }
+.step .idx { font: 600 15px/1.75 var(--display); color: var(--torv-3); font-variant-numeric: tabular-nums; }
+.step .txt { font-size: 17px; line-height: 1.68; }
+.step .txt strong { color: var(--kofte-ink); font-weight: 800; }
+.step .count { margin-top: 2px; }
+.step .count.off { background: transparent; color: var(--torv-3); border: 1px dashed var(--strek-2); }
+.step.flag .txt { text-decoration: underline wavy var(--kofte); text-decoration-thickness: 1.4px; text-underline-offset: 5px; text-decoration-skip-ink: none; }
+.step.flag .count { background: var(--kofte-wash); color: var(--kofte-ink); text-decoration: line-through; text-decoration-thickness: 2px; }
+.step .notes { grid-column: 2 / -1; display: grid; gap: 2px; }
+.step .notes .pencil { font-size: 23px; }
+.same { padding: 14px 0 14px 60px; color: var(--torv-2); border-bottom: 1px dashed var(--strek-2); font-size: 17px; }
+.same button { margin-left: 6px; }
+
+.checks { margin-top: 44px; padding: clamp(18px, 3vw, 28px); border: 2px solid var(--torv); border-radius: 18px; background: var(--ull-2); position: relative; }
+.checks-head { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 14px; }
+.checks-head .who { width: 74px; }
+.checks-head h3 { font-size: clamp(22px, 2.4vw, 28px); }
+.checks-head p { color: var(--torv-2); font-size: 15px; margin-top: 4px; }
+.check-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 26px; }
+.check { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--strek); opacity: 0; transform: translateY(4px); animation: check-in .3s ease forwards; }
+@keyframes check-in { to { opacity: 1; transform: none; } }
+.check .ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
+.check .ic svg { width: 16px; height: 16px; stroke-width: 3; }
+.check.ok .ic { background: var(--mose-wash); color: var(--mose); }
+.check.bad .ic { background: var(--kofte); color: var(--on-kofte); }
+.check b { font-weight: 700; font-size: 15px; }
+.check .why { font-size: 13.5px; color: var(--torv-3); margin-top: 2px; }
+.check.bad .why { color: var(--kofte-ink); }
+.how-note { margin-top: 18px; font-size: 14.5px; color: var(--torv-2); }
+
+
+@media (max-width: 980px) {
+  .ws { grid-template-columns: minmax(0, 1fr); }
+  .controls { position: static; max-height: none; }
+  .check-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .ws-hero { grid-template-columns: minmax(0, 1fr); }
+  .ws-hero .tella-box { order: -1; width: 100%; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 18px; }
+  .tella-box #tella { width: 100%; order: -1; }
+  .tella-box .bubble { font-size: 20px; }
+  .tella-box .bubble::after { left: -11px; top: 50%; bottom: auto; transform: translateY(-50%) rotate(135deg); }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .doc-head { grid-template-columns: minmax(0, 1fr); }
+  .stamp-slot { padding-top: 0; transform: scale(.86); transform-origin: left top; }
+  .jump-doc { display: inline-flex !important; }
+  .step { grid-template-columns: 34px minmax(0, 1fr); }
+  .step .count { grid-column: 2; justify-self: start; }
+  .same { padding-left: 38px; }
+}
+@media print {
+  .ws { display: block; margin: 0; }
+  .controls, .doc-tools, .ws-hero, .checks .how-note, .shop { display: none !important; }
+  .paper-doc { border: 0; box-shadow: none; padding: 0; }
+  .check { opacity: 1; transform: none; animation: none; }
+  .step { break-inside: avoid; }
+}
+</style>
+</head>
+<body data-page="design">
+<div data-t-header></div>
+<main>
+  <section class="wrap ws-hero" aria-labelledby="ws-title">
+    <div>
+      <div class="kicker">Mønsterverkstedet · prototype</div>
+      <h1 id="ws-title">Hva vil du strikke?</h1>
+      <p class="lede">Beskriv genseren med egne ord, eller juster detaljene under. Tella regner ut oppskriften etter målene, garnet og strikkefastheten din, og teller over hver maske før du får den.</p>
+      <form class="order card" id="order" autocomplete="off">
+        <label for="orderText">Bestillingen din</label>
+        <textarea id="orderText" rows="2" placeholder="For eksempel: en romslig genser i str. L, tykt garn og vrangbord med 1 rett, 1 vrang"></textarea>
+        <div class="row">
+          <button class="btn primary small" type="submit">Les bestillingen</button>
+          <button class="ex" type="button" data-ex="Klassisk raglangenser i str. M, lett garn, normal passform">Klassisk str. M</button>
+          <button class="ex" type="button" data-ex="Romslig genser til ham, brystvidde 104 cm, tykt garn">Romslig til ham</button>
+          <button class="ex" type="button" data-ex="Tettsittende genser i tynt garn, str. S, 1 r 1 vr, trekvart ermer">Tynn og tett</button>
+          <a class="ex jump-doc" href="#doc" style="display:none;text-decoration:none">Se oppskriften ↓</a>
+        </div>
+        <div class="understood" id="understood" aria-live="polite"></div>
+        <p class="proto-note"><span data-icon="sparkle"></span><span>Prototype: Tella kjenner igjen enkle ord og tall. I neste versjon leser en språkmodell bestillingen, og Tella teller alt den foreslår.</span></p>
+      </form>
+    </div>
+    <div class="tella-box" aria-live="polite">
+      <div class="bubble" id="bubble">Hei! Fortell meg hva du vil strikke.</div>
+      <div id="tella"></div>
+    </div>
+  </section>
+
+  <section class="wrap ws" aria-label="Oppskriften">
+    <aside class="controls card" id="controls" aria-label="Detaljer">
+      <h2>Detaljer</h2>
+      <div class="ctl garment">
+        <div class="lab">Plagg</div>
+        <div class="chips">
+          <button class="chip" type="button" aria-pressed="true">Raglangenser</button>
+          <button class="chip" type="button" disabled>Rundfelling</button>
+          <button class="chip" type="button" disabled>Lue</button>
+          <button class="chip" type="button" disabled>Votter</button>
+          <button class="chip" type="button" disabled>Sokker</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <div class="lab">Størrelse</div>
+        <div class="chips" id="cSize"></div>
+        <div class="field"><span>Brystvidde (kroppsmål, cm)</span>
+          <div class="stepper"><button type="button" data-step="chest:-1" aria-label="Mindre">−</button><input id="cChest" type="number" inputmode="decimal" min="60" max="170"><button type="button" data-step="chest:1" aria-label="Større">+</button></div>
+        </div>
+        <div class="body-line" id="cBody"></div>
+      </div>
+      <div class="ctl">
+        <div class="lab">Passform <output id="oEase"></output></div>
+        <div class="chips" id="cFit"></div>
+      </div>
+      <div class="ctl">
+        <div class="lab">Garn</div>
+        <div class="chips" id="cYarn"></div>
+      </div>
+      <div class="ctl">
+        <div class="lab">Strikkefasthet, glattstrikk per 10 cm</div>
+        <div class="two">
+          <label class="field"><span>Masker</span><input id="cSt" type="number" inputmode="decimal" min="8" max="40" step="0.5"></label>
+          <label class="field"><span>Omganger</span><input id="cRd" type="number" inputmode="decimal" min="10" max="56" step="0.5"></label>
+        </div>
+      </div>
+      <div class="ctl">
+        <div class="two">
+          <label class="field"><span>Pinne</span><select id="cNeedle"></select></label>
+          <label class="field"><span>Pinne til vrangbord</span><select id="cRibNeedle"></select></label>
+        </div>
+        <label class="field"><span>Meter per 50 g</span><input id="cM50" type="number" inputmode="numeric" min="20" max="500"></label>
+      </div>
+      <div class="ctl">
+        <div class="lab">Vrangbord</div>
+        <div class="seg" id="cRib"><button type="button" data-rib="2x2">2 rett, 2 vrang</button><button type="button" data-rib="1x1">1 rett, 1 vrang</button></div>
+      </div>
+      <div class="ctl">
+        <label class="switch"><input id="cShort" type="checkbox"> Forhøyning bak (vendepinner)</label>
+      </div>
+      <div class="ctl">
+        <div class="lab">Lengde <output id="oLen"></output></div>
+        <input id="cLen" type="range" min="-12" max="12" step="1" aria-label="Juster lengden">
+        <div class="lab">Ermelengde <output id="oSlv"></output></div>
+        <input id="cSlv" type="range" min="-14" max="10" step="1" aria-label="Juster ermelengden">
+      </div>
+      <button class="btn ghost small" type="button" id="reset" data-icon-left="reset">Tilbakestill</button>
+    </aside>
+
+    <div>
+      <div class="doc-tools no-print">
+        <div class="seg" id="mode" role="group" aria-label="Vis">
+          <button type="button" data-mode="tella" aria-pressed="true">Tellas oppskrift</button>
+          <button type="button" data-mode="utkast" aria-pressed="false">Et typisk AI-utkast</button>
+        </div>
+        <div class="acts">
+          <button class="btn small" type="button" id="save" data-icon-left="save">Legg i strikkeloggen</button>
+          <button class="btn ghost small" type="button" id="copy" data-icon-left="copy">Kopier</button>
+          <button class="btn ghost small" type="button" id="print" data-icon-left="print">Skriv ut</button>
+        </div>
+      </div>
+      <article class="paper-doc card" id="doc" aria-live="polite"></article>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div data-t-footer></div>
+
+<script>
+(function () {
+'use strict';
+const T = window.Tella, M = window.TellaMotor, $ = T.$, $$ = T.$$, num = M.num, mm = M.mm;
+const DEF = { size: 'M', fit: 'normal', yarn: 'dk', st: null, rd: null, needle: null, ribNeedle: null, m50: null, rib: '2x2', shortRows: true, lengthAdj: 0, sleeveAdj: 0, chestAdj: 0 };
+let state = Object.assign({}, DEF, T.store.get('tella.design', {}));
+let mode = 'tella', pattern = null, shown = null, result = null, moodTimer = null, expandSame = false;
+const NEEDLE_SIZES = [2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4, 4.5, 5, 5.5, 6, 6.5, 7, 8, 9, 10];
+
+// Icons in buttons.
+$$('[data-icon]').forEach(el => { el.innerHTML = T.icon(el.dataset.icon); });
+$$('[data-icon-left]').forEach(el => { el.insertAdjacentHTML('afterbegin', T.icon(el.dataset.iconLeft)); });
+const sub = $('#order button[type="submit"]'); sub.innerHTML = T.icon('sparkle') + 'Les bestillingen';
+
+// ── Tella ──
+function setTella(mood, text) {
+  $('#tella').innerHTML = T.face({ mood });
+  if (text != null) $('#bubble').textContent = text;
+}
+function react(res) {
+  clearTimeout(moodTimer);
+  setTella('teller', 'Et øyeblikk, jeg teller …');
+  moodTimer = setTimeout(() => {
+    if (mode === 'utkast') {
+      const n = Object.keys(res.byStep).length;
+      setTella('oi', `Oi! Dette utkastet går ikke opp. Jeg har merket ${n} trinn med rødt.`);
+    } else if (pattern.notes.length) {
+      setTella('teller', pattern.notes[0]);
+    } else if (res.ok) {
+      setTella('fornoyd', `Talt over! ${res.passed} av ${res.total} kontroller er i orden.`);
+      moodTimer = setTimeout(() => setTella('glad'), 2600);
+    } else {
+      setTella('oi', `Noe går ikke opp her: ${res.issues[0].msg}`);
+    }
+  }, 520);
+}
+
+// ── controls ──
+function chip(label, pressed, data, extra) {
+  return `<button class="chip" type="button" aria-pressed="${pressed}" ${data}>${label}${extra ? `<span class="sub">${extra}</span>` : ''}</button>`;
+}
+function buildControls() {
+  $('#cSize').innerHTML = M.SIZE_ORDER.map(s => chip(s, false, `data-size="${s}"`)).join('');
+  $('#cFit').innerHTML = M.FIT_ORDER.map(f => chip(M.FITS[f].label, false, `data-fit="${f}"`)).join('');
+  $('#cYarn').innerHTML = M.YARN_ORDER.map(y => chip(M.YARNS[y].label, false, `data-yarn="${y}"`, ` ${M.YARNS[y].alias.split(',')[0]}`)).join('');
+  const opts = NEEDLE_SIZES.map(n => `<option value="${n}">${mm(n)} mm</option>`).join('');
+  $('#cNeedle').innerHTML = opts; $('#cRibNeedle').innerHTML = opts;
+}
+function syncControls() {
+  const s = pattern.spec, active = document.activeElement;
+  $$('#cSize .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === state.size));
+  $$('#cFit .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.fit === state.fit));
+  $$('#cYarn .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.yarn === state.yarn));
+  $$('#cRib button').forEach(b => b.setAttribute('aria-pressed', b.dataset.rib === state.rib));
+  const setVal = (el, v) => { if (el !== active) el.value = v; };
+  setVal($('#cChest'), +(s.body.chest + state.chestAdj).toFixed(1));
+  setVal($('#cSt'), s.st); setVal($('#cRd'), s.rd); setVal($('#cM50'), s.m50);
+  $('#cNeedle').value = String(s.needle); $('#cRibNeedle').value = String(s.ribNeedle);
+  $('#cShort').checked = s.shortRows;
+  setVal($('#cLen'), state.lengthAdj); setVal($('#cSlv'), state.sleeveAdj);
+  const f = M.FITS[state.fit];
+  $('#oEase').textContent = `+${f.chest} cm i brystet`;
+  $('#oLen').textContent = `${num(s.length)} cm${state.lengthAdj ? ` (${state.lengthAdj > 0 ? '+' : '−'}${Math.abs(state.lengthAdj)})` : ''}`;
+  $('#oSlv').textContent = `${num(s.sleeve, 1)} cm${state.sleeveAdj ? ` (${state.sleeveAdj > 0 ? '+' : '−'}${Math.abs(state.sleeveAdj)})` : ''}`;
+  const b = s.body;
+  $('#cBody').textContent = `Kroppsmål str. ${state.size}: overarm ${num(b.arm)} cm, håndledd ${num(b.wrist)} cm, hals ${num(b.neck)} cm.`;
+}
+function bindControls() {
+  $('#controls').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.size) { state.size = b.dataset.size; state.chestAdj = 0; }
+    else if (b.dataset.fit) state.fit = b.dataset.fit;
+    else if (b.dataset.yarn) { state.yarn = b.dataset.yarn; state.st = state.rd = state.needle = state.ribNeedle = state.m50 = null; }
+    else if (b.dataset.rib) state.rib = b.dataset.rib;
+    else if (b.dataset.step) { state.chestAdj += +b.dataset.step.split(':')[1]; }
+    else if (b.id === 'reset') { state = Object.assign({}, DEF); $('#understood').innerHTML = ''; }
+    else return;
+    update();
+  });
+  const num0 = (el) => { const v = parseFloat(String(el.value).replace(',', '.')); return isFinite(v) ? v : null; };
+  $('#cChest').addEventListener('change', e => { const v = num0(e.target); if (v) { state.chestAdj = +(v - M.SIZES[state.size].chest).toFixed(1); update(); } });
+  $('#cSt').addEventListener('change', e => { const v = num0(e.target); if (v && v >= 8 && v <= 40) { state.st = v; if (!state.rd) state.rd = Math.round(v * 1.36 * 2) / 2; update(); } });
+  $('#cRd').addEventListener('change', e => { const v = num0(e.target); if (v && v >= 10 && v <= 56) { state.rd = v; update(); } });
+  $('#cM50').addEventListener('change', e => { const v = num0(e.target); if (v && v >= 20) { state.m50 = v; update(); } });
+  $('#cNeedle').addEventListener('change', e => { state.needle = +e.target.value; update(); });
+  $('#cRibNeedle').addEventListener('change', e => { state.ribNeedle = +e.target.value; update(); });
+  $('#cShort').addEventListener('change', e => { state.shortRows = e.target.checked; update(); });
+  $('#cLen').addEventListener('input', e => { state.lengthAdj = +e.target.value; update(true); });
+  $('#cSlv').addEventListener('input', e => { state.sleeveAdj = +e.target.value; update(true); });
+}
+
+// ── the order ──
+function bindOrder() {
+  $('#order').addEventListener('submit', e => { e.preventDefault(); readOrder($('#orderText').value); });
+  $$('#order .ex').forEach(b => b.addEventListener('click', () => { $('#orderText').value = b.dataset.ex; readOrder(b.dataset.ex); }));
+}
+function readOrder(text) {
+  const r = M.readOrder(text);
+  const s = r.spec;
+  const next = Object.assign({}, DEF);
+  ['size', 'fit', 'yarn', 'rib', 'shortRows', 'lengthAdj', 'sleeveAdj', 'chestAdj', 'st', 'needle'].forEach(k => { if (s[k] != null) next[k] = s[k]; });
+  if (s.st) next.rd = Math.round(s.st * 1.36 * 2) / 2;
+  if (s.needle) next.ribNeedle = Math.max(2, s.needle - (s.needle >= 5 ? 1 : 0.5));
+  state = next;
+  const u = $('#understood');
+  u.innerHTML = (r.understood.length ? '<span class="lab">Tella forsto:</span>' + r.understood.map(x => `<span class="u">${T.esc(x)}</span>`).join('') : '')
+    + r.unsupported.map(x => `<span class="u no">${T.esc(x)}: kommer</span>`).join('');
+  update();
+  if (r.unsupported.length) {
+    clearTimeout(moodTimer);
+    setTella('teller', `${cap(r.unsupported.join(' og '))} kan jeg ikke ennå. Foreløpig strikker jeg raglangensere, så jeg begynte på en.`);
+  } else if (!r.understood.length) {
+    clearTimeout(moodTimer);
+    setTella('teller', 'Det forsto jeg ikke helt. Prøv med størrelse, passform og garn, for eksempel «romslig genser i str. M i tykt garn».');
+  }
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const cm = v => num(Math.round(v * 2) / 2);
+
+// ── the pattern sheet ──
+function schematic(p) {
+  const f = p.finished, k = p.counts, s = p.spec;
+  const cw = f.chest / 2, fw = k.f0 * 10 / s.st, L = f.length, Y = f.yoke;
+  const su = f.arm / 2, sc = f.cuff / 2, s0 = k.s0 * 10 / s.st, S = f.sleeve;
+  const gap = 16, H = Math.max(L, Y + S) + 4;
+  const W = cw + gap + su + 34;
+  const sc_ = Math.min(430 / W, 330 / H);
+  const X = (cm) => +(cm * sc_).toFixed(1);
+  const ox = 36, oy = 20;
+  const bx = ox, by = oy;
+  const body = [[bx + X((cw - fw) / 2), by], [bx + X((cw + fw) / 2), by], [bx + X(cw), by + X(Y)], [bx + X(cw), by + X(L)], [bx, by + X(L)], [bx, by + X(Y)]];
+  const sx = bx + X(cw + gap), sMid = sx + X(su / 2);
+  const slv = [[sMid - X(s0 / 2), by], [sMid + X(s0 / 2), by], [sx + X(su), by + X(Y)], [sMid + X(sc / 2), by + X(Y + S)], [sMid - X(sc / 2), by + X(Y + S)], [sx, by + X(Y)]];
+  const poly = (pts) => pts.map(p => p.join(',')).join(' ');
+  const rib = (x1, x2, y, h) => { let o = ''; for (let x = x1 + 3; x < x2 - 1; x += 4.5) o += `<path d="M${x.toFixed(1)} ${y} v${h}"/>`; return o; };
+  const hemH = X(p.spec.hemH), cuffH = X(p.spec.cuffH);
+  const vw = Math.ceil(sx + X(su) + 58), vh = Math.ceil(by + X(Math.max(L, Y + S)) + 30);
+  const arrow = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" marker-start="url(#ar)" marker-end="url(#ar)"/>`;
+  const sCx = (sMid - X(sc / 2) + sMid + X(sc / 2)) / 2;
+  return `<svg viewBox="0 0 ${vw} ${vh}" role="img" aria-label="Måleskisse: bol og erme med ferdige mål">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9" fill="none" stroke="var(--graphite)" stroke-width="1.6"/></marker></defs>
+    <g fill="color-mix(in srgb, var(--ull-3) 70%, transparent)" stroke="var(--torv)" stroke-width="2" stroke-linejoin="round">
+      <polygon points="${poly(body)}"/><polygon points="${poly(slv)}"/>
+    </g>
+    <path d="M${body[0][0]} ${by} Q${bx + X(cw / 2)} ${by + X(4)} ${body[1][0]} ${by}" fill="none" stroke="var(--torv)" stroke-width="2"/>
+    <g stroke="var(--torv-3)" stroke-width="1.2">${rib(bx, bx + X(cw), by + X(L) - hemH, hemH)}${rib(sMid - X(sc / 2), sMid + X(sc / 2), by + X(Y + S) - cuffH, cuffH)}</g>
+    <g stroke="var(--graphite)" stroke-width="1.4" fill="none">
+      ${arrow(bx + 4, by + X(Y) + 22, bx + X(cw) - 4, by + X(Y) + 22)}
+      ${arrow(bx - 16, by, bx - 16, by + X(L))}
+      ${arrow(bx + X(cw) + 8, by, bx + X(cw) + 8, by + X(Y))}
+      ${arrow(sx + X(su) + 14, by + X(Y), sx + X(su) + 14, by + X(Y + S))}
+      ${arrow(sx + 4, by + X(Y) + 18, sx + X(su) - 4, by + X(Y) + 18)}
+      ${arrow(sMid - X(sc / 2) + 2, by + X(Y + S) + 12, sMid + X(sc / 2) - 2, by + X(Y + S) + 12)}
+    </g>
+    <g font-size="19" text-anchor="middle">
+      <text x="${bx + X(cw / 2)}" y="${by + X(Y) + 16}">${num(f.chest, 0)} cm rundt</text>
+      <text x="${bx - 22}" y="${by + X(L / 2)}" transform="rotate(-90 ${bx - 22} ${by + X(L / 2)})">${num(L, 0)} cm</text>
+      <text x="${bx + X(cw) + 2}" y="${by + X(Y / 2)}" transform="rotate(-90 ${bx + X(cw) + 2} ${by + X(Y / 2)})">${num(Y, 0)} cm</text>
+      <text x="${sx + X(su) + 34}" y="${by + X(Y + S / 2)}" transform="rotate(-90 ${sx + X(su) + 34} ${by + X(Y + S / 2)})">${num(S, 0)} cm</text>
+      <text x="${sx + X(su / 2)}" y="${by + X(Y) + 12}">${num(f.arm, 0)} cm</text>
+      <text x="${sCx}" y="${by + X(Y + S) + 30}">${num(f.cuff, 0)} cm</text>
+      <text x="${bx + X(cw / 2)}" y="${by + X(L / 2) + 20}" font-size="22" fill="var(--torv-3)">bol</text>
+      <text x="${sMid}" y="${by + X(Y + S * 0.55)}" font-size="22" fill="var(--torv-3)">erme</text>
+    </g>
+  </svg>`;
+}
+
+function stepRow(x, idx, res) {
+  const iss = res.byStep[x.id] || [];
+  const c = x.claim;
+  const count = !c ? '' : c.off ? '<span class="count off">felt av</span>' : `<span class="count">= ${c.total} <small>m</small></span>`;
+  const notes = iss.length ? `<div class="notes">${iss.map(i => `<span class="pencil red">${T.esc(i.msg)}</span>`).join('')}</div>` : '';
+  return `<div class="step${iss.length ? ' flag' : ''}" id="st-${x.id}"><span class="idx">${idx}</span><div class="txt">${T.rich(x.text)}</div>${count}${notes}</div>`;
+}
+
+function renderDoc(p, res) {
+  const s = p.spec, f = p.finished, o = p.order, mat = p.materials, y = M.YARNS[s.yarn];
+  const draft = !!p.draft;
+  const doc = $('#doc');
+  doc.classList.toggle('draft', draft);
+  const stamp = res.ok
+    ? `<div class="stamp in">Talt over<small>${res.passed} av ${res.total} · Tella</small></div>`
+    : `<div class="stamp bad in">Sendt tilbake<small>${res.passed} av ${res.total} i orden</small></div>`;
+  const rows = [
+    ['Brystvidde', f.chest, o.chest], ['Lengde fra halskanten', f.length, o.length], ['Bærestykke', f.yoke, o.yoke],
+    ['Ermelengde fra ermehullet', f.sleeve, o.sleeve], ['Overarm', f.arm, o.arm], ['Mansjett', f.cuff, o.cuff], ['Halsåpning', f.neck, o.neck],
+  ];
+  // Sections, with the right sleeve folded when it repeats the left one word for word.
+  let html = '';
+  p.sections.forEach((sec, si) => {
+    html += `<section class="steps-sec"><h3><span class="n">${si + 1}</span>${sec.title}</h3>`;
+    let lastSub = null;
+    const left = sec.steps.filter(x => x.sub === 'Venstre erme').map(x => x.text);
+    const right = sec.steps.filter(x => x.sub === 'Høyre erme').map(x => x.text.replace(/høyre/g, 'venstre'));
+    const fold = !draft && !expandSame && right.length && right.join() === left.join() && !sec.steps.some(x => res.byStep[x.id]);
+    sec.steps.forEach((x, i) => {
+      if (x.sub && x.sub !== lastSub) { html += `<h4 class="sub">${x.sub}</h4>`; lastSub = x.sub; }
+      if (fold && x.sub === 'Høyre erme') {
+        if (!x.same) html += `<div class="same">Strikk høyre erme på samme måte som venstre. <button class="btn ghost small" type="button" data-expand>Vis alle trinn</button></div>`;
+        return;
+      }
+      html += stepRow(x, `${si + 1}.${i + 1}`, res);
+    });
+    html += '</section>';
+  });
+  const glob = res.issues.filter(i => !i.step);
+  doc.innerHTML = `
+    <div class="draft-banner"><b>Et konstruert eksempel.</b> Dette er Tellas egen oppskrift med fire typiske feil fra AI-skrevne oppskrifter lagt inn: en feil sum, et erme som får to masker for lite, fellinger som ikke får plass, og en mansjett som ikke går opp i vrangborden. Maskekontrollen vet ikke hvor feilene er; den finner dem selv.</div>
+    <header class="doc-head">
+      <div>
+        <div class="kicker">${draft ? 'Utkast · ikke godkjent' : 'Oppskrift · talt over av Tella'}</div>
+        <h2>Raglangenser ovenfra</h2>
+        <p class="sub">Str. ${T.esc(s.size)} · ${M.FITS[s.fit].label.toLowerCase()} passform · ${y.label.toLowerCase()} (${y.alias.split(',')[0]}) · strikket rundt, uten sømmer</p>
+        <div class="gen-notes">${p.notes.map(n => `<span class="pencil">${T.esc(n)}</span>`).join('')}</div>
+      </div>
+      <div class="stamp-slot">${stamp}</div>
+    </header>
+    <div class="facts">
+      <div class="schematic grid-paper"><div class="cap">Måleskisse · ferdige mål</div>${schematic(p)}</div>
+      <div>
+        <div class="fact"><h4>Garn</h4>
+          <div class="yarn-big num">ca. ${num(mat.metres)} m<small>${mat.skeins} nøster à 50 g (${num(s.m50)} m) med 10 % margin · ${y.label.toLowerCase()}</small></div>
+          <p class="shop"><span class="tag soon">Garnhylla kommer</span> Handlelisten blir en handlekurv hos norske garnbutikker.</p>
+        </div>
+        <div class="fact"><h4>Strikkefasthet</h4><p>${num(s.st)} m og ${num(s.rd)} omg glattstrikk på pinne ${mm(s.needle)} mm = 10 × 10 cm. Strikk en prøvelapp, og bytt pinne om du ikke får det til å stemme.</p></div>
+        <div class="fact"><h4>Ferdige mål</h4>
+          <table class="measures">${rows.map(r => `<tr><td>${r[0]}</td><td>${cm(r[1])} cm</td><td>bestilt ${cm(r[2])}</td></tr>`).join('')}</table>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact"><h4>Pinner</h4><ul>${mat.needles.map(n => `<li>${n}</li>`).join('')}</ul></div>
+      <div class="fact"><h4>Du trenger også</h4><ul>${mat.notions.map(n => `<li>${n}</li>`).join('')}</ul></div>
+    </div>
+    <p class="abbr"><b>Forkortelser:</b> m = maske(r) · omg = omgang(er) · r = rett · vr = vrang · <b>øk 1 m</b> = løft tråden mellom to masker opp på venstre pinne og strikk den vridd rett · vp = vendepinne · <b>DM</b> = dobbelmaske: vend, ta første maske løs med tråden foran, og trekk tråden stramt bakover over pinnen så masken ser dobbel ut. Plagget strikkes rundt ovenfra og ned, med ${s.shortRows ? 'forhøyning bak, ' : ''}raglanøkninger på bærestykket.</p>
+    ${html}
+    <section class="checks" id="kontroll" aria-label="Maskekontrollen">
+      <div class="checks-head"><div class="who">${T.face({ mood: res.ok ? 'fornoyd' : 'oi', scarf: false, animate: false })}</div>
+        <div><h3>Maskekontrollen: ${res.passed} av ${res.total}</h3><p>Tella strikker oppskriften maske for maske i en simulator og sjekker hvert tall mot bestillingen. Hun stoler ikke på tallene i teksten, heller ikke sine egne.</p></div></div>
+      <div class="check-list">${res.results.map((r, i) => `<div class="check ${r.ok ? 'ok' : 'bad'}" style="animation-delay:${i * 45}ms"><span class="ic">${T.icon(r.ok ? 'check' : 'x')}</span><div><b>${r.label}</b>${r.ok ? (r.note ? `<div class="why">${r.note}</div>` : '') : r.issues.map(x => `<div class="why">${T.esc(x.msg)}</div>`).join('')}</div></div>`).join('')}</div>
+      <p class="how-note">${glob.length ? `${glob.length} av feilene gjelder hele plagget og står bare her. ` : ''}Regnemotoren har ${num(res.knitted)} masker i hendene for denne oppskriften. Garnmengden er regnet ut fra dem.</p>
+    </section>`;
+}
+
+function update(quiet) {
+  const input = {};
+  Object.keys(state).forEach(k => { if (state[k] != null) input[k] = state[k]; });
+  pattern = M.raglan(input);
+  shown = mode === 'utkast' ? M.aiDraft(pattern) : pattern;
+  result = M.maskekontroll(shown);
+  syncControls();
+  renderDoc(shown, result);
+  T.store.set('tella.design', state);
+  if (!quiet) react(result); else { clearTimeout(moodTimer); moodTimer = setTimeout(() => react(result), 250); }
+}
+
+// ── tools ──
+function toast(html) {
+  const t = $('#toast');
+  t.innerHTML = html; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 4200);
+}
+function plainText(p) {
+  const s = p.spec, mat = p.materials, lines = [`RAGLANGENSER OVENFRA · str. ${s.size}`, `Strikkefasthet: ${num(s.st)} m og ${num(s.rd)} omg = 10 × 10 cm på pinne ${mm(s.needle)} mm`, `Garn: ca. ${num(mat.metres)} m (${mat.skeins} nøster à 50 g, ${num(s.m50)} m)`, ''];
+  p.sections.forEach((sec, si) => { lines.push(`${si + 1}. ${sec.title.toUpperCase()}`); sec.steps.forEach((x, i) => lines.push(`${si + 1}.${i + 1} ${x.sub ? '[' + x.sub + '] ' : ''}${x.text.replace(/\*\*/g, '')}`)); lines.push(''); });
+  lines.push('Talt over av Tella · slensvik.com/strikk');
+  return lines.join('\n');
+}
+function saveToLog() {
+  const p = pattern, s = p.spec;
+  const proj = {
+    id: 'p' + Date.now().toString(36), name: `Raglangenser str. ${s.size}`, status: 'planlagt', created: new Date().toISOString(), updated: new Date().toISOString(),
+    needle: `${mm(s.needle)} mm og ${mm(s.ribNeedle)} mm`, yarn: `${M.YARNS[s.yarn].label} · ca. ${num(p.materials.metres)} m`, gauge: `${num(s.st)} m × ${num(s.rd)} omg`,
+    notes: '', counters: [{ id: 'c1', label: 'Omganger', value: 0 }],
+    pattern: { title: 'Raglangenser ovenfra', spec: { size: s.size, fit: s.fit, yarn: s.yarn }, sections: p.sections.map((sec, si) => ({ title: sec.title, steps: sec.steps.map((x, i) => ({ id: x.id, idx: `${si + 1}.${i + 1}`, sub: x.sub || null, text: x.text, count: x.claim && !x.claim.off ? x.claim.total : null, rounds: x.rounds || null })) })) },
+    done: {}, current: null,
+  };
+  const log = T.store.get('tella.logg.v1', { version: 1, projects: [] });
+  log.projects.unshift(proj); log.active = proj.id;
+  if (T.store.set('tella.logg.v1', log)) toast(`Lagt i strikkeloggen. <a href="logg.html#${proj.id}">Åpne den →</a>`);
+  else toast('Nettleseren lar meg ikke lagre her (privat modus?).');
+}
+
+function bindTools() {
+  $('#mode').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    mode = b.dataset.mode;
+    $$('#mode button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    update();
+  });
+  $('#doc').addEventListener('click', e => { if (e.target.closest('[data-expand]')) { expandSame = true; renderDoc(shown, result); } });
+  $('#print').addEventListener('click', () => window.print());
+  $('#save').addEventListener('click', saveToLog);
+  $('#copy').addEventListener('click', () => {
+    const txt = plainText(shown);
+    const done = () => toast('Oppskriften er kopiert.');
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => toast('Kunne ikke kopiere.'));
+  });
+}
+
+buildControls(); bindControls(); bindOrder(); bindTools();
+setTella('glad');
+if (location.hash === '#utkast') { mode = 'utkast'; $$('#mode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === 'utkast')); }
+update(true);
+window.TellaDesign = { get pattern() { return pattern; }, get result() { return result; }, setMode(m) { $(`#mode [data-mode="${m}"]`).click(); } };
+})();
+</script>
+</body>
+</html>

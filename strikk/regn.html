@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regnestua · Tella</title>
+<meta name="description" content="Strikkefasthet, øk og fell jevnt fordelt, omregning av masketall, pinnestørrelser, garntyper og garnbytte. Regnet ut og talt over.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<script>(function () { var t = null; try { t = JSON.parse(localStorage.getItem('tella.theme')); } catch (e) {} if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tella.css?v=20261203">
+<script src="assets/tella.js?v=20261203"></script>
+<script src="assets/motor.js?v=20261203"></script>
+<style>
+.rh { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 24px; align-items: end; padding-top: clamp(28px, 5vw, 60px); }
+.rh h1 { font-size: clamp(38px, 5.2vw, 64px); margin: 14px 0 16px; }
+.rh .who { width: 170px; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.jump a { font: 600 14.5px/1 var(--ui); padding: 10px 14px; border-radius: 999px; background: var(--ull-2); border: 1px solid var(--strek-2); color: var(--torv-2); text-decoration: none; }
+.jump a:hover { color: var(--torv); border-color: var(--torv-3); }
+.calcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: clamp(28px, 4vw, 44px); align-items: start; }
+.calc { padding: clamp(18px, 2.6vw, 28px); display: grid; gap: 16px; scroll-margin-top: 90px; }
+.calc.wide { grid-column: 1 / -1; }
+.calc header { display: grid; gap: 6px; }
+.calc h2 { font-size: clamp(24px, 2.4vw, 30px); }
+.calc header p { color: var(--torv-2); font-size: 15.5px; }
+.inrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; align-items: end; }
+.inline-sent { font-size: 16px; color: var(--torv-2); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inline-sent input, .inline-sent select { width: 92px; min-height: 42px; padding: 8px 10px; }
+.out { border-radius: 14px; background: var(--ull-3); padding: 16px 18px; display: grid; gap: 8px; }
+.out .big { font: 600 clamp(28px, 3vw, 40px)/1.05 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 96; color: var(--torv); font-variant-numeric: tabular-nums lining-nums; }
+.out .big small { font: 600 16px/1.3 var(--ui); color: var(--torv-2); }
+.out p { font-size: 15.5px; color: var(--torv-2); }
+.out p.pencil { font-size: 23px; color: var(--graphite); }
+.out p.pencil.red { color: var(--kofte-ink); }
+.out .instr { font: 600 clamp(19px, 2vw, 23px)/1.45 var(--ui); color: var(--torv); }
+.out .ok { display: flex; gap: 8px; align-items: center; font: 700 15px/1.3 var(--ui); color: var(--mose); }
+.out .ok svg { width: 18px; height: 18px; stroke-width: 3; }
+.out .bad { color: var(--kofte-ink); font-weight: 700; }
+.strip { width: 100%; height: auto; display: block; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13.5px; color: var(--torv-3); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 96px minmax(0, 1fr) 76px; gap: 10px; align-items: center; font-size: 14px; color: var(--torv-2); }
+.bar .track { height: 16px; border-radius: 6px; background: var(--ull-2); overflow: hidden; border: 1px solid var(--strek); }
+.bar .fill { height: 100%; border-radius: 5px; }
+.bar b { text-align: right; font-variant-numeric: tabular-nums; color: var(--torv); }
+table.t { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+table.t th { text-align: left; font: 700 12.5px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--torv-3); padding: 8px 8px; border-bottom: 2px solid var(--torv); }
+table.t td { padding: 9px 8px; border-bottom: 1px solid var(--strek); }
+table.t tr.hit td { background: var(--ringblom-wash); font-weight: 700; }
+table.t tr.hit td:first-child { box-shadow: inset 4px 0 0 var(--ringblom); }
+.scroll-x { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+.needle-big { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.needle-big div { background: var(--ull-3); border-radius: 12px; padding: 12px 14px; }
+.needle-big span { font: 700 12px/1 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--torv-3); }
+.needle-big b { display: block; font: 600 34px/1.1 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 96; margin-top: 6px; }
+@media (max-width: 900px) { .calcs { grid-template-columns: minmax(0, 1fr); } .rh { grid-template-columns: minmax(0, 1fr) 110px; } .rh .who { width: 110px; } }
+</style>
+</head>
+<body data-page="regn">
+<div data-t-header></div>
+<main class="wrap">
+  <section class="rh" aria-labelledby="r-title">
+    <div>
+      <div class="kicker">Regnestua</div>
+      <h1 id="r-title">Regnestykkene på baksiden av konvolutten.</h1>
+      <p class="lede">De små utregningene alle strikkere gjør, regnet ut og talt over. Alt skjer i nettleseren din.</p>
+      <nav class="jump" aria-label="Hopp til">
+        <a href="#fasthet">Strikkefasthet</a><a href="#jevnt">Øk og fell jevnt</a><a href="#omregn">Omregn masketall</a><a href="#mal">Fra cm til masker</a><a href="#pinner">Pinnestørrelser</a><a href="#garntyper">Garntyper</a><a href="#garnbytte">Garnbytte</a>
+      </nav>
+    </div>
+    <div class="who" id="who"></div>
+  </section>
+
+  <div class="calcs">
+    <!-- 1. Gauge from a swatch -->
+    <section class="calc card" id="fasthet" aria-labelledby="c1">
+      <header><h2 id="c1">Strikkefasthet fra prøvelappen</h2><p>Tell masker og omganger over et mål midt på prøvelappen, ikke helt ut i kantene.</p></header>
+      <div class="inline-sent">Jeg har <input id="g_st" type="number" inputmode="decimal" value="23" min="1"> masker på <input id="g_w" type="number" inputmode="decimal" value="10" min="1"> cm</div>
+      <div class="inline-sent">og <input id="g_rd" type="number" inputmode="decimal" value="31" min="1"> omganger på <input id="g_h" type="number" inputmode="decimal" value="10" min="1"> cm.</div>
+      <div class="inline-sent">Oppskriften vil ha <input id="g_pst" type="number" inputmode="decimal" value="22" min="1"> masker på 10 cm, og plagget skal være <input id="g_pw" type="number" inputmode="decimal" value="100" min="1"> cm rundt.</div>
+      <div class="out" id="g_out" aria-live="polite"></div>
+    </section>
+
+    <!-- 2. Spread increases/decreases evenly -->
+    <section class="calc card" id="jevnt" aria-labelledby="c2">
+      <header><h2 id="c2">Øk eller fell jevnt fordelt</h2><p>Fordeler økningene eller fellingene så jevnt som mulig, og teller etter at det går opp.</p></header>
+      <div class="inrow">
+        <label class="field"><span>Masker på pinnen</span><input id="e_n" type="number" inputmode="numeric" value="120" min="1"></label>
+        <label class="field"><span>Hvor mange</span><input id="e_k" type="number" inputmode="numeric" value="12" min="1"></label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="seg" id="e_kind"><button type="button" data-v="inc" aria-pressed="true">Øke</button><button type="button" data-v="dec" aria-pressed="false">Felle</button></div>
+        <div class="seg" id="e_round"><button type="button" data-v="1" aria-pressed="true">Rundt</button><button type="button" data-v="0" aria-pressed="false">Frem og tilbake</button></div>
+      </div>
+      <div class="out" id="e_out" aria-live="polite"></div>
+    </section>
+
+    <!-- 3. Convert stitch counts between gauges -->
+    <section class="calc card" id="omregn" aria-labelledby="c3">
+      <header><h2 id="c3">Omregn masketall til ditt garn</h2><p>Når oppskriften er skrevet for en annen strikkefasthet enn din.</p></header>
+      <div class="inline-sent">Oppskriften sier <input id="o_n" type="number" inputmode="numeric" value="100"> masker med <input id="o_from" type="number" inputmode="decimal" value="22"> m på 10 cm.</div>
+      <div class="inline-sent">Jeg strikker <input id="o_to" type="number" inputmode="decimal" value="18"> m på 10 cm, og masketallet må gå opp i <select id="o_mult"><option value="1">1</option><option value="2">2</option><option value="4" selected>4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option><option value="12">12</option></select></div>
+      <div class="out" id="o_out" aria-live="polite"></div>
+    </section>
+
+    <!-- 4. cm to stitches and rounds -->
+    <section class="calc card" id="mal" aria-labelledby="c4">
+      <header><h2 id="c4">Fra cm til masker og omganger</h2><p>Hvor mange masker blir 52 cm? Hvor mange omganger er 12 cm?</p></header>
+      <div class="inline-sent">Med <input id="m_st" type="number" inputmode="decimal" value="22"> m og <input id="m_rd" type="number" inputmode="decimal" value="30"> omg på 10 cm</div>
+      <div class="inline-sent">blir <input id="m_w" type="number" inputmode="decimal" value="52"> cm bredt og <input id="m_h" type="number" inputmode="decimal" value="12"> cm langt</div>
+      <div class="out" id="m_out" aria-live="polite"></div>
+    </section>
+
+    <!-- 5. Needle sizes -->
+    <section class="calc card" id="pinner" aria-labelledby="c5">
+      <header><h2 id="c5">Pinnestørrelser</h2><p>Norske oppskrifter bruker millimeter. Amerikanske bruker sine egne nummer, og eldre britiske går baklengs.</p></header>
+      <label class="field"><span>Pinne i mm</span><select id="n_mm"></select></label>
+      <div class="needle-big" id="n_big"></div>
+      <div class="scroll-x"><table class="t" id="n_table"><thead><tr><th>Millimeter</th><th>USA</th><th>Gammel britisk</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <!-- 6. Yarn weights -->
+    <section class="calc card" id="garntyper" aria-labelledby="c6">
+      <header><h2 id="c6">Garntyper</h2><p>Hvilken tykkelse er garnet ditt? Etter Craft Yarn Councils standard, som de fleste garnhus følger.</p></header>
+      <div class="inline-sent">Garnet mitt gir <input id="y_st" type="number" inputmode="decimal" value="22"> masker på 10 cm.</div>
+      <div class="scroll-x"><table class="t" id="y_table"><thead><tr><th>Type</th><th>Masker / 10 cm</th><th>Pinne</th><th>Meter / 50 g</th></tr></thead><tbody></tbody></table></div>
+      <p class="small muted">Meter per 50 g varierer med fiber: alpakka og bomull er tyngre enn ull med samme tykkelse.</p>
+    </section>
+
+    <!-- 7. Yarn substitution -->
+    <section class="calc card wide" id="garnbytte" aria-labelledby="c7">
+      <header><h2 id="c7">Garnbytte</h2><p>Skal du strikke med et annet garn enn oppskriften? Regn i meter, ikke i nøster.</p></header>
+      <div class="inline-sent">Oppskriften trenger <input id="s_n" type="number" inputmode="numeric" value="8"> nøster à <input id="s_m" type="number" inputmode="decimal" value="105"> m (<input id="s_g" type="number" inputmode="decimal" value="50"> g).</div>
+      <div class="inline-sent">Mitt garn har <input id="s_ym" type="number" inputmode="decimal" value="175"> m per nøste à <input id="s_yg" type="number" inputmode="decimal" value="50"> g.</div>
+      <div class="out" id="s_out" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<div data-t-footer></div>
+
+<script>
+(function () {
+'use strict';
+const T = window.Tella, M = window.TellaMotor, $ = T.$, $$ = T.$$, num = M.num, mm = M.mm;
+$('#who').innerHTML = T.face({ mood: 'teller' });
+const v = id => { const x = parseFloat(String($(id).value).replace(',', '.')); return isFinite(x) ? x : NaN; };
+const okLine = (txt) => `<div class="ok">${T.icon('check')}<span>${txt}</span></div>`;
+const segVal = (id) => $(`${id} [aria-pressed="true"]`).dataset.v;
+$$('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('button', seg).forEach(x => x.setAttribute('aria-pressed', x === b));
+  even();
+}));
+
+// 1. Gauge
+function gauge() {
+  const st = v('#g_st'), w = v('#g_w'), rd = v('#g_rd'), h = v('#g_h'), pst = v('#g_pst'), pw = v('#g_pw');
+  const out = $('#g_out');
+  if (!(st > 0 && w > 0)) { out.innerHTML = '<p>Skriv inn masker og bredde.</p>'; return; }
+  const g = M.gaugeFromSwatch(st, w, rd, h);
+  let html = `<div class="big">${num(g.st, 1)} m${g.rd ? ` · ${num(g.rd, 1)} omg` : ''} <small>på 10 cm</small></div>`;
+  if (pst > 0) {
+    const c = M.compareGauge(pst, g.st, pw > 0 ? pw : null);
+    const pct = (c.factor - 1) * 100;
+    if (Math.abs(pct) < 1) html += okLine('Strikkefastheten stemmer med oppskriften.');
+    else {
+      html += `<p>Plagget blir <b>${num(Math.abs(pct), 1)} % ${pct > 0 ? 'større' : 'mindre'}</b>${pw > 0 ? `: ${num(pw)} cm blir ${num(c.width, 1)} cm` : ''}.</p>`;
+      const max = Math.max(pw || 100, c.width || 100);
+      if (pw > 0) html += `<div class="bars"><div class="bar"><span>Oppskriften</span><div class="track"><div class="fill" style="width:${pw / max * 100}%;background:var(--fjord)"></div></div><b>${num(pw)} cm</b></div>
+        <div class="bar"><span>Din</span><div class="track"><div class="fill" style="width:${c.width / max * 100}%;background:var(--kofte)"></div></div><b>${num(c.width, 1)} cm</b></div></div>`;
+    }
+    html += `<p class="pencil">${c.hint}</p>`;
+  }
+  out.innerHTML = html;
+}
+
+// 2. Evenly
+function stripSVG(e, n, kind) {
+  const segs = e.segs, edges = e.edges;
+  const total = n + (kind === 'inc' ? e.target - n : 0);
+  const cell = Math.max(2, Math.min(9, 640 / Math.max(1, n)));
+  const parts = [];
+  let x = 0;
+  const st = (c) => { parts.push(`<rect x="${x.toFixed(1)}" y="8" width="${(cell - 1).toFixed(1)}" height="16" rx="1.5" fill="${c}"/>`); x += cell; };
+  const mark = (c) => { parts.push(`<path d="M${(x - 0.5).toFixed(1)} 2 v28" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`); };
+  const plain = 'var(--strek-2)', hot = 'var(--kofte)';
+  if (edges) for (let i = 0; i < edges[0]; i++) st(plain);
+  segs.forEach((g, gi) => {
+    if (kind === 'inc') {
+      if (edges && gi === 0) mark(hot);
+      for (let i = 0; i < g; i++) st(plain);
+      if (!edges || gi < segs.length) mark(hot);
+    } else {
+      for (let i = 0; i < g - 2; i++) st(plain);
+      st(hot); st(hot);
+    }
+  });
+  if (edges) for (let i = 0; i < edges[1]; i++) st(plain);
+  return `<svg class="strip" viewBox="0 0 ${Math.max(10, x).toFixed(0)} 32" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${parts.join('')}</svg>`;
+}
+function even() {
+  const n = Math.round(v('#e_n')), k = Math.round(v('#e_k'));
+  const kind = segVal('#e_kind'), round = segVal('#e_round') === '1';
+  const out = $('#e_out');
+  const e = M.evenly(n, k, { kind, round });
+  if (e.error) { out.innerHTML = `<p class="bad">${e.error}</p>`; return; }
+  out.innerHTML = `<p class="instr">${T.esc(e.text)}</p>${stripSVG(e, n, kind)}
+    <div class="legend"><span><i style="background:var(--strek-2)"></i>maske</span><span><i style="background:var(--kofte)"></i>${kind === 'inc' ? 'økning' : 'to masker strikket sammen'}</span></div>
+    ${e.ok ? okLine(`Tella har talt: ${n} ${kind === 'inc' ? '+' : '−'} ${k} = ${e.target} m.`) : `<p class="bad">Dette går ikke opp (${e.after} i stedet for ${e.target}).</p>`}`;
+}
+
+// 3. Convert
+function conv() {
+  const n = v('#o_n'), from = v('#o_from'), to = v('#o_to'), m = +$('#o_mult').value;
+  const out = $('#o_out');
+  if (!(n > 0 && from > 0 && to > 0)) { out.innerHTML = '<p>Skriv inn tallene.</p>'; return; }
+  const c = M.convertStitches(n, from, to, m);
+  out.innerHTML = `<div class="big">${c.rounded} m <small>(nøyaktig ${num(c.exact, 1)})</small></div>
+    <p>${num(n)} m med ${num(from)} m på 10 cm er ${num(c.cm, 1)} cm. Med ${num(to)} m på 10 cm trenger du ${num(c.exact, 1)} m, rundet til nærmeste tall som går opp i ${m}: <b>${c.rounded} m</b> = ${num(c.rounded * 10 / to, 1)} cm.</p>`;
+}
+
+// 4. cm → stitches and rounds
+function measure() {
+  const st = v('#m_st'), rd = v('#m_rd'), w = v('#m_w'), h = v('#m_h');
+  const out = $('#m_out');
+  const sts = st > 0 && w > 0 ? w * st / 10 : NaN, rds = rd > 0 && h > 0 ? h * rd / 10 : NaN;
+  out.innerHTML = `<div class="big">${isFinite(sts) ? Math.round(sts) + ' m' : '–'} · ${isFinite(rds) ? Math.round(rds) + ' omg' : '–'}</div>
+    <p>${isFinite(sts) ? `${num(w)} cm = ${num(sts, 1)} masker.` : ''} ${isFinite(rds) ? `${num(h)} cm = ${num(rds, 1)} omganger.` : ''} Mål heller enn å telle når det er mulig: strikkefastheten endrer seg litt underveis.</p>`;
+}
+
+// 5. Needles
+function needles() {
+  const sel = $('#n_mm');
+  if (!sel.options.length) {
+    sel.innerHTML = M.NEEDLES.map(r => `<option value="${r[0]}"${r[0] === 4 ? ' selected' : ''}>${mm(r[0])} mm</option>`).join('');
+    sel.addEventListener('change', needles);
+  }
+  const r = M.needleRow(+sel.value);
+  $('#n_big').innerHTML = `<div><span>Norsk</span><b>${mm(r.mm)}</b></div><div><span>USA</span><b>${r.us || '–'}</b></div><div><span>Gml. britisk</span><b>${r.uk || '–'}</b></div>`;
+  $('#n_table tbody').innerHTML = M.NEEDLES.map(n => `<tr class="${n[0] === r.mm ? 'hit' : ''}"><td>${mm(n[0])} mm</td><td>${n[1] || '–'}</td><td>${n[2] || '–'}</td></tr>`).join('');
+}
+
+// 6. Yarn weights
+function yarns() {
+  const st = v('#y_st');
+  const hit = st > 0 ? M.cycFor(st) : null;
+  $('#y_table tbody').innerHTML = M.CYC.map(c => `<tr class="${hit && hit.cyc === c.cyc ? 'hit' : ''}"><td><b>${c.cyc}</b> · ${c.no}<div class="small muted">${c.en}</div></td><td>${c.st[0]}–${c.st[1]}</td><td>${mm(c.needle[0])}–${mm(c.needle[1])} mm</td><td>${c.m50}</td></tr>`).join('');
+}
+
+// 7. Substitution
+function subst() {
+  const n = v('#s_n'), m = v('#s_m'), g = v('#s_g'), ym = v('#s_ym'), yg = v('#s_yg');
+  const out = $('#s_out');
+  if (!(n > 0 && m > 0 && ym > 0)) { out.innerHTML = '<p>Skriv inn tallene.</p>'; return; }
+  const s = M.substitute(n, m, ym, yg);
+  const d1 = g > 0 ? m / g * 50 : null, d2 = yg > 0 ? ym / yg * 50 : null;
+  let warn = '';
+  if (d1 && d2) {
+    const r = d2 / d1;
+    if (r > 1.2) warn = `<p class="pencil red">Ditt garn er tynnere (${num(d2, 0)} mot ${num(d1, 0)} m per 50 g). Strikk prøvelapp før du kjøper alt.</p>`;
+    else if (r < 0.83) warn = `<p class="pencil red">Ditt garn er tykkere (${num(d2, 0)} mot ${num(d1, 0)} m per 50 g). Strikk prøvelapp før du kjøper alt.</p>`;
+    else warn = okLine('Garnene er omtrent like tykke. Sjekk likevel strikkefastheten.');
+  }
+  out.innerHTML = `<div class="big">${s.skeins} nøster <small>${s.grams ? `= ${num(s.grams)} g` : ''}</small></div>
+    <p>Oppskriften bruker ${num(n)} × ${num(m)} m = <b>${num(s.metres)} m</b>. Med ${num(ym)} m per nøste trenger du ${num(s.metres / ym, 2)}, altså ${s.skeins} nøster, og får ${num(s.spare)} m til overs. Kjøp gjerne ett ekstra fra samme innfarging.</p>${warn}`;
+}
+
+['#g_st', '#g_w', '#g_rd', '#g_h', '#g_pst', '#g_pw'].forEach(id => $(id).addEventListener('input', gauge));
+['#e_n', '#e_k'].forEach(id => $(id).addEventListener('input', even));
+['#o_n', '#o_from', '#o_to', '#o_mult'].forEach(id => $(id).addEventListener('input', conv));
+['#m_st', '#m_rd', '#m_w', '#m_h'].forEach(id => $(id).addEventListener('input', measure));
+$('#y_st').addEventListener('input', yarns);
+['#s_n', '#s_m', '#s_g', '#s_ym', '#s_yg'].forEach(id => $(id).addEventListener('input', subst));
+gauge(); even(); conv(); measure(); needles(); yarns(); subst();
+})();
+</script>
+</body>
+</html>

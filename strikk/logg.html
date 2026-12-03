@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strikkeloggen · Tella</title>
+<meta name="description" content="Alle strikkeprosjektene dine på ett sted, med radteller som husker hvor du var.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<script>(function () { var t = null; try { t = JSON.parse(localStorage.getItem('tella.theme')); } catch (e) {} if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tella.css?v=20261203">
+<script src="assets/tella.js?v=20261203"></script>
+<script src="assets/motor.js?v=20261203"></script>
+<style>
+.lh { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: end; padding-top: clamp(28px, 5vw, 60px); }
+.lh h1 { font-size: clamp(38px, 5.2vw, 64px); margin: 14px 0 14px; }
+.lh .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.local { margin-top: 14px; font-size: 14.5px; color: var(--torv-3); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.local button { font: 600 14px/1 var(--ui); color: var(--torv-2); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px; }
+.lg { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; margin-top: clamp(26px, 4vw, 40px); align-items: start; }
+.plist { display: grid; gap: 10px; position: sticky; top: 84px; }
+.pitem { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--strek); background: var(--ull-2); cursor: pointer; display: grid; gap: 6px; color: var(--torv); font: inherit; box-shadow: var(--shadow); }
+.pitem:hover { border-color: var(--strek-2); }
+.pitem[aria-current="true"] { border-color: var(--torv); box-shadow: 0 3px 0 var(--torv); }
+.pitem b { font: 600 18px/1.2 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 36; }
+.pitem .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--torv-3); }
+.pbar { height: 6px; border-radius: 4px; background: var(--ull-3); overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--mose); border-radius: 4px; }
+.st { font: 700 11.5px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; }
+.st.aktiv { color: var(--kofte-ink); } .st.ferdig { color: var(--mose); } .st.planlagt { color: var(--fjord); } .st.pause { color: var(--torv-3); }
+
+.proj { display: grid; gap: 18px; }
+.proj-head { padding: 20px 22px; display: grid; gap: 12px; }
+.proj-head .name { font: 600 clamp(26px, 3vw, 36px)/1.1 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 96; border: 0; background: transparent; padding: 0; min-height: 0; color: var(--torv); border-bottom: 2px dashed transparent; border-radius: 0; }
+.proj-head .name:hover, .proj-head .name:focus { border-bottom-color: var(--strek-2); box-shadow: none; }
+.proj-head .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.proj-head select { width: auto; min-height: 40px; padding: 8px 12px; font-size: 15px; }
+.counter { padding: clamp(18px, 3vw, 28px); display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 20px; align-items: center; background: var(--fjord); color: #f3eadc; border: 0; }
+:root[data-theme="dark"] .counter { background: #18283a; }
+.counter .lab { font: 700 13px/1.2 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: #f3cf86; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.counter .lab select { width: auto; min-height: 34px; padding: 4px 10px; font-size: 14px; background: rgba(255, 255, 255, .1); color: #fff4e4; border-color: rgba(255, 255, 255, .25); }
+.counter .lab select option { color: #2b241f; }
+.counter .n { font: 600 clamp(84px, 13vw, 150px)/0.95 var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; font-variant-numeric: tabular-nums lining-nums; color: #fff4e4; margin: 8px 0 4px; letter-spacing: -0.03em; }
+.counter .goal { font-size: 15px; color: #c9d3de; min-height: 1.4em; }
+.counter .goal .pbar { background: rgba(255, 255, 255, .15); margin-top: 8px; }
+.counter .goal .pbar i { background: #f3cf86; }
+.counter .btns { display: grid; gap: 10px; }
+.plus { height: 132px; border-radius: 24px; border: 3px solid #0d1724; background: #f3cf86; color: #1f3b5c; font: 800 44px/1 var(--display); cursor: pointer; box-shadow: 0 5px 0 #0d1724; transition: transform .08s; touch-action: manipulation; }
+.plus:active { transform: translateY(4px); box-shadow: 0 1px 0 #0d1724; }
+.counter .small-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.counter .small-btns button { min-height: 46px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, .3); background: transparent; color: #f3eadc; font: 700 15px/1 var(--ui); cursor: pointer; display: flex; gap: 6px; align-items: center; justify-content: center; }
+.counter .small-btns button svg { width: 16px; height: 16px; }
+.counter .keys { grid-column: 1 / -1; font-size: 13px; color: #aab8c6; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.counter .keys .switch { color: #f3eadc; font-size: 14.5px; }
+.counter .keys kbd { font: 700 12px/1 var(--ui); border: 1px solid rgba(255, 255, 255, .3); border-radius: 5px; padding: 3px 6px; }
+.bump { animation: bump .22s ease; }
+@keyframes bump { 40% { transform: scale(1.06); } }
+
+.steps { padding: 18px 20px; }
+.steps h3, .details h3 { margin-bottom: 10px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.steps h3 small { font: 600 14px/1 var(--ui); color: var(--torv-3); }
+.sec-t { margin: 14px 0 4px; font: 700 12.5px/1.2 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--torv-3); }
+.srow { display: grid; grid-template-columns: 32px 40px minmax(0, 1fr); gap: 10px; padding: 10px 6px; border-bottom: 1px dashed var(--strek-2); align-items: start; border-radius: 10px; }
+.srow input { width: 22px; height: 22px; accent-color: var(--mose); margin-top: 3px; min-height: 0; }
+.srow .idx { font: 600 14px/1.7 var(--display); color: var(--torv-3); }
+.srow .tx { font-size: 15.5px; line-height: 1.6; color: var(--torv-2); }
+.srow .tx strong { color: var(--kofte-ink); }
+.srow.done .tx { color: var(--torv-3); text-decoration: line-through; text-decoration-color: var(--strek-2); }
+.srow.cur { background: var(--ringblom-wash); }
+.srow.cur .tx { color: var(--torv); }
+.srow .here { display: inline-block; margin-left: 8px; font: 700 20px/1 var(--hand); color: var(--kofte-ink); }
+.details { padding: 18px 20px; display: grid; gap: 14px; }
+.details .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.danger { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.empty { padding: clamp(28px, 5vw, 56px); text-align: center; display: grid; justify-items: center; gap: 14px; }
+.empty .who { width: 180px; }
+.empty .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+@media (max-width: 920px) {
+  .lg { grid-template-columns: minmax(0, 1fr); }
+  .plist { position: static; grid-auto-flow: column; grid-auto-columns: minmax(220px, 72%); overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+  .pitem { scroll-snap-align: start; }
+  .counter { grid-template-columns: minmax(0, 1fr); }
+  .details .grid3 { grid-template-columns: minmax(0, 1fr); }
+  .lh { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body data-page="logg">
+<div data-t-header></div>
+<main class="wrap">
+  <section class="lh" aria-labelledby="l-title">
+    <div>
+      <div class="kicker">Strikkeloggen · prototype</div>
+      <h1 id="l-title">Hvor var jeg nå?</h1>
+      <p class="lede">Prosjektene dine på ett sted. Radtelleren husker hvor du var, og holder skjermen våken mens du strikker.</p>
+      <p class="local"><span>Lagres bare i denne nettleseren.</span><button type="button" id="export">Last ned sikkerhetskopi</button><button type="button" id="importBtn">Hent fra fil</button><input type="file" id="importFile" accept="application/json" hidden></p>
+    </div>
+    <div class="acts"><button class="btn primary" type="button" id="newProj">Nytt prosjekt</button></div>
+  </section>
+  <div id="app"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div data-t-footer></div>
+
+<script>
+(function () {
+'use strict';
+const T = window.Tella, M = window.TellaMotor, $ = T.$, $$ = T.$$;
+const KEY = 'tella.logg.v1';
+const STATUS = { planlagt: 'Planlagt', aktiv: 'På pinnene', pause: 'I dvale', ferdig: 'Ferdig' };
+let log = T.store.get(KEY, { version: 1, projects: [] });
+if (!log || !Array.isArray(log.projects)) log = { version: 1, projects: [] };
+if (location.hash.length > 1 && log.projects.some(p => p.id === location.hash.slice(1))) log.active = location.hash.slice(1);
+let wakeLock = null, wantWake = false;
+
+$('#newProj').innerHTML = T.icon('plus') + 'Nytt prosjekt';
+const save = () => { if (!T.store.set(KEY, log)) toast('Nettleseren lar meg ikke lagre her (privat modus?).'); };
+const active = () => log.projects.find(p => p.id === log.active) || log.projects[0];
+const now = () => new Date().toISOString();
+const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3600); }
+
+function stepsOf(p) { return p.pattern ? [].concat.apply([], p.pattern.sections.map(s => s.steps)) : []; }
+function progressOf(p) {
+  const st = stepsOf(p);
+  if (!st.length) return p.status === 'ferdig' ? 1 : null;
+  return st.filter(x => p.done && p.done[x.id]).length / st.length;
+}
+function currentStep(p) { return stepsOf(p).find(x => !(p.done && p.done[x.id])) || null; }
+
+function newProject(fromPattern) {
+  const p = { id: uid(), name: 'Nytt prosjekt', status: 'planlagt', created: now(), updated: now(), needle: '', yarn: '', gauge: '', notes: '', counters: [{ id: 'c1', label: 'Omganger', value: 0 }], counterIdx: 0, done: {} };
+  if (fromPattern) Object.assign(p, fromPattern);
+  log.projects.unshift(p); log.active = p.id; save(); render();
+  return p;
+}
+function example() {
+  const pat = M.raglan({ size: 'M', yarn: 'dk' });
+  const s = pat.spec;
+  newProject({
+    name: 'Grå raglangenser', status: 'aktiv', needle: `${M.mm(s.needle)} mm og ${M.mm(s.ribNeedle)} mm`, yarn: `Lett garn (DK) · ca. ${M.num(pat.materials.metres)} m`, gauge: `${s.st} m × ${s.rd} omg`,
+    notes: 'Eksempelprosjekt. Prøv radtelleren: trykk på +1, eller bruk mellomromstasten.',
+    pattern: { title: 'Raglangenser ovenfra', sections: pat.sections.map((sec, si) => ({ title: sec.title, steps: sec.steps.map((x, i) => ({ id: x.id, idx: `${si + 1}.${i + 1}`, sub: x.sub || null, text: x.text, count: x.claim && !x.claim.off ? x.claim.total : null, rounds: x.rounds || null })) })) },
+    done: { s1: true, s2: true, s3: true }, counters: [{ id: 'c1', label: 'Omganger', value: 4 }, { id: 'c2', label: 'Gjentakelser', value: 0 }],
+  });
+}
+
+function render() {
+  const app = $('#app');
+  if (!log.projects.length) {
+    app.innerHTML = `<div class="empty card"><div class="who">${T.face({ mood: 'sover' })}</div><h2>Ingen prosjekter ennå</h2><p class="lede" style="margin:0 auto">Start et nytt prosjekt, hent en oppskrift fra verkstedet, eller prøv med et eksempel.</p>
+      <div class="acts"><button class="btn primary" type="button" data-act="new">${T.icon('plus')}Nytt prosjekt</button><a class="btn" href="design.html">Lag en oppskrift</a><button class="btn ghost" type="button" data-act="example">Prøv med et eksempel</button></div></div>`;
+    return;
+  }
+  const p = active();
+  log.active = p.id;
+  const list = log.projects.map(q => {
+    const pr = progressOf(q);
+    return `<button class="pitem" type="button" data-pick="${q.id}" aria-current="${q.id === p.id}"><span class="st ${q.status}">${STATUS[q.status] || ''}</span><b>${T.esc(q.name)}</b>
+      ${pr != null ? `<span class="pbar"><i style="width:${Math.round(pr * 100)}%"></i></span>` : ''}<span class="meta"><span>${q.counters[0] ? `${q.counters[0].value} ${q.counters[0].label.toLowerCase()}` : ''}</span><span>${new Date(q.updated).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })}</span></span></button>`;
+  }).join('');
+  const ci = Math.min(p.counterIdx || 0, p.counters.length - 1);
+  const c = p.counters[ci];
+  const cur = currentStep(p);
+  const goal = cur && cur.rounds && c.label === 'Omganger' ? `<div>Trinn ${cur.idx}: ${c.value} av ${cur.rounds} omg<div class="pbar"><i style="width:${Math.min(100, c.value / cur.rounds * 100)}%"></i></div></div>` : cur ? `<div>Du er på trinn ${cur.idx}.</div>` : '';
+  let steps = '';
+  if (p.pattern) {
+    const all = stepsOf(p), done = all.filter(x => p.done[x.id]).length;
+    steps = `<section class="steps card"><h3>Oppskriften <small>${done} av ${all.length} trinn</small></h3>${p.pattern.sections.map(sec => `<div class="sec-t">${T.esc(sec.title)}</div>${sec.steps.map(x => `
+      <label class="srow${p.done[x.id] ? ' done' : ''}${cur && cur.id === x.id ? ' cur' : ''}"><input type="checkbox" data-step="${x.id}"${p.done[x.id] ? ' checked' : ''}><span class="idx">${x.idx}</span><span class="tx">${x.sub ? `<b>${x.sub}:</b> ` : ''}${T.rich(x.text)}${cur && cur.id === x.id ? '<span class="here">← her er du</span>' : ''}</span></label>`).join('')}`).join('')}</section>`;
+  }
+  app.innerHTML = `<div class="lg"><nav class="plist" aria-label="Prosjekter">${list}</nav>
+    <div class="proj">
+      <div class="proj-head card">
+        <input class="name" id="pName" value="${T.esc(p.name)}" aria-label="Navn på prosjektet">
+        <div class="row"><select id="pStatus" aria-label="Status">${Object.keys(STATUS).map(k => `<option value="${k}"${k === p.status ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>
+          <span class="small muted">Startet ${new Date(p.created).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+      </div>
+      <section class="counter card" aria-label="Radteller">
+        <div>
+          <div class="lab"><span>Radteller</span>${p.counters.length > 1 ? `<select id="cPick" aria-label="Velg teller">${p.counters.map((k, i) => `<option value="${i}"${i === ci ? ' selected' : ''}>${T.esc(k.label)}</option>`).join('')}</select>` : `<span>${T.esc(c.label)}</span>`}</div>
+          <div class="n" id="cVal" aria-live="polite">${c.value}</div>
+          <div class="goal">${goal}</div>
+        </div>
+        <div class="btns">
+          <button class="plus" type="button" id="cPlus" aria-label="Legg til én">+1</button>
+          <div class="small-btns"><button type="button" id="cMinus">${T.icon('minus')}1</button><button type="button" id="cZero">${T.icon('reset')}Null</button></div>
+        </div>
+        <div class="keys"><label class="switch"><input type="checkbox" id="wake"${wantWake ? ' checked' : ''}> Hold skjermen våken</label><span><kbd>mellomrom</kbd> eller <kbd>→</kbd> for +1 · <kbd>←</kbd> for −1 · fungerer med fotpedal</span><button class="btn ghost small" type="button" id="cAdd" style="color:#f3cf86">${T.icon('plus')}Ny teller</button></div>
+      </section>
+      ${steps}
+      <section class="details card"><h3>Detaljer</h3>
+        <div class="grid3">
+          <label class="field"><span>Pinner</span><input type="text" data-f="needle" value="${T.esc(p.needle)}" placeholder="f.eks. 4 mm"></label>
+          <label class="field"><span>Garn</span><input type="text" data-f="yarn" value="${T.esc(p.yarn)}" placeholder="garn, farge, innfarging"></label>
+          <label class="field"><span>Strikkefasthet</span><input type="text" data-f="gauge" value="${T.esc(p.gauge)}" placeholder="f.eks. 22 m × 30 omg"></label>
+        </div>
+        <label class="field"><span>Notater</span><textarea data-f="notes" rows="3" placeholder="Endringer, hvem den er til, hva du vil huske neste gang">${T.esc(p.notes)}</textarea></label>
+        <div class="danger"><button class="btn ghost small" type="button" id="pDel">${T.icon('trash')}Slett prosjektet</button></div>
+      </section>
+    </div></div>`;
+  bind(p);
+}
+
+function bump(p, d) {
+  const c = p.counters[Math.min(p.counterIdx || 0, p.counters.length - 1)];
+  c.value = Math.max(0, c.value + d);
+  p.updated = now();
+  if (p.status === 'planlagt' && d > 0) p.status = 'aktiv';
+  save();
+  const el = $('#cVal');
+  if (el) { el.textContent = c.value; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  if (d > 0 && navigator.vibrate) navigator.vibrate(8);
+  const goal = $('.counter .goal');
+  const cur = currentStep(p);
+  if (goal && cur && cur.rounds && c.label === 'Omganger') {
+    goal.innerHTML = `<div>Trinn ${cur.idx}: ${c.value} av ${cur.rounds} omg<div class="pbar"><i style="width:${Math.min(100, c.value / cur.rounds * 100)}%"></i></div></div>`;
+    if (c.value === cur.rounds) toast(`Trinn ${cur.idx} er ferdig strikket. Huk det av i oppskriften.`);
+  }
+}
+
+function bind(p) {
+  $$('[data-pick]').forEach(b => b.addEventListener('click', () => { log.active = b.dataset.pick; save(); render(); }));
+  $('#pName').addEventListener('change', e => { p.name = e.target.value.trim() || 'Uten navn'; p.updated = now(); save(); render(); });
+  $('#pStatus').addEventListener('change', e => { p.status = e.target.value; p.updated = now(); save(); render(); });
+  $('#cPlus').addEventListener('click', () => bump(p, 1));
+  $('#cMinus').addEventListener('click', () => bump(p, -1));
+  $('#cZero').addEventListener('click', () => { if (confirm('Sette telleren til null?')) { p.counters[p.counterIdx || 0].value = 0; save(); render(); } });
+  $('#cAdd').addEventListener('click', () => {
+    const name = prompt('Hva skal telleren telle?', 'Gjentakelser');
+    if (!name) return;
+    p.counters.push({ id: 'c' + (p.counters.length + 1), label: name.trim().slice(0, 30), value: 0 });
+    p.counterIdx = p.counters.length - 1; save(); render();
+  });
+  const pick = $('#cPick'); if (pick) pick.addEventListener('change', e => { p.counterIdx = +e.target.value; save(); render(); });
+  $$('[data-step]').forEach(cb => cb.addEventListener('change', () => {
+    p.done[cb.dataset.step] = cb.checked; p.updated = now();
+    // A finished step starts the round counter afresh for the next one.
+    const c = p.counters[0];
+    if (cb.checked && c && c.label === 'Omganger') c.value = 0;
+    if (stepsOf(p).every(x => p.done[x.id])) { p.status = 'ferdig'; toast('Ferdig! Tella er stolt av deg.'); }
+    save(); render();
+  }));
+  $$('[data-f]').forEach(inp => inp.addEventListener('change', () => { p[inp.dataset.f] = inp.value; p.updated = now(); save(); }));
+  $('#pDel').addEventListener('click', () => {
+    if (!confirm(`Slette «${p.name}»? Det kan ikke angres.`)) return;
+    log.projects = log.projects.filter(q => q !== p); log.active = log.projects[0] && log.projects[0].id; save(); render();
+  });
+  $('#wake').addEventListener('change', e => setWake(e.target.checked));
+}
+
+async function setWake(on) {
+  wantWake = on;
+  try {
+    if (on && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); toast('Skjermen holdes våken mens siden er åpen.'); }
+    else if (on) { toast('Denne nettleseren kan ikke holde skjermen våken.'); wantWake = false; const w = $('#wake'); if (w) w.checked = false; }
+    else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { toast('Fikk ikke holde skjermen våken.'); }
+}
+document.addEventListener('visibilitychange', () => { if (wantWake && document.visibilityState === 'visible') setWake(true); });
+
+// Keyboard and foot pedals (they send arrow keys or page up/down).
+document.addEventListener('keydown', e => {
+  const el = e.target instanceof Element ? e.target : document.body;
+  if (!log.projects.length || e.metaKey || e.ctrlKey || e.altKey || el.closest('input, textarea, select, [contenteditable]')) return;
+  if ((e.key === ' ' || e.key === 'Enter') && el.closest('button, a')) return;
+  const p = active();
+  if ([' ', 'ArrowRight', 'ArrowUp', 'PageDown', '+'].includes(e.key)) { e.preventDefault(); bump(p, 1); }
+  else if (['ArrowLeft', 'ArrowDown', 'PageUp', '-'].includes(e.key)) { e.preventDefault(); bump(p, -1); }
+});
+
+$('#app').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'new') newProject(); else if (b.dataset.act === 'example') example();
+});
+$('#newProj').addEventListener('click', () => newProject());
+$('#export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(log, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `strikkeloggen-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('#importBtn').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(txt => {
+    const data = JSON.parse(txt);
+    if (!data || !Array.isArray(data.projects)) throw new Error('bad');
+    const have = new Set(log.projects.map(p => p.id));
+    const fresh = data.projects.filter(p => p && p.id && !have.has(p.id));
+    log.projects = fresh.concat(log.projects); save(); render();
+    toast(`Hentet ${fresh.length} prosjekt${fresh.length === 1 ? '' : 'er'}.`);
+  }).catch(() => toast('Fila ser ikke ut som en sikkerhetskopi fra strikkeloggen.'));
+});
+render();
+window.TellaLogg = { get log() { return log; }, example };
+})();
+</script>
+</body>
+</html>
