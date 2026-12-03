@@ -88,7 +88,7 @@ ok(r1.spec.size === 'L' && r1.spec.fit === 'romslig' && r1.spec.yarn === 'tykt' 
 const r2 = T.readOrder('Tettsittende raglangenser, brystvidde 92 cm, 24 masker på 10 cm, pinne 3,5');
 ok(r2.spec.fit === 'tett' && r2.spec.st === 24 && r2.spec.needle === 3.5 && r2.spec.size === 'S' && r2.spec.chestAdj === 4, 'readOrder 2 ' + JSON.stringify(r2));
 const r3 = T.readOrder('Kan du lage votter og en lue?');
-ok(r3.unsupported.indexOf('votter') >= 0 && r3.unsupported.indexOf('luer') >= 0, 'readOrder 3 ' + JSON.stringify(r3));
+ok(r3.unsupported.indexOf('votter') >= 0 && r3.spec.garment === 'lue', 'readOrder 3 (hats since 2026-12-04, mittens not yet) ' + JSON.stringify(r3));
 const r4 = T.readOrder('genser til meg, størrelse m, 3/4 ermer');
 ok(r4.spec.size === 'M' && r4.spec.sleeveAdj === -12, 'readOrder 4 ' + JSON.stringify(r4));
 

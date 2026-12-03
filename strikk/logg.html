@@ -11,10 +11,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tella.css?v=20261203d">
-<script src="assets/tella.js?v=20261203f"></script>
-<script src="assets/motor.js?v=20261203f"></script>
-<script src="assets/genser.js?v=20261203g"></script>
+<link rel="stylesheet" href="assets/tella.css?v=20261204a">
+<script src="assets/tella.js?v=20261204a"></script>
+<script src="assets/motor.js?v=20261204a"></script>
+<script src="assets/genser.js?v=20261204a"></script>
 <style>
 .lh { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: end; padding-top: clamp(28px, 5vw, 60px); }
 .lh h1 { font-size: clamp(38px, 5.2vw, 64px); margin: 14px 0 14px; }
@@ -237,8 +237,8 @@ function planOf(p) {
   if (!p.design) return null;
   if (!plans[p.id]) {
     try {
-      const pattern = M.raglan(p.design.input), plan = M.roundPlan(pattern);
-      plans[p.id] = { pattern, plan, ms: G.milestones(pattern, plan), changed: p.design.engine !== M.ENGINE || (p.design.tasks && p.design.tasks !== plan.length) };
+      const pattern = M.build(p.design.input), plan = M.roundPlan(pattern);
+      plans[p.id] = { pattern, plan, ms: G.milestones(pattern, plan), changed: p.design.engine !== M.engineOf(p.design.input) || (p.design.tasks && p.design.tasks !== plan.length) };
     } catch (e) { plans[p.id] = { error: String(e && e.message || e) }; }
   }
   return plans[p.id];
@@ -275,7 +275,7 @@ function guided(p, pl) {
   }
   const t = plan[pos], nxt = plan[pos + 1];
   const where = t.kind === 'round' ? `<b>${T.esc(t.part)}</b><span>omgang ${t.n}</span>` : t.kind === 'row' ? `<b>${T.esc(t.part)}</b><span>vendepinner</span>` : `<b>${T.esc(t.part)}</b>`;
-  const cyc = t.cycle ? (t.title.startsWith('Økeomgang') ? `økeomgang ${t.cycle[0]} av ${t.cycle[1]}${t.what ? ' · ' + t.what : ''}` : t.title === 'Fellingsomgang' ? `fellingsomgang ${t.cycle[0]} av ${t.cycle[1]}` : `etter økeomgang ${t.cycle[0]} av ${t.cycle[1]}`) : '';
+  const cyc = t.cycle ? (t.title.startsWith('Økeomgang') ? `økeomgang ${t.cycle[0]} av ${t.cycle[1]}${t.what ? ' · ' + t.what : ''}` : t.title === 'Fellingsomgang' ? `fellingsomgang ${t.cycle[0]} av ${t.cycle[1]}` : `etter ${t.after || 'økeomgang'} ${t.cycle[0]} av ${t.cycle[1]}`) : '';
   const facts = [];
   if (!t.off) facts.push(`<span>Etter ${t.kind === 'action' ? 'dette' : t.kind === 'row' ? 'pinnen' : 'omgangen'}: <b>${t.sts} m</b></span>`);
   if (t.cm) facts.push(`<span>${T.esc(t.part)} måler ca. <b>${M.num(Math.round(t.cm.v * 2) / 2)} cm</b> ${t.cm.from}</span>`);
@@ -471,10 +471,11 @@ function mountBoard(p, pl) {
     board = document.createElement('aside');
     board.className = 'board card grid-paper';
     board.dataset.pid = p.id;
-    board.setAttribute('aria-label', 'Genseren din');
+    const what = pl.pattern.kind === 'lue' ? 'Luen din' : 'Genseren din';
+    board.setAttribute('aria-label', what);
     const min = !!T.store.get('tella.board.min', false);
     board.classList.toggle('min', min);
-    board.innerHTML = `<div class="bh"><span class="kicker">Genseren din</span><span class="pct"></span><button class="bmin" type="button" aria-expanded="${!min}">${min ? 'Vis' : 'Skjul'}</button></div>
+    board.innerHTML = `<div class="bh"><span class="kicker">${what}</span><span class="pct"></span><button class="bmin" type="button" aria-expanded="${!min}">${min ? 'Vis' : 'Skjul'}</button></div>
       <div class="gwrap"></div><div class="bprog"></div><div class="binfo"></div>`;
     gview = G.view($('.gwrap', board), { maxHeight: matchMedia('(max-width: 920px)').matches ? 300 : 330, onJump: jumpTo, describe: describeTask });
     board.addEventListener('click', boardClick);
@@ -514,12 +515,12 @@ function updateBoard(p, pl) {
       const has = pos > m.at, isNext = m === next;
       return `<li class="${has ? 'got' : isNext ? 'next' : ''}" title="${T.esc(m.label)}${has ? ' ✓' : isNext ? ' (neste)' : ''}"><span class="sr">${T.esc(m.label)}: ${has ? 'tatt' : isNext ? 'neste' : 'senere'}</span>${has ? T.icon('check') : ''}</li>`;
     }).join('')}</ol>
-    <p class="nextm"><span>${next ? `Neste merke: <b>${T.esc(next.label)}</b>` : '<b>Alle merkene er dine!</b>'}</span><span>${next ? (n ? `om ${n} ${n === 1 ? 'omgang' : 'omganger'}` : 'nå') : ''} · ${got} av ${pl.ms.length}</span></p>
+    <p class="nextm"><span>${next ? `Neste merke: <b>${T.esc(next.label)}</b>` : '<b>Alle merkene er dine!</b>'}</span><span>${next ? `${n ? `om ${n} ${n === 1 ? 'omgang' : 'omganger'}` : 'nå'} · ` : ''}${got} av ${pl.ms.length}</span></p>
     <div class="bstats">
       ${tile(M.num(st.today.sts), 'masker i dag', st.today.rounds ? `${st.today.rounds} ${st.today.rounds === 1 ? 'omgang' : 'omganger'}` : 'ingen ennå')}
       ${tile(st.streak, st.streak === 1 ? 'dag på rad' : 'dager på rad', st.streak ? '' : 'strikk i dag!')}
       ${tile(st.pace ? Math.round(st.pace) : '–', 'masker i minuttet', st.pace ? 'ditt tempo' : 'måles mens du strikker')}
-      ${tile(pos >= plan.length ? '0' : '≈ ' + fmtLeft(st.minutesLeft), 'igjen', st.estimated ? 'anslått' : 'med ditt tempo')}
+      ${pos >= plan.length ? tile('✓', 'ferdig strikket', '') : tile('≈ ' + fmtLeft(st.minutesLeft), 'igjen', st.estimated ? 'anslått' : 'med ditt tempo')}
     </div>
     <div class="btella"><div class="who">${T.face({ mood, mini: true, animate: false, title: 'Tella' })}</div><div class="bubble left">${T.esc(line)}</div></div>
     ${pl.pattern.colorwork ? '' : `<div class="yarnpick"><span>Garnfarge</span>${G.PLAIN.map(([nm, hex]) => `<button type="button" data-yarn="${hex}" aria-pressed="${hex === color}" title="${nm}" style="--c:${hex}"><span class="sr">${nm}</span></button>`).join('')}</div>`}`;

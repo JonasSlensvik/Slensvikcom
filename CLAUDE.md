@@ -247,6 +247,29 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     whenever an existing design's plan could change: the log then warns knitters who are mid-project. Projects saved before
     this have only step texts and keep the old checklist with counters. `TellaLogg.example()` makes a JONAS colourwork project
     that starts in the band.
+  - **The hat, «lue»** (2026-12-04, the second garment): `M.build(input)` picks the generator (`input.garment === 'lue'` →
+    `lue()`, else `raglan()`), and every page goes through it. `M.engineOf(input)` gives the plan version the log checks
+    (`ENGINE` for sweaters, `LUE_ENGINE` for hats). The hat is knitted in the round from the brim up: a rib brim
+    (`brim: 'enkel' | 'brett'`, the folded one knitted twice as deep), stockinette, an optional band with the name
+    centred on the front, and a crown in S = 8 sections (6 when the hat has fewer than 64 stitches). The crown has a
+    decrease round every other round for the first half, then every round, down to 2S stitches, gathered (`op: 'gather'`).
+    It can have a pompom (`pompom`, yarn added to the main colour). Sizes `HAT_SIZES` baby…XL (head, height, brim; Craft
+    Yarn Council), fits `HAT_FITS` as a share of the head (−12 / −8 / −2 %, +4 cm on the slouchy one), and 4 % more with
+    a band, since stranded knitting stretches less. N is a multiple of lcm(S, rib, 4), so the band's front/back centring
+    and side seams from `composeBand` work unchanged; `order.circTol` allows for that step. The band chart is knitted
+    reversed (bottom round first): the plan gives each band round its drawn row `cw.d`, and `mRow` / `nRow` follow it,
+    so the log's charts mark the right row. A crown decrease round reads in numbers («*Strikk 11 m, strikk 2 m rett
+    sammen*, gjenta 8 ganger = 96 m»). `maskekontroll` dispatches on `pattern.kind`: the hat has its own 12 checks
+    (`HAT_CHECKS`: count, valid, width, rib, band ×4, crown sections, crown depth between 0.55 and 1.25 × the radius,
+    height, a top of at most 3S stitches). The shared parts are `knitSteps`, `ribChecks`, `colourChecks` and `verdict`.
+    `aiDraft` → `hatDraft` plants +2 cast-on, a crown that decreases every round from the start, and too few
+    decreases. `fromSpec` takes `garment`, `head_adj_cm`, `height_adj_cm`, `brim`, `pompom` (and refuses a sweater size
+    on a hat). `readOrder` knows lue/hue/topplue, dusk, brett, ages and head circumference. In the workshop the «Lue»
+    chip swaps the controls (`.for-genser` / `.for-lue` under `#controls[data-garment]`) and the sheet (`hatSchematic`).
+    An AI design's band carries over between garments (the same design as a sweater or a hat). On the board
+    (`genser.js` `hatModel`) the hat grows upwards, and the pompom (`circle` row) is drawn when «Dusken» is done. The
+    hat has its own merker (brim, band, name, half, first decrease, gathered, pompom). Tests: `test/hat-test.js` (720
+    variants pass all 12 checks, the draft fails, plan = simulator, orders and specs read right).
   - **Accounts and Min side** (2026-12-03): e-mail + password accounts on the Tella service (ENEXT `tella/accounts.py`, Postgres
     schema `tella`, runbook ENEXT `docs/tella.md` → Accounts). The session is an HttpOnly cookie (`tella_session`, `Path=/tella`)
     on api.slensvik.com, which is same-site with slensvik.com, so every call to the service goes with `credentials: 'include'`.
@@ -294,7 +317,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (`tella.board.min`). The board element survives `render()` (moved in and out of `#boardSlot`), so a step only
     recomposes. Tests: `test/genser-test.js`.
   - Tests: `cd strikk && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -e "load('assets/motor.js')"
-    test/motor-test.js`, `… test/colorwork-test.js` and `… test/plan-test.js`; the board's sums: `$JSC -e "var window = this;
+    test/motor-test.js`, `… test/colorwork-test.js`, `… test/plan-test.js` and `… test/hat-test.js`; the board's sums: `$JSC -e "var window = this;
     this.Tella = {}; load('assets/motor.js'); window.TellaMotor = this.TellaMotor" assets/genser.js test/genser-test.js`. The plan test runs every variant and checks that
     each part's rounds match the simulator, each step ends on its promised count, and band segments cover each round exactly. Every size × fit × yarn × rib × short rows must pass every check, every AI
     draft must fail, the even-spread instructions are re-counted by a small reader of the Norwegian text (~20k assertions), and

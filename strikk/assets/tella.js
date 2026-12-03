@@ -667,7 +667,7 @@ function chrome() {
           <div><h4>Verkstedet</h4><ul><li><a href="design.html">Mønsterverkstedet</a></li><li><a href="regn.html">Regnestua</a></li><li><a href="logg.html">Strikkeloggen</a></li><li><a href="profil.html">Min side</a></li></ul></div>
           <div><h4>Om Tella</h4><ul><li><a href="index.html#historien">Historien</a></li><li><a href="index.html#veien">Veien videre</a></li><li><a href="modellprove.html">Modellprøven</a></li><li><a href="designsprak.html">Designspråket</a></li></ul></div>
         </div>
-        <p class="fine">Ikke offentlig lansert. Oppskriftene er prototyper, og regnemotoren gjør foreløpig bare raglangensere. Uten konto blir det du lagrer i denne nettleseren; med konto lagres prosjektene og designene dine hos Tella.</p>
+        <p class="fine">Ikke offentlig lansert. Oppskriftene er prototyper, og regnemotoren gjør foreløpig raglangensere og luer. Uten konto blir det du lagrer i denne nettleseren; med konto lagres prosjektene og designene dine hos Tella.</p>
       </div></div>
     </footer>`;
   }

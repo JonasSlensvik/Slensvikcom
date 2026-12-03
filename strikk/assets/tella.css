@@ -280,6 +280,7 @@ input[type="range"] { width: 100%; accent-color: var(--kofte); }
 .g-here.back, .g-here.measure { border-style: dashed; }
 .g-here.all { border-style: dashed; border-radius: 12px; padding: 4px; margin: -6px 0 0 -6px; }
 .g-here.all::before { display: none; }
+.g-here.circle { border-radius: 50%; border-style: dashed; }
 @keyframes g-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ringblom) 10%, transparent); } }
 .g-tip { position: absolute; z-index: 3; width: 180px; display: grid; gap: 2px; background: var(--torv); color: var(--ull); border-radius: 12px; padding: 10px 12px;
   font: 500 13.5px/1.35 var(--ui); box-shadow: var(--shadow-lift); }

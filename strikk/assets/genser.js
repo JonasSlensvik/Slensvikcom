@@ -8,6 +8,8 @@
  * round shows the front and half of each sleeve), the body hangs from the division, and each sleeve hangs from the
  * yoke's outer corner, turned 10° out. Units are stitch widths and a round is st/rd of a stitch tall, so the
  * proportions follow the knitter's gauge. The wearer's left sleeve (ermeV) is on the viewer's right.
+ * A hat (pattern.kind 'lue') is drawn from the brim up: each round half its stitches wide, the crown narrowing to the
+ * gathered top, and the pompom on top once it is made.
  */
 (function () {
 'use strict';
@@ -29,14 +31,59 @@ function toG(fr, x, y) {
   return [fr.x + x * c - y * s, fr.y + x * s + y * c];
 }
 
-/* The sweater as rows of stitches in three frames (body, sleeve V, sleeve H), plus where each task of the plan sits. */
+/* The garment as rows of stitches in frames, plus where each task of the plan sits. */
 function model(pattern, plan, opts) {
-  const o = opts || {};
-  const k = pattern.counts, sp = pattern.spec, cw = pattern.colorwork;
-  const rho = sp.st / sp.rd;
-  const main = cw ? cw.palette[cw.main].hex : (o.color || PLAIN[0][1]);
+  return pattern.kind === 'lue' ? hatModel(pattern, plan, opts) : sweaterModel(pattern, plan, opts);
+}
+function colorsOf(pattern, o) {
+  const cw = pattern.colorwork, main = cw ? cw.palette[cw.main].hex : (o.color || PLAIN[0][1]);
   const colors = { '.': main };
   if (cw) Object.keys(cw.palette).forEach(key => { if (key !== cw.main) colors[key] = cw.palette[key].hex; });
+  return { main, colors };
+}
+function bounds(rows, frames, rho) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const take = (gx, gy) => { if (gx < minX) minX = gx; if (gx > maxX) maxX = gx; if (gy < minY) minY = gy; if (gy > maxY) maxY = gy; };
+  rows.forEach(r => {
+    if (r.circle) { const c = r.circle; take(c.cx - c.r, c.cy - c.r); take(c.cx + c.r, c.cy + c.r); return; }
+    [[r.x0, r.y], [r.x0 + r.w, r.y], [r.x0, r.y + rho], [r.x0 + r.w, r.y + rho]].forEach(([x, y]) => { const [gx, gy] = toG(frames[r.fr], x, y); take(gx, gy); });
+  });
+  return { minX, minY, maxX, maxY };
+}
+
+function hatModel(pattern, plan, opts) {
+  const o = opts || {}, k = pattern.counts, sp = pattern.spec, cw = pattern.colorwork;
+  const rho = sp.st / sp.rd, { main, colors } = colorsOf(pattern, o);
+  const front = cw ? M.frontPreview(pattern, { sewn: true }) : null;
+  const frames = { body: { x: 0, y: 0, a: 0 } };
+  const rows = [], marks = new Array(plan.length);
+  let count = 0, last = -1;
+  plan.forEach((t, i) => {
+    if (t.kind === 'round') {
+      const w = t.sts / 2, y = -(count + 1) * rho;                 // upwards from the cast-on edge
+      rows.push({ i, fr: 'body', x0: -w / 2, y, w, rib: t.title === 'Vrangbord', chars: t.cw && front ? front[t.cw.d] : null, rag: null });
+      marks[i] = { type: 'row', fr: 'body', x0: -w / 2, y, w, h: rho };
+      last = rows.length - 1; count++;
+    } else if (t.title === 'Legg opp') marks[i] = { type: 'edge', fr: 'body', x0: -k.N / 4, y: 0, w: k.N / 2 };
+    else if (t.off && last >= 0) marks[i] = { type: 'edge', fr: 'body', x0: rows[last].x0, y: rows[last].y, w: rows[last].w };
+    else if (t.title === 'Mål arbeidet' && last >= 0) marks[i] = { type: 'row', fr: 'body', x0: rows[last].x0, y: rows[last].y, w: rows[last].w, h: rho, measure: true };
+    else marks[i] = { type: 'all' };
+  });
+  const pi = plan.findIndex(t => t.title === 'Dusken');
+  if (pi >= 0) {                                                    // the pompom sits on the gathered top
+    const r = pattern.finished.pompom / 2 * sp.st / 10, top = rows[last].y;
+    const circle = { cx: 0, cy: top - r * 0.8, r };
+    rows.push({ i: pi, fr: 'body', circle, x0: -r, y: circle.cy - r, w: 2 * r, chars: null });
+    marks[pi] = { type: 'circle', fr: 'body', x0: -r, y: circle.cy - r, w: 2 * r, h: 2 * r };
+  }
+  return { rows, marks, frames, rho, R: pattern.order.R || 4, colors, main, plain: !cw, bbox: bounds(rows, frames, rho),
+    key: ['lue', plan.length, rows.length, main, JSON.stringify(colors), k.N, sp.st, sp.rd].join('|') };
+}
+
+function sweaterModel(pattern, plan, opts) {
+  const o = opts || {};
+  const k = pattern.counts, sp = pattern.spec, cw = pattern.colorwork;
+  const rho = sp.st / sp.rd, { main, colors } = colorsOf(pattern, o);
   const front = cw ? M.frontPreview(pattern, { sewn: true }) : null;
   const R = pattern.order.R || 4, Sl = k.Sl;
   const yDiv = (k.neckRows + k.Ry) * rho, half = (k.Fy + k.Sy) / 2;
@@ -52,7 +99,7 @@ function model(pattern, plan, opts) {
       if (fr === 'body') {
         w = t.phase === 'bol' ? k.B / 2 : t.sts / 2;
         x0 = -w / 2;
-        if (t.cw && t.cw.where === 'body' && front) chars = front[t.cw.r];
+        if (t.cw && t.cw.where === 'body' && front) chars = front[t.cw.d != null ? t.cw.d : t.cw.r];
         if (t.phase === 'baerestykke') { if (/^Økeomgang [AB]/.test(t.title)) f += 2; rag = f / 2; }
       } else {
         w = t.sts / 2;
@@ -71,12 +118,7 @@ function model(pattern, plan, opts) {
     else if (t.title === 'Mål arbeidet' && last[fr] >= 0) { const r = rows[last[fr]]; marks[i] = { type: 'row', fr, x0: r.x0, y: r.y, w: r.w, h: rho, measure: true }; }
     else marks[i] = { type: 'all' };
   });
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  rows.forEach(r => [[r.x0, r.y], [r.x0 + r.w, r.y], [r.x0, r.y + rho], [r.x0 + r.w, r.y + rho]].forEach(([x, y]) => {
-    const [gx, gy] = toG(frames[r.fr], x, y);
-    if (gx < minX) minX = gx; if (gx > maxX) maxX = gx; if (gy < minY) minY = gy; if (gy > maxY) maxY = gy;
-  }));
-  return { rows, marks, frames, rho, R, colors, main, plain: !cw, bbox: { minX, minY, maxX, maxY },
+  return { rows, marks, frames, rho, R, colors, main, plain: !cw, bbox: bounds(rows, frames, rho),
     key: [plan.length, rows.length, main, JSON.stringify(colors), k.B, k.Sl, sp.st, sp.rd].join('|') };
 }
 
@@ -112,7 +154,7 @@ function paint(mdl, L) {
   const cache = {};
   const spr = (hex, purl) => cache[hex + purl] || (cache[hex + purl] = sprite(hex, sw, sh, purl));
   const purlAt = (r, j) => r.rib && (mdl.R === 4 ? j % 4 >= 2 : j % 2 === 1);
-  ['V', 'H', 'body'].forEach(name => {                 // the sleeves first: the body lies over their tops
+  ['V', 'H', 'body'].filter(name => mdl.frames[name]).forEach(name => {   // the sleeves first: the body lies over their tops
     const fr = mdl.frames[name], c = Math.cos(fr.a), s = Math.sin(fr.a);
     const ox = L.ox * L.dpr + fr.x * kd, oy = L.oy * L.dpr + fr.y * kd;
     const set = g => g.setTransform(kd * c, kd * s, -kd * s, kd * c, ox, oy);
@@ -120,6 +162,7 @@ function paint(mdl, L) {
     sg.fillStyle = '#000';
     mdl.rows.forEach(r => {
       if (r.fr !== name) return;
+      if (r.circle) { pompom(fg, sg, r.circle, mdl.main); return; }
       sg.fillRect(r.x0 - 0.15, r.y - 0.1, r.w + 0.3, mdl.rho + 0.2);
       for (let j = 0; j < r.w; j++) {
         const hex = mdl.colors[r.chars ? r.chars[j] : '.'] || mdl.main;
@@ -139,6 +182,20 @@ function paint(mdl, L) {
   return { full, sil };
 }
 
+// A pompom: a few hundred short strands from the middle, darker underneath, drawn the same way every time.
+function pompom(fg, sg, c, hex) {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  fg.lineCap = 'round';
+  for (let j = 0; j < 420; j++) {
+    const a = rnd() * 2 * Math.PI, len = c.r * (0.55 + 0.45 * Math.sqrt(rnd()));
+    fg.strokeStyle = T.shade(hex, Math.sin(a) > 0.3 ? -0.25 * rnd() - 0.08 : 0.16 * rnd() - 0.04);
+    fg.lineWidth = Math.max(0.18, c.r * 0.07);
+    fg.beginPath(); fg.moveTo(c.cx + Math.cos(a) * len * 0.15, c.cy + Math.sin(a) * len * 0.15); fg.lineTo(c.cx + Math.cos(a) * len, c.cy + Math.sin(a) * len); fg.stroke();
+  }
+  sg.beginPath(); sg.arc(c.cx, c.cy, c.r, 0, 2 * Math.PI); sg.fill();
+}
+
 function layoutFor(mdl, cssW, maxH, pad) {
   const b = mdl.bbox, bw = b.maxX - b.minX, bh = b.maxY - b.minY;
   const scale = Math.max(0.2, Math.min((cssW - 2 * pad) / bw, (maxH - 2 * pad) / bh));
@@ -152,6 +209,11 @@ function quad(mdl, L, fr, x0, y, w, h, grow) {
   return pts.map(([x, yy]) => { const [gx, gy] = toG(mdl.frames[fr], x, yy); return [(L.ox + gx * L.scale) * L.dpr, (L.oy + gy * L.scale) * L.dpr]; });
 }
 function addQuad(path, q) { path.moveTo(q[0][0], q[0][1]); for (let j = 1; j < 4; j++) path.lineTo(q[j][0], q[j][1]); path.closePath(); }
+function addShape(path, mdl, L, r) {
+  if (!r.circle) return addQuad(path, quad(mdl, L, r.fr, r.x0, r.y, r.w, mdl.rho, 0.04));
+  const [gx, gy] = toG(mdl.frames[r.fr], r.circle.cx, r.circle.cy), X = (L.ox + gx * L.scale) * L.dpr, Y = (L.oy + gy * L.scale) * L.dpr, R = r.circle.r * L.scale * L.dpr;
+  path.moveTo(X + R, Y); path.arc(X, Y, R, 0, 2 * Math.PI); path.closePath();
+}
 
 // Compose a state: the ghost (silhouette and the finished design, faint), what is knitted, the round on the needles.
 function compose(g, mdl, L, layers, pos, partial) {
@@ -163,7 +225,7 @@ function compose(g, mdl, L, layers, pos, partial) {
   g.globalAlpha = 1;
   const done = new Path2D();
   let any = false;
-  mdl.rows.forEach(r => { if (r.i < pos) { addQuad(done, quad(mdl, L, r.fr, r.x0, r.y, r.w, mdl.rho, 0.04)); any = true; } });
+  mdl.rows.forEach(r => { if (r.i < pos) { addShape(done, mdl, L, r); any = true; } });
   if (partial) {
     const r = partial.row, w = r.w * partial.frac;
     addQuad(done, quad(mdl, L, r.fr, r.x0 + r.w - w, r.y, w, mdl.rho, 0.04)); any = true;
@@ -223,10 +285,11 @@ function view(wrap, opts) {
   // Tap or click a round to see what it is, and jump to it.
   function hit(X, Y) {
     const gx = (X - L.ox) / L.scale, gy = (Y - L.oy) / L.scale;
-    for (const name of ['body', 'V', 'H']) {
+    for (const name of ['body', 'V', 'H'].filter(n => mdl.frames[n])) {
       const fr = mdl.frames[name], c = Math.cos(fr.a), s = Math.sin(fr.a), dx = gx - fr.x, dy = gy - fr.y;
       const lx = dx * c + dy * s, ly = -dx * s + dy * c;
-      const r = mdl.rows.find(rr => rr.fr === name && ly >= rr.y && ly < rr.y + mdl.rho && lx >= rr.x0 && lx < rr.x0 + rr.w);
+      const r = mdl.rows.find(rr => rr.fr === name && (rr.circle ? Math.hypot(lx - rr.circle.cx, ly - rr.circle.cy) <= rr.circle.r
+        : ly >= rr.y && ly < rr.y + mdl.rho && lx >= rr.x0 && lx < rr.x0 + rr.w));
       if (r) return r;
     }
     return null;
@@ -316,6 +379,29 @@ function still(canvas, mdl, pos, cssW, maxH) {
 
 /* The merker on the way, each reached when task `at` is done. */
 function milestones(pattern, plan) {
+  return pattern.kind === 'lue' ? hatMilestones(pattern, plan) : sweaterMilestones(pattern, plan);
+}
+function hatMilestones(pattern, plan) {
+  const out = [], cw = pattern.colorwork;
+  const first = pred => plan.findIndex(pred);
+  const last = pred => { for (let i = plan.length - 1; i >= 0; i--) if (pred(plan[i])) return i; return -1; };
+  const add = (id, label, cheer, at) => { if (at >= 0 && !out.some(m => m.at === at)) out.push({ id, label, cheer, at }); };
+  add('opp', 'Lagt opp', 'Lagt opp! Nå er det i gang.', first(t => t.title === 'Legg opp'));
+  add('bremm', 'Bremmen', 'Bremmen er ferdig. Nå begynner selve luen!', last(t => t.phase === 'bremm'));
+  if (cw) {
+    add('bord', 'Mønsterbordet', 'Første omgang av mønsterbordet. Hold høyst to farger på hver omgang!', first(t => t.cw));
+    if (cw.name) add('navn', `«${cw.name.text}»`, `«${cw.name.text}» er strikket inn!`, last(t => t.cw && t.cw.nRow != null));
+    add('bordferdig', 'Bordet ferdig', 'Mønsterbordet er ferdig. Så pent!', last(t => t.cw));
+  }
+  const body = plan.filter(t => t.phase === 'lue' && t.kind === 'round');
+  if (body.length > 10) add('halv', 'Halve luen', 'Halvveis i luen!', body[Math.floor(body.length / 2) - 1].i);
+  add('topp', 'Toppen', 'Første felling! Nå går det fort mot toppen.', first(t => t.phase === 'krone' && t.title === 'Fellingsomgang'));
+  add('samlet', 'Trukket sammen', 'Toppen er trukket sammen. Luen er strikket!', first(t => t.title === 'Trekk sammen toppen'));
+  add('dusk', 'Dusken', 'Dusken er på! Nå er det en skikkelig lue.', first(t => t.title === 'Dusken'));
+  add('ferdig', 'Ferdig', 'Ferdig! Nå kan den varme et hode.', plan.length - 1);
+  return out.sort((a, b) => a.at - b.at);
+}
+function sweaterMilestones(pattern, plan) {
   const out = [], cw = pattern.colorwork;
   const first = pred => plan.findIndex(pred);
   const last = pred => { for (let i = plan.length - 1; i >= 0; i--) if (pred(plan[i])) return i; return -1; };

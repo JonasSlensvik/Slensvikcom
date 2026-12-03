@@ -1,7 +1,8 @@
 /* Tella · the engine (motor.js)
  *
- * Everything that is arithmetic, with no DOM: size and yarn tables, the needle chart, the top-down raglan
- * generator, the Norwegian pattern text, the Maskekontroll (pattern checker) and the calculators' maths.
+ * Everything that is arithmetic, with no DOM: size and yarn tables, the needle chart, the generators (a top-down
+ * raglan sweater and, since 2026-12-04, a hat knitted from the brim up), the Norwegian pattern text, the
+ * Maskekontroll (pattern checker) and the calculators' maths. build(input) picks the garment.
  * Pages read it as window.TellaMotor; strikk/test/motor-test.js runs it in JavaScriptCore.
  *
  * The data model is the one a language model will later write into. A pattern is a list of steps; each
@@ -71,12 +72,32 @@ const NEEDLES = [
   [10, '15', '000'], [12.75, '17', ''], [15, '19', ''], [19, '35', ''], [25, '50', ''],
 ];
 
+// Hats: head circumference, height (brim edge to crown, as worn) and brim depth in cm, after the Craft Yarn
+// Council's head and hat sizes.
+const HAT_SIZES = {
+  baby: { label: 'Baby', age: '6–18 mnd', head: 45, height: 16, brim: 3.5 },
+  barn: { label: 'Barn', age: '2–6 år', head: 50, height: 18, brim: 4 },
+  S:    { label: 'S', age: 'ungdom', head: 54, height: 20, brim: 4.5 },
+  M:    { label: 'M', age: 'voksen', head: 56, height: 21, brim: 5 },
+  L:    { label: 'L', age: 'voksen', head: 58, height: 22, brim: 5 },
+  XL:   { label: 'XL', age: 'stor voksen', head: 60, height: 23, brim: 5 },
+};
+const HAT_SIZE_ORDER = ['baby', 'barn', 'S', 'M', 'L', 'XL'];
+// A hat is knitted smaller than the head so it stays on (ease as a share of the head); a slouchy one is longer.
+const HAT_FITS = {
+  tett:    { label: 'Tettsittende', ease: -0.12, height: -1 },
+  normal:  { label: 'Normal', ease: -0.08, height: 0 },
+  romslig: { label: 'Romslig', ease: -0.02, height: 4 },
+};
+const HAT_FIT_ORDER = ['tett', 'normal', 'romslig'];
+
 // ─── small helpers ──────────────────────────────────────────────────────────────────────────────────────
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const roundTo = (x, m) => Math.round(x / m) * m;
 const floorTo = (x, m) => Math.floor(x / m) * m;
 const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+const lcm = (a, b) => a / gcd(a, b) * b;
 
 // Norwegian number formatting: decimal comma, thin no-break space between thousands.
 function num(x, dec) {
@@ -190,12 +211,20 @@ Machine.prototype = {
         return;
       }
       case 'dec': {
+        const before = this.total();
         for (let t = 0; t < op.times; t++) {
           const k = Object.keys(p.segs)[0];
           if (p.segs[k] - op.per < 4) { this.err('Det blir for få masker igjen til å felle.'); return; }
           p.segs[k] -= op.per;
           this.rows(op.every, phase);
         }
+        this.events.push({ step: this.step, kind: 'dec', per: op.per, times: op.times, every: op.every, crown: op.crown || null, before, after: this.total() });
+        return;
+      }
+      case 'gather': {
+        if (!p || p.state !== 'live') return this.err('Det er ingen masker på pinnen å trekke sammen.');
+        this.events.push({ step: this.step, kind: 'gather', piece: this.active, total: this.total() });
+        p.state = 'off';
         return;
       }
       case 'divide': {
@@ -384,11 +413,19 @@ function fromSpec(spec) {
   const issues = [];
   const x = spec || {};
   const pick = (v, ok, label) => { if (!ok.includes(v)) issues.push(`Ukjent ${label} «${v}». Lov: ${ok.join(', ')}.`); return v; };
-  pick(x.size, SIZE_ORDER, 'størrelse'); pick(x.fit, FIT_ORDER, 'passform'); pick(x.yarn, YARN_ORDER, 'garntype');
+  const hat = x.garment === 'lue';
+  if (x.garment != null && x.garment !== 'genser' && !hat) issues.push(`Ukjent plagg «${x.garment}». Lov: genser, lue.`);
+  if (hat) { pick(x.size, HAT_SIZE_ORDER, 'luestørrelse'); pick(x.fit, HAT_FIT_ORDER, 'passform for lue'); }
+  else { pick(x.size, SIZE_ORDER, 'størrelse'); pick(x.fit, FIT_ORDER, 'passform'); }
+  pick(x.yarn, YARN_ORDER, 'garntype');
   pick(x.rib, ['2x2', '1x1'], 'vrangbord');
   ['chest_adj_cm', 'length_adj_cm', 'sleeve_adj_cm'].forEach(k => {
-    if (x[k] != null && (!isFinite(x[k]) || Math.abs(x[k]) > 20)) issues.push(`${k} = ${x[k]} er utenfor ±20 cm.`);
+    if (!hat && x[k] != null && (!isFinite(x[k]) || Math.abs(x[k]) > 20)) issues.push(`${k} = ${x[k]} er utenfor ±20 cm.`);
   });
+  ['head_adj_cm', 'height_adj_cm'].forEach(k => {
+    if (hat && x[k] != null && (!isFinite(x[k]) || Math.abs(x[k]) > 10)) issues.push(`${k} = ${x[k]} er utenfor ±10 cm.`);
+  });
+  if (hat && x.brim != null && x.brim !== 'enkel' && x.brim !== 'brett') issues.push(`Ukjent bremm «${x.brim}». Lov: enkel, brett.`);
   const palette = {};
   (x.palette || []).forEach(c => {
     if (!/^[a-z]$/.test(c.key || '')) issues.push(`Fargenøkkelen «${c.key}» må være én liten bokstav a–z.`);
@@ -397,7 +434,10 @@ function fromSpec(spec) {
     palette[c.key] = { name: c.name, hex: c.hex };
   });
   if (!palette[x.main_color]) issues.push(`Bunnfargen «${x.main_color}» finnes ikke i paletten.`);
-  const input = {
+  const input = hat ? {
+    garment: 'lue', size: x.size, fit: x.fit, yarn: x.yarn, rib: x.rib, brim: x.brim === 'brett' ? 'brett' : 'enkel', pompom: !!x.pompom,
+    headAdj: +x.head_adj_cm || 0, heightAdj: +x.height_adj_cm || 0,
+  } : {
     size: x.size, fit: x.fit, yarn: x.yarn, rib: x.rib, shortRows: x.short_rows !== false,
     chestAdj: +x.chest_adj_cm || 0, lengthAdj: +x.length_adj_cm || 0, sleeveAdj: +x.sleeve_adj_cm || 0,
   };
@@ -417,7 +457,7 @@ function fromSpec(spec) {
       if (!palette[b.name.color] || b.name.color === x.main_color) issues.push(`Navnefargen «${b.name.color}» må være en kontrastfarge i paletten.`);
       name = { text: String(b.name.text).toUpperCase(), color: b.name.color, technique: b.name.technique === 'maskesting' ? 'maskesting' : 'innstrikket' };
     }
-    input.colorwork = { motif, palette, main: x.main_color, name, sleeves: b.sleeves !== false };
+    input.colorwork = { motif, palette, main: x.main_color, name, sleeves: !hat && b.sleeves !== false };
   }
   return { ok: issues.length === 0, issues, input, palette };
 }
@@ -771,6 +811,157 @@ function materialsOf(p) {
   };
 }
 
+// ─── the hat: in the round from the brim up ─────────────────────────────────────────────────────────
+
+function resolveHat(input) {
+  const i = Object.assign({}, input || {});
+  const yarn = YARNS[i.yarn] || YARNS.dk, fit = HAT_FITS[i.fit] || HAT_FITS.normal, size = HAT_SIZES[i.size] || HAT_SIZES.M;
+  const st = +i.st || yarn.st, rd = +i.rd || yarn.rd;
+  const rib = i.rib === '1x1' ? '1x1' : '2x2';
+  const head = size.head + (+i.headAdj || 0);
+  return {
+    garment: 'lue', size: HAT_SIZES[i.size] ? i.size : 'M', fit: HAT_FITS[i.fit] ? i.fit : 'normal', yarn: YARNS[i.yarn] ? i.yarn : 'dk',
+    st, rd, rib, R: rib === '1x1' ? 2 : 4,
+    needle: +i.needle || yarn.needle, ribNeedle: +i.ribNeedle || yarn.rib, m50: +i.m50 || yarn.m50,
+    // Stranded fabric gives less, so a hat with a band gets less negative ease.
+    head, circ: head * (1 + fit.ease + (i.colorwork ? 0.04 : 0)),
+    height: size.height + fit.height + (+i.heightAdj || 0),
+    brimH: size.brim, brim: i.brim === 'brett' ? 'brett' : 'enkel', pompom: !!i.pompom,
+  };
+}
+
+function lue(input) {
+  const s = resolveHat(input);
+  const { st, rd, R } = s;
+  const toSt = cm => cm * st / 10, toRd = cm => cm * rd / 10;
+  const notes = [];
+  const ribTxt = s.rib === '1x1' ? '1 r, 1 vr' : '2 r, 2 vr';
+  const P = mm(s.needle), PV = mm(s.ribNeedle);
+
+  // Stitches: a multiple of the crown sections (8, or 6 on a small hat), of the rib repeat and of 4, so a band can be
+  // centred on the front and the back with a seam stitch in each side.
+  const target = toSt(s.circ);
+  const S = target >= 64 ? 8 : 6;
+  const mult = lcm(lcm(S, R), 4);
+  const N = Math.max(3 * mult, roundTo(target, mult));
+  // The crown: a decrease round every other round for the first half, then every round, down to 2 stitches a section.
+  const q = N / S, decs = q - 2, slow = Math.floor(decs / 2), fast = decs - slow;
+  const crownRows = 2 * slow + fast;
+  const brimVis = Math.max(3, Math.round(toRd(s.brimH)));
+  const brimRows = s.brim === 'brett' ? 2 * brimVis : brimVis;
+  const cw = input && input.colorwork ? prepColorwork(Object.assign({}, input.colorwork, { sleeves: false })) : null;
+  const gap = cw ? Math.max(2, Math.round(toRd(1.5))) : 0;
+  const bandEnd = cw ? gap + cw.H : 0;
+  let bodyRows = Math.round(toRd(s.height)) - brimVis - crownRows;
+  const minBody = cw ? bandEnd + Math.max(2, Math.round(toRd(1))) : Math.round(toRd(3));
+  if (bodyRows < minBody) {
+    bodyRows = minBody;
+    notes.push(`Luen ble ${num((brimVis + bodyRows + crownRows) * 10 / rd)} cm høy, litt høyere enn ${num(s.height)} cm, så ${cw ? 'mønsterbordet' : 'luen'} får plass.`);
+  }
+  const band = cw ? composeBand(cw, N, 'body') : null;
+  const colName = k => !cw ? '' : (k === '.' || k === cw.main) ? `bunnfargen (${cw.palette[cw.main].name})` : (cw.palette[k] ? cw.palette[k].name : k);
+
+  const sections = [];
+  const sec = (id, title) => { const x = { id, title, steps: [] }; sections.push(x); return x; };
+  let n = 0;
+  const step = (x, o) => { n += 1; x.steps.push(Object.assign({ id: 's' + n }, o)); };
+
+  const bremm = sec('bremm', 'Bremmen');
+  step(bremm, {
+    phase: 'bremm',
+    text: `Legg opp **${N} m** på rundpinne ${PV} mm (40 cm). Sett sammen til en ring uten å vri maskene, og sett et merke for omgangsstart (midt bak).`,
+    ops: [{ op: 'castOn', n: N }], claim: { total: N },
+  });
+  step(bremm, {
+    phase: 'bremm',
+    text: `Strikk vrangbord (${ribTxt}) rundt i ${num(brimRows * 10 / rd)} cm (${brimRows} omg).${s.brim === 'brett' ? ` Bremmen brettes opp til slutt, så den blir dobbel og ${num(brimVis * 10 / rd)} cm høy.` : ''}`,
+    ops: [{ op: 'knit', rounds: brimRows, rib: R }], claim: { total: N }, rounds: brimRows,
+  });
+
+  const body = sec('lue', 'Luen');
+  if (band) {
+    step(body, { phase: 'lue', text: `Bytt til rundpinne ${P} mm, og strikk ${gap} omg glattstrikk med ${colName('.')}.`, ops: [{ op: 'knit', rounds: gap }], claim: { total: N }, rounds: gap });
+    const pnl = band.panel;
+    const nameTxt = !cw.name ? '' : cw.name.technique === 'maskesting'
+      ? `\nNavnefeltet: sett et merke etter ${pnl.start} m og et nytt etter ${pnl.P} m til, midt foran. Mellom merkene strikker du bare bunnfargen; navnet sys på med maskesting til slutt.`
+      : `\nDiagram B (navnet «${cw.name.text}», ${pnl.P} m): sett et merke etter ${pnl.start} m og et nytt etter ${pnl.P} m til, så navnefeltet ligger midt foran. Mellom merkene strikker du diagram B i stedet for diagram A.`;
+    step(body, {
+      phase: 'lue', colorwork: 'body',
+      text: `Mønsterbord, ${cw.H} omg. Les diagrammene fra høyre mot venstre og nedenfra og opp, og hold høyst to farger på hver omgang.\nDiagram A (bordet, ${cw.w} m i rapporten) er midtstilt bak og foran. Begynn ved rute ${band.startRute} ved omgangsstart midt bak. Maskene med sidemerkene er sømmasker: strikk dem med mønsterfargen på omgangen, og begynn diagrammet igjen ved rute ${band.afterSeamRute} etter hver av dem.${nameTxt}`,
+      // Knitted from the bottom up, so the chart's bottom round comes first.
+      ops: [{ op: 'colorwork', chart: band.rows.slice().reverse() }], claim: { total: N }, rounds: cw.H,
+    });
+  }
+  step(body, {
+    phase: 'lue',
+    text: `${band ? 'Strikk glattstrikk med bunnfargen' : `Bytt til rundpinne ${P} mm, og strikk glattstrikk`} til luen måler ${num((brimRows + bodyRows) * 10 / rd)} cm fra oppleggskanten (${bodyRows} omg over bremmen).`,
+    ops: [{ op: 'knitTo', rows: bodyRows }], claim: { total: N }, rounds: bodyRows - bandEnd,
+  });
+
+  const krone = sec('krone', 'Toppen');
+  const decTxt = `Fellingsomgang: *strikk til 2 m før merket, strikk 2 m rett sammen*, gjenta ved alle merkene = ${S} m felt.`;
+  const afterSlow = N - S * slow;
+  if (slow > 0) step(krone, {
+    phase: 'krone',
+    text: `Sett ${S - 1} merker til, så luen er delt i ${S} like deler med ${q} m i hver (merket for omgangsstart er det første).\n${decTxt}\nStrikk fellingsomgangen og så 1 omg glattstrikk. Gjenta disse 2 omgangene til sammen ${slow} ${slow === 1 ? 'gang' : 'ganger'} = **${afterSlow} m**.`,
+    ops: [{ op: 'dec', per: S, times: slow, every: 2, crown: S }], claim: { total: afterSlow }, rounds: 2 * slow,
+  });
+  step(krone, {
+    phase: 'krone',
+    text: `${slow > 0 ? '' : `Sett ${S - 1} merker til, så luen er delt i ${S} like deler med ${q} m i hver.\n${decTxt}\n`}Strikk fellingsomgangen på hver omgang, til sammen ${fast} ${fast === 1 ? 'gang' : 'ganger'} = **${2 * S} m**. Bytt til strømpepinner (eller magic loop) når det blir for trangt på rundpinnen.`,
+    ops: [{ op: 'dec', per: S, times: fast, every: 1, crown: S }], claim: { total: 2 * S }, rounds: fast,
+  });
+  step(krone, {
+    phase: 'krone', title: 'Trekk sammen toppen',
+    text: `Klipp tråden, og træ den gjennom de siste ${2 * S} m to ganger. Trekk godt sammen, og fest tråden på vrangen.`,
+    ops: [{ op: 'gather' }], claim: { total: 2 * S, off: true },
+  });
+
+  const small = s.size === 'baby' || s.size === 'barn';
+  const pomCm = small ? 5 : 7, pomM = Math.max(10, Math.round((small ? 6 : 12) * s.m50 / 50 / 5) * 5);
+  const fin = sec('ferdig', 'Montering');
+  if (cw && cw.name && cw.name.technique === 'maskesting') step(fin, {
+    phase: 'ferdig', title: 'Navnet',
+    text: `Sy navnet «${cw.name.text}» med maskesting i ${colName(cw.name.color)} etter diagram B, midt foran i mønsterbordet.`, ops: [], claim: null,
+  });
+  if (s.pompom) step(fin, {
+    phase: 'ferdig', title: 'Dusken',
+    text: `Lag en dusk på ca. ${pomCm} cm${cw ? ' i ' + colName('.') : ''} (det går med ca. ${pomM} m garn), og sy den godt fast på toppen.`, ops: [], claim: null,
+  });
+  step(fin, {
+    phase: 'ferdig', title: 'Montering',
+    text: `Fest alle tråder${s.brim === 'brett' ? ', og brett opp bremmen' : ''}. Vask luen slik garnet anbefaler, og legg den flat til tørk.`, ops: [], claim: null,
+  });
+
+  const order = {
+    circ: s.circ, head: s.head, height: s.height, st, rd, R, frontSts: N / 2, brim: s.brim,
+    circTol: Math.max(2, 10 * mult / st / 2 + 0.5),      // the stitch count moves in steps of `mult`
+  };
+  const pattern = {
+    kind: 'lue', spec: s, order, notes, sections,
+    counts: { N, S, q, slow, fast, crownRows, brimRows, brimVis, bodyRows, gap, bandEnd, mult, B: N },
+  };
+  if (cw) pattern.colorwork = { palette: cw.palette, main: cw.main, motif: cw.motif, w: cw.w, h: cw.h, H: cw.H, nTop: cw.nTop, mTop: cw.mTop, gap, name: cw.name, nameChart: cw.nameChart, body: band, sleeve: null };
+  pattern.finished = { circ: N * 10 / st, height: (brimVis + bodyRows + crownRows) * 10 / rd, crown: crownRows * 10 / rd, brim: brimVis * 10 / rd, pompom: s.pompom ? pomCm : 0 };
+  const mat = pattern.materials = materialsOf(pattern);
+  if (s.pompom) {                                          // the pompom, in the main colour
+    mat.colors[0].metres += pomM;
+    mat.colors[0].skeins = Math.max(1, Math.ceil(mat.colors[0].metres * 1.1 / s.m50));
+    mat.metres = mat.colors.reduce((a, c) => a + c.metres, 0);
+    mat.buy = Math.round(mat.metres * 1.1 / 10) * 10;
+    mat.skeins = mat.colors.reduce((a, c) => a + c.skeins, 0);
+    mat.grams = mat.skeins * 50;
+  }
+  mat.needles = [`Rundpinne ${PV} mm, 40 cm`, `Rundpinne ${P} mm, 40 cm`, `Strømpepinner ${P} mm (eller lang rundpinne til magic loop) til toppen`];
+  mat.notions = [`${S} maskemarkører (én i en annen farge)`, 'Stoppenål'].concat(s.pompom ? ['Duskemaker eller to pappskiver'] : []);
+  return pattern;
+}
+
+// Every garment the engine can make, and the version of its round plan (logg.html warns mid-project when it changes).
+const LUE_ENGINE = 'lue-2026-12-04';
+function build(input) { return input && input.garment === 'lue' ? lue(input) : raglan(input); }
+function engineOf(input) { return input && input.garment === 'lue' ? LUE_ENGINE : ENGINE; }
+
 // ─── the round plan: the pattern unrolled, one task per round, row or action ──────────────────────────
 // What the knitter does next, in knitting order: every round (with its own instruction and the stitch count after
 // it), every short row, and the one-off actions (cast on, divide, pick up, bind off, finishing). Colourwork rounds
@@ -786,16 +977,17 @@ function bandSegments(row, where, n, panel, nameRow) {
     cut(1, n, 'Rundt ermet');
     return out;
   }
-  const q = n / 4, t = 3 * n / 4;
-  cut(0, q, 'Bakstykket, mot venstre side');
+  const q = n / 4, t = 3 * n / 4, hat = where === 'hat';
+  const back = hat ? 'Bak' : 'Bakstykket', front = hat ? 'Foran' : 'Forstykket';
+  cut(0, q, `${back}, mot venstre side`);
   cut(q, q + 1, 'Sømmasken i venstre side');
   if (panel && nameRow) {
-    cut(q + 1, panel.start, 'Forstykket');
+    cut(q + 1, panel.start, front);
     cut(panel.start, panel.start + panel.P, 'Navnefeltet');
-    cut(panel.start + panel.P, t, 'Forstykket');
-  } else cut(q + 1, t, 'Forstykket');
+    cut(panel.start + panel.P, t, front);
+  } else cut(q + 1, t, front);
   cut(t, t + 1, 'Sømmasken i høyre side');
-  cut(t + 1, n, 'Bakstykket, til omgangsstart');
+  cut(t + 1, n, `${back}, til omgangsstart`);
   return out;
 }
 function rle(str) {
@@ -807,8 +999,9 @@ function rle(str) {
 function roundPlan(p) {
   const tasks = [], rows = {}, s = p.spec, k = p.counts, cw = p.colorwork;
   const ribTxt = s.rib === '1x1' ? '1 r, 1 vr' : '2 r, 2 vr';
-  const PART = { hals: 'Halskanten', baerestykke: 'Bærestykket', bol: 'Bolen', ferdig: 'Montering' };
-  const FROM = { baerestykke: 'fra halskanten', bol: 'fra delingen', erme: 'fra delingen' };
+  const PART = { hals: 'Halskanten', baerestykke: 'Bærestykket', bol: 'Bolen', ferdig: 'Montering', bremm: 'Bremmen', lue: 'Luen', krone: 'Toppen' };
+  const FROM = { baerestykke: 'fra halskanten', bol: 'fra delingen', erme: 'fra delingen', lue: 'over bremmen' };
+  const up = p.kind === 'lue';                    // a hat is knitted from the bottom up
   let piece = 'kropp', sts = 0;
   p.sections.forEach((sec, si) => sec.steps.forEach((x, i) => {
     const idx = `${si + 1}.${i + 1}`, first = tasks.length, part = x.phase === 'erme' ? x.sub : PART[x.phase];
@@ -820,7 +1013,7 @@ function roundPlan(p) {
       add('round', title, text, Object.assign({ n: r[x.phase], cm: FROM[x.phase] ? { v: cm, from: FROM[x.phase] } : null }, extra || {}));
     };
     const phaseRows = () => ((rows[piece] || {})[x.phase] || 0);
-    if (!x.ops.length) add('action', x.colorwork ? 'Navnet' : 'Montering', x.text);
+    if (!x.ops.length) add('action', x.title || (x.colorwork ? 'Navnet' : 'Montering'), x.text);
     let prev = null, ribSeen = false;
     x.ops.forEach(op => {
       switch (op.op) {
@@ -845,7 +1038,7 @@ function roundPlan(p) {
           for (let t = 0; t < op.times; t++) {
             sts += per;
             round(`Økeomgang ${op.kind}`, INC_TEXT[op.kind], { cycle: [t + 1, op.times], what: INC_WHAT[op.kind] });
-            for (let e = 1; e < op.every; e++) round('Rett omgang', 'Strikk rett rundt, uten økninger.', { cycle: [t + 1, op.times] });
+            for (let e = 1; e < op.every; e++) round('Rett omgang', 'Strikk rett rundt, uten økninger.', { cycle: [t + 1, op.times], after: 'økeomgang' });
           }
           break;
         }
@@ -859,11 +1052,12 @@ function roundPlan(p) {
         case 'colorwork': {
           const where = x.colorwork, n = sts;
           op.chart.forEach((row, r) => {
-            const nameRow = !!(cw.name && r >= cw.nTop && r < cw.nTop + FONT_H);
+            const d = up ? op.chart.length - 1 - r : r;          // the round's row in the charts as drawn (top first)
+            const nameRow = !!(cw.name && d >= cw.nTop && d < cw.nTop + FONT_H);
             round(`Mønsterbord, omgang ${r + 1} av ${op.chart.length}`, where === 'body'
               ? 'Strikk omgangen slik stripen viser, fra omgangsstart midt bak. Hold høyst to farger, og fang lange flottører.'
               : 'Strikk omgangen slik stripen viser, fra sømmasken under ermet.',
-              { cw: { r, H: op.chart.length, where, mRow: r - cw.mTop, nRow: nameRow ? r - cw.nTop : null, segs: bandSegments(row, where, n, cw.body.panel, nameRow) } });
+              { cw: { r, d, H: op.chart.length, where, mRow: d - cw.mTop, nRow: nameRow ? d - cw.nTop : null, segs: bandSegments(row, up && where === 'body' ? 'hat' : where, n, cw.body.panel, nameRow) } });
           });
           break;
         }
@@ -871,12 +1065,16 @@ function roundPlan(p) {
         case 'pickUp': sts += op.n; add('action', 'Ermet på pinnene', x.text); break;
         case 'dec':
           for (let t = 0; t < op.times; t++) {
+            const before = sts;
             sts -= op.per;
-            round('Fellingsomgang', DEC_TEXT, { cycle: [t + 1, op.times] });
-            for (let e = 1; e < op.every; e++) round('Rett omgang', `Strikk rett rundt${cw ? ' med ' + colorName(cw, '.') : ''}.`, { cycle: [t + 1, op.times] });
+            // A hat's crown: each section loses one stitch, so the round reads in numbers.
+            const txt = op.crown ? `*Strikk ${before / op.crown - 2} m, strikk 2 m rett sammen*, gjenta fra * til * ${op.crown} ganger = ${sts} m.` : DEC_TEXT;
+            round('Fellingsomgang', txt, { cycle: [t + 1, op.times] });
+            for (let e = 1; e < op.every; e++) round('Rett omgang', `Strikk rett rundt${cw ? ' med ' + colorName(cw, '.') : ''}.`, { cycle: [t + 1, op.times], after: 'fellingsomgang' });
           }
           break;
         case 'bindOff': add('action', 'Fell av', 'Fell av i vrangbordstrikk, rett over rett og vrang over vrang, og ikke for stramt.', { off: true }); sts = 0; break;
+        case 'gather': add('action', 'Trekk sammen toppen', x.text, { off: true }); sts = 0; break;
         default: break;
       }
       prev = op.op;
@@ -914,16 +1112,12 @@ const CHECKS = [
   ['avfelling', 'Alle masker er felt av til slutt'],
 ];
 
-function maskekontroll(pattern) {
-  const o = pattern.order;
-  const m = new Machine();
-  const issues = [];                       // {check, step, msg}
-  const add = (check, step, msg) => issues.push({ check, step, msg });
-  const stepIndex = {};
+// Knit a pattern's steps in the simulator and hold every claim against it (every garment). A wrong count is reported
+// where it starts: later steps that carry the same error forward (the claim is off by the same amount as before) are
+// not reported again.
+function knitSteps(pattern, add) {
+  const m = new Machine(), stepIndex = {};
   pattern.sections.forEach((sec, si) => sec.steps.forEach((x, i) => { stepIndex[x.id] = `${si + 1}.${i + 1}`; }));
-
-  // A wrong count is reported where it starts: later steps that carry the same error forward (the claim
-  // is off by the same amount as before) are not reported again.
   const offset = {};
   pattern.sections.forEach(sec => sec.steps.forEach(x => {
     m.step = x.id;
@@ -945,8 +1139,74 @@ function maskekontroll(pattern) {
       }
     }
   }));
-
   m.errors.forEach(e => add('gyldig', e.step, e.msg));
+  return { m, stepIndex };
+}
+
+// Every ribbed section divisible by the rib repeat.
+function ribChecks(m, add) {
+  m.ribChecks.forEach(r => {
+    if (r.total % r.repeat) add('vrangbord', r.step, `${r.total} m går ikke opp i vrangbord med ${r.repeat} m i rapporten.`);
+  });
+}
+
+// Colourwork: the chart fits the round and the piece, two colours a round, short floats, a name that fits the front.
+// Returns the longest float.
+function colourChecks(m, pattern, add, bodyPhase, piece) {
+  const o = pattern.order, cwp = pattern.colorwork, FLOAT_MAX = 7;
+  let worstFloat = 0;
+  const cname = k => !cwp ? k : (k === '.' ? cwp.palette[cwp.main].name : (cwp.palette[k] ? cwp.palette[k].name : k));
+  m.bandErrors.forEach(e => add('monster', e.step, e.msg));
+  if (!cwp) return 0;
+  m.overflow.filter(x => x.phase === bodyPhase).forEach(x =>
+    add('monster', x.step, `Mønsterbordet trenger ${x.have} omg på ${piece}, men ${piece} har bare ${x.want} omg${bodyPhase === 'bol' ? ' før vrangborden' : ' før toppen'}.`));
+  const said = new Set();
+  const once = (check, step, msg) => { if (!said.has(msg)) { said.add(msg); add(check, step, msg); } };
+  const up = pattern.kind === 'lue';
+  m.bands.forEach(b => b.chart.forEach((row, r) => {
+    const f = floats(row), d = up ? b.chart.length - 1 - r : r;
+    if (f.colors > 2) once('farger', b.step, `Omgang ${r + 1} i mønsterbordet har ${f.colors} farger (${Array.from(new Set(row)).map(cname).join(', ')}); i flerfargestrikk holder du høyst to.`);
+    const nameRow = cwp.name && d >= cwp.nTop && d < cwp.nTop + FONT_H;
+    if (f.worst > FLOAT_MAX) once('flottorer', b.step, `Omgang ${r + 1}: ${cname(f.key)} flyter over ${f.worst} m på vrangen${f.worst > 40 ? ' (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt)' : ''}.` +
+      (nameRow && f.key === cwp.name.color ? ` Navnet står på omgang ${up ? b.chart.length - cwp.nTop - FONT_H + 1 : cwp.nTop + 1}–${up ? b.chart.length - cwp.nTop : cwp.nTop + FONT_H}: bruk navnefargen i bordet også der, minst hver 8. maske, eller sy navnet på med maskesting.` : ''));
+    worstFloat = Math.max(worstFloat, f.worst);
+  }));
+  if (cwp.name) {
+    const nc = cwp.nameChart;
+    if (nc.missing.length) add('navn', null, `Strikkealfabetet mangler ${nc.missing.join(' ')}.`);
+    if (nc.w + 2 * NAME_PAD > 0.8 * o.frontSts) add('navn', null, `Navnet er ${nc.w} m bredt, men ${up ? 'luen har bare ' + o.frontSts + ' m foran' : 'forstykket har bare ' + o.frontSts + ' m'}.`);
+  }
+  return worstFloat;
+}
+
+function verdict(checkList, issues, m, stepIndex, notes) {
+  const results = checkList.map(([id, label]) => {
+    const mine = issues.filter(x => x.check === id);
+    return { id, label, ok: mine.length === 0, issues: mine };
+  });
+  Object.keys(notes).forEach(id => { const r = results.find(x => x.id === id); if (r && (r.ok || notes[id].always)) r.note = notes[id].text; });
+  const byStep = {};
+  issues.forEach(x => { if (x.step) (byStep[x.step] = byStep[x.step] || []).push(x); });
+  return {
+    ok: issues.length === 0, passed: results.filter(r => r.ok).length, total: results.length,
+    results, issues, byStep, stepIndex, knitted: m.knitted,
+  };
+}
+const colourNotes = (cwp, worstFloat, plain) => !cwp
+  ? { monster: { text: plain }, farger: { text: plain }, flottorer: { text: plain }, navn: { text: plain } }
+  : {
+    monster: { text: `${cwp.H} omg, rapport på ${cwp.w} m${cwp.sleeve ? ', også på ermene' : ''}` },
+    farger: { text: 'To farger på hver omgang' },
+    flottorer: { text: `Lengste flottør ${worstFloat} m${worstFloat > 5 ? '; fang den midt på' : ''}` },
+    navn: { text: cwp.name ? `«${cwp.name.text}», ${cwp.nameChart.w} m bredt${cwp.name.technique === 'maskesting' ? ', sys på med maskesting' : ', strikket inn'}` : 'Uten navn' },
+  };
+
+function maskekontroll(pattern) {
+  if (pattern.kind === 'lue') return hatKontroll(pattern);
+  const o = pattern.order;
+  const issues = [];                       // {check, step, msg}
+  const add = (check, step, msg) => issues.push({ check, step, msg });
+  const { m, stepIndex } = knitSteps(pattern, add);
 
   // The yoke: depth reached against the order, and no "knit until" that was already passed.
   const kr = m.pieces.kropp;
@@ -988,10 +1248,7 @@ function maskekontroll(pattern) {
   m.overflow.filter(x => x.phase === 'erme').forEach(x =>
     add('fellinger', x.step, `Fellingene trenger ${x.have} omganger, men ermet skal bare ha ${x.want} før vrangborden.`));
 
-  // Ribbing: every ribbed section divisible by the rib repeat.
-  m.ribChecks.forEach(r => {
-    if (r.total % r.repeat) add('vrangbord', r.step, `${r.total} m går ikke opp i vrangbord med ${r.repeat} m i rapporten.`);
-  });
+  ribChecks(m, add);
 
   // Neck opening.
   const cast = m.events.find(e => e.kind === 'castOn');
@@ -1012,58 +1269,87 @@ function maskekontroll(pattern) {
     if (Math.abs(cm - o.sleeve) > 1.5) add('lengde', null, `${label} erme blir ${num(cm)} cm langt; bestillingen var ${num(o.sleeve)} cm.`);
   });
 
-  // Colourwork: the chart fits the round, two colours a round, short floats, a name that fits the front.
-  const cwp = pattern.colorwork;
-  const FLOAT_MAX = 7;
-  let worstFloat = 0;
-  const cname = k => !cwp ? k : (k === '.' ? cwp.palette[cwp.main].name : (cwp.palette[k] ? cwp.palette[k].name : k));
-  m.bandErrors.forEach(e => add('monster', e.step, e.msg));
-  if (cwp) {
-    m.overflow.filter(x => x.phase === 'bol').forEach(x =>
-      add('monster', x.step, `Mønsterbordet trenger ${x.have} omg på bolen, men bolen har bare ${x.want} omg før vrangborden.`));
-    const said = new Set();
-    const once = (check, step, msg) => { if (!said.has(msg)) { said.add(msg); add(check, step, msg); } };
-    m.bands.forEach(b => b.chart.forEach((row, r) => {
-      const f = floats(row);
-      if (f.colors > 2) once('farger', b.step, `Omgang ${r + 1} i mønsterbordet har ${f.colors} farger (${Array.from(new Set(row)).map(cname).join(', ')}); i flerfargestrikk holder du høyst to.`);
-      const nameRow = cwp.name && r >= cwp.nTop && r < cwp.nTop + FONT_H;
-      if (f.worst > FLOAT_MAX) once('flottorer', b.step, `Omgang ${r + 1}: ${cname(f.key)} flyter over ${f.worst} m på vrangen${f.worst > 40 ? ' (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt)' : ''}.` +
-        (nameRow && f.key === cwp.name.color ? ` Navnet står på omgang ${cwp.nTop + 1}–${cwp.nTop + FONT_H}: bruk navnefargen i bordet også der, minst hver 8. maske, eller sy navnet på med maskesting.` : ''));
-      worstFloat = Math.max(worstFloat, f.worst);
-    }));
-    if (cwp.name) {
-      const nc = cwp.nameChart;
-      if (nc.missing.length) add('navn', null, `Strikkealfabetet mangler ${nc.missing.join(' ')}.`);
-      if (nc.w + 2 * NAME_PAD > 0.8 * o.frontSts) add('navn', null, `Navnet er ${nc.w} m bredt, men forstykket har bare ${o.frontSts} m.`);
-    }
-  }
+  const worstFloat = colourChecks(m, pattern, add, 'bol', 'bolen');
 
   // Everything bound off.
   const live = Object.keys(m.pieces).filter(k => m.pieces[k].state !== 'off');
   if (live.length) add('avfelling', null, `Det står igjen masker på ${live.map(k => k === 'kropp' ? 'bolen' : k === 'ermeV' ? 'venstre erme' : 'høyre erme').join(' og ')}.`);
   if (!m.pieces.ermeV || !m.pieces.ermeH) add('avfelling', null, 'Oppskriften strikker ikke begge ermene.');
 
-  const results = CHECKS.map(([id, label]) => {
-    const mine = issues.filter(x => x.check === id);
-    return { id, label, ok: mine.length === 0, issues: mine };
-  });
   const shortRows = m.events.find(e => e.kind === 'shortRows');
-  const vp = results.find(r => r.id === 'vendepinner');
-  vp.note = shortRows ? `${shortRows.turns.length} par vendepinner` : 'Ingen vendepinner i denne oppskriften';
-  const note = (id, t) => { const r = results.find(x => x.id === id); if (r.ok) r.note = t; };
-  if (!cwp) ['monster', 'farger', 'flottorer', 'navn'].forEach(id => note(id, 'Ensfarget genser, uten mønsterbord'));
-  else {
-    note('monster', `${cwp.H} omg, rapport på ${cwp.w} m${cwp.sleeve ? ', også på ermene' : ''}`);
-    note('farger', 'To farger på hver omgang');
-    note('flottorer', `Lengste flottør ${worstFloat} m${worstFloat > 5 ? '; fang den midt på' : ''}`);
-    note('navn', cwp.name ? `«${cwp.name.text}», ${cwp.nameChart.w} m bredt${cwp.name.technique === 'maskesting' ? ', sys på med maskesting' : ', strikket inn'}` : 'Uten navn');
+  return verdict(CHECKS, issues, m, stepIndex, Object.assign(
+    { vendepinner: { always: true, text: shortRows ? `${shortRows.turns.length} par vendepinner` : 'Ingen vendepinner i denne oppskriften' } },
+    colourNotes(pattern.colorwork, worstFloat, 'Ensfarget genser, uten mønsterbord')));
+}
+
+const HAT_CHECKS = [
+  ['trinn', 'Masketallet stemmer etter hvert trinn'],
+  ['gyldig', 'Alle instruksjoner lar seg strikke'],
+  ['vidde', 'Luen blir så vid som bestilt'],
+  ['vrangbord', 'Vrangborden går opp'],
+  ['monster', 'Mønsterbordet går opp i masketallet'],
+  ['farger', 'Høyst to farger på hver omgang'],
+  ['flottorer', 'Ingen lange flottører'],
+  ['navn', 'Navnet får plass og kan strikkes'],
+  ['fellinger', 'Fellingene går opp i toppen'],
+  ['topp', 'Toppen blir rund, ikke flat eller spiss'],
+  ['hoyde', 'Luen får riktig høyde'],
+  ['avslutning', 'Toppen kan trekkes pent sammen'],
+];
+
+function hatKontroll(pattern) {
+  const o = pattern.order, issues = [];
+  const add = (check, step, msg) => issues.push({ check, step, msg });
+  const { m, stepIndex } = knitSteps(pattern, add);
+  const kr = m.pieces.kropp;
+  const cast = m.events.find(e => e.kind === 'castOn');
+  const decs = m.events.filter(e => e.kind === 'dec');
+  const S = decs.length ? decs[0].crown || decs[0].per : null;
+  const n0 = cast ? cast.n : 0;
+
+  // Width: the round against the order (a little smaller than the head, so the hat stays on).
+  if (cast) {
+    const cm = n0 * 10 / o.st;
+    if (Math.abs(cm - o.circ) > o.circTol) add('vidde', cast.step, `Luen får ${n0} m = ${num(cm)} cm rundt; bestillingen var ${num(o.circ)} cm (${num(o.head)} cm rundt hodet, minus litt så den sitter).`);
   }
-  const byStep = {};
-  issues.forEach(x => { if (x.step) (byStep[x.step] = byStep[x.step] || []).push(x); });
-  return {
-    ok: issues.length === 0, passed: results.filter(r => r.ok).length, total: results.length,
-    results, issues, byStep, stepIndex, knitted: m.knitted,
-  };
+  ribChecks(m, add);
+
+  // The crown: equal sections, one decrease in each on every decrease round.
+  if (!decs.length) add('fellinger', null, 'Oppskriften feller aldri til toppen.');
+  decs.forEach(d => { if (d.crown && d.per !== d.crown) add('fellinger', d.step, `Toppen er delt i ${d.crown} deler, men fellingsomgangen feller ${d.per} m.`); });
+  if (cast && S && n0 % S) add('fellinger', cast.step, `${n0} m går ikke opp i ${S} like deler til toppen.`);
+
+  // The crown's depth against the hat's radius: too fast and it lies flat and puckers, too slow and it gets a point.
+  const crownRows = kr ? kr.rows.krone || 0 : 0, crownCm = crownRows * 10 / o.rd;
+  const radius = (n0 ? n0 * 10 / o.st : o.circ) / (2 * Math.PI);
+  const firstDec = decs[0] && decs[0].step;
+  if (decs.length && crownCm < 0.55 * radius) add('topp', firstDec, `Toppen blir bare ${num(crownCm)} cm høy, så fellingene går for fort: den blir flat og rynker seg. Fell på annenhver omgang lenger.`);
+  else if (crownCm > 1.25 * radius) add('topp', firstDec, `Toppen blir ${num(crownCm)} cm høy, så fellingene går for sakte, og luen får en spiss.`);
+
+  // Height as worn: the brim (half of it when it is folded), the body and the crown.
+  if (kr) {
+    const brim = kr.rows.bremm || 0, vis = o.brim === 'brett' ? brim / 2 : brim;
+    const cm = (vis + (kr.rows.lue || 0) + crownRows) * 10 / o.rd;
+    if (Math.abs(cm - o.height) > 1.5) add('hoyde', null, `Luen blir ${num(cm)} cm høy; bestillingen var ${num(o.height)} cm.`);
+  }
+
+  const worstFloat = colourChecks(m, pattern, add, 'lue', 'luen');
+
+  // The top: few enough stitches left to pull together without a hole, and nothing left on the needle.
+  const g = m.events.find(e => e.kind === 'gather');
+  if (!g) add('avslutning', null, 'Toppen blir aldri trukket sammen.');
+  else if (S && g.total > 3 * S) add('avslutning', g.step, `Det er ${g.total} m igjen når toppen skal trekkes sammen, og det blir et hull. Fell til ${2 * S} m først.`);
+  if (Object.keys(m.pieces).some(k => m.pieces[k].state !== 'off') && g) add('avslutning', null, 'Det står igjen masker på pinnen.');
+
+  const k = pattern.counts;
+  return verdict(HAT_CHECKS, issues, m, stepIndex, Object.assign({
+    vidde: { text: `${n0} m = ${num(n0 * 10 / o.st)} cm rundt, til ${num(o.head)} cm hode` },
+    vrangbord: { text: `${n0} m i ${o.R === 2 ? '1 r, 1 vr' : '2 r, 2 vr'}` },
+    fellinger: { text: S ? `${S} deler med ${n0 / S} m, ${decs.reduce((a, d) => a + d.times, 0)} fellingsomganger` : '' },
+    topp: { text: `${num(crownCm)} cm topp` },
+    hoyde: { text: `${num(((o.brim === 'brett' ? (kr.rows.bremm || 0) / 2 : (kr.rows.bremm || 0)) + (kr.rows.lue || 0) + crownRows) * 10 / o.rd)} cm høy` },
+    avslutning: { text: g ? `${g.total} m trekkes sammen` : '' },
+  }, colourNotes(pattern.colorwork, worstFloat, 'Ensfarget lue, uten mønsterbord')));
 }
 
 // ─── a typical AI draft: the same pattern with the mistakes language models make ───────────────────
@@ -1071,6 +1357,7 @@ function maskekontroll(pattern) {
 // Maskekontroll then has to find the mistakes on its own.
 
 function aiDraft(pattern) {
+  if (pattern.kind === 'lue') return hatDraft(pattern);
   const p = JSON.parse(JSON.stringify(pattern));
   const k = p.counts;
   const all = [].concat.apply([], p.sections.map(s => s.steps));
@@ -1115,6 +1402,35 @@ function aiDraft(pattern) {
   return p;
 }
 
+// The hat's typical draft: two stitches too many at the cast-on (the rib and the crown sections don't come out), a
+// crown that decreases on every round from the start (a flat top that puckers), and too few decreases (a hole on top).
+function hatDraft(pattern) {
+  const p = JSON.parse(JSON.stringify(pattern)), k = p.counts;
+  const all = [].concat.apply([], p.sections.map(s => s.steps));
+  const cast = all.find(x => x.ops[0] && x.ops[0].op === 'castOn');
+  cast.ops = [{ op: 'castOn', n: k.N + 2 }];
+  cast.claim.total = k.N + 2;
+  cast.text = cast.text.replace(`**${k.N} m**`, `**${k.N + 2} m**`);
+  const slow = all.find(x => x.ops[0] && x.ops[0].op === 'dec' && x.ops[0].every === 2);
+  if (slow) {
+    slow.ops[0].every = 1;
+    slow.text = slow.text.replace('Strikk fellingsomgangen og så 1 omg glattstrikk. Gjenta disse 2 omgangene til sammen', 'Strikk fellingsomgangen på hver omgang, til sammen');
+  }
+  const fast = all.find(x => x.ops[0] && x.ops[0].op === 'dec' && x !== slow);
+  const gather = all.find(x => x.ops[0] && x.ops[0].op === 'gather');
+  const cut = fast ? Math.min(3, fast.ops[0].times - 1) : 0;
+  if (cut >= 2) {
+    const t = fast.ops[0].times - cut, end = (2 + cut) * k.S;
+    fast.ops[0].times = t;
+    fast.text = fast.text.replace(/til sammen \d+ gang(?:er)? = \*\*\d+ m\*\*/, `til sammen ${t} ganger = **${end} m**`);
+    fast.claim.total = end;
+    gather.claim.total = end;
+    gather.text = gather.text.replace(`de siste ${2 * k.S} m`, `de siste ${end} m`);
+  }
+  p.draft = true;
+  return p;
+}
+
 // ─── the order reader (prototype) ──────────────────────────────────────────────────────────────────
 // Until a language model reads the order, a few words and numbers are recognised here, and everything
 // is shown back to the knitter as "this is what Tella understood".
@@ -1125,17 +1441,33 @@ function readOrder(text) {
   const B = '(?:^|[^a-zæøå0-9])', E = '(?=$|[^a-zæøå0-9])';
   const has = re => new RegExp(B + re + E).test(t);
 
-  const other = [['kofte', 'kofter'], ['cardigan', 'kofter'], ['jakke', 'jakker'], ['lue', 'luer'], ['votte', 'votter'], ['vott', 'votter'],
+  const other = [['kofte', 'kofter'], ['cardigan', 'kofter'], ['jakke', 'jakker'], ['votte', 'votter'], ['vott', 'votter'],
     ['sokk', 'sokker'], ['skjerf', 'skjerf'], ['vest', 'vester'], ['teppe', 'tepper'], ['sjal', 'sjal'], ['pannebånd', 'pannebånd']];
   other.forEach(([w, plural]) => { if (new RegExp(B + w).test(t) && unsupported.indexOf(plural) < 0) unsupported.push(plural); });
-  if (has('genser|raglan|raglangenser|sweater|pullover')) understood.push('Raglangenser');
+  const hat = has('lue|lua|luer|hue|topplue|toppluer|beanie|strikkelue');
+  if (hat) {
+    spec.garment = 'lue'; understood.push('Lue');
+    if (has('dusk|dusken|pompong|pompom|pom-pom')) { spec.pompom = true; understood.push('Dusk på toppen'); }
+    if (has('brett|brettekant|oppbrett|oppbrettet|dobbel bremm')) { spec.brim = 'brett'; understood.push('Dobbel bremm'); }
+    const age = t.match(/(\d{1,2})\s*(?:år|års)/), months = has('baby|spedbarn|nyfødt') || /\d{1,2}\s*(?:mnd|måneder)/.test(t);
+    if (months) { spec.size = 'baby'; understood.push('Babystørrelse'); }
+    else if (age && +age[1] <= 6) { spec.size = 'barn'; understood.push(`Barn, ${age[1]} år`); }
+    else if (age && +age[1] <= 13) { spec.size = 'S'; understood.push(`${age[1]} år`); }
+    const head = t.match(/(?:hode|hodeomkrets)\D{0,14}(\d{2})/);
+    if (head && +head[1] >= 36 && +head[1] <= 66) {
+      let best = HAT_SIZE_ORDER[0];
+      HAT_SIZE_ORDER.forEach(z => { if (Math.abs(HAT_SIZES[z].head - head[1]) < Math.abs(HAT_SIZES[best].head - head[1])) best = z; });
+      spec.size = best; spec.headAdj = +head[1] - HAT_SIZES[best].head; understood.push(`Hodeomkrets ${head[1]} cm`);
+    }
+  } else if (has('genser|raglan|raglangenser|sweater|pullover')) understood.push('Raglangenser');
 
   const sz = t.match(new RegExp(B + '(?:str\\.?|størrelse|size)\\s*(xxs|xs|s|m|l|xl|xxl|2xl|3xl|xxxl)' + E))
     || t.match(new RegExp(B + '(xxs|xs|xl|xxl|2xl|3xl|xxxl)' + E))
     || t.match(new RegExp(B + '(small|medium|large)' + E));
-  if (sz) {
+  if (sz && !(hat && spec.size)) {
     const map = { small: 'S', medium: 'M', large: 'L', '2xl': 'XXL', xxxl: '3XL', xxs: 'XS' };
     spec.size = map[sz[1]] || sz[1].toUpperCase();
+    if (hat) spec.size = { XS: 'S', XXL: 'XL', '3XL': 'XL' }[spec.size] || spec.size;
     understood.push(`Str. ${spec.size}`);
   }
   const chest = t.match(/bryst(?:vidde|mål|omkrets)?\D{0,14}(\d{2,3})/) || t.match(/(\d{2,3})\s*cm\s*(?:i\s*)?bryst/);
@@ -1148,8 +1480,8 @@ function readOrder(text) {
     understood.push(`Brystvidde ${c} cm`);
   }
   if (has('tettsittende|tett|slim|figursydd|smal|ettersittende')) { spec.fit = 'tett'; understood.push('Tettsittende'); }
-  else if (has('oversized|overdimensjonert|ekstra vid|veldig romslig|stor og god')) { spec.fit = 'oversized'; understood.push('Oversized'); }
-  else if (has('romslig|løs|løstsittende|vid|god plass|avslappet')) { spec.fit = 'romslig'; understood.push('Romslig'); }
+  else if (!hat && has('oversized|overdimensjonert|ekstra vid|veldig romslig|stor og god')) { spec.fit = 'oversized'; understood.push('Oversized'); }
+  else if (has('romslig|løs|løstsittende|vid|god plass|avslappet|slouch|slouchy')) { spec.fit = 'romslig'; understood.push(hat ? 'Romslig (slouch)' : 'Romslig'); }
 
   if (has('tynt|tynn|sokkegarn|fingering|merinoull tynn')) { spec.yarn = 'tynt'; understood.push('Tynt garn'); }
   else if (has('sportsgarn|sport|babygarn')) { spec.yarn = 'sport'; understood.push('Sportsgarn'); }
@@ -1166,6 +1498,7 @@ function readOrder(text) {
   }
   if (/1\s*r(?:ett)?\s*,?\s*1\s*vr/.test(t) || has('1x1|1 x 1')) { spec.rib = '1x1'; understood.push('Vrangbord 1 r, 1 vr'); }
   else if (/2\s*r(?:ett)?\s*,?\s*2\s*vr/.test(t) || has('2x2|2 x 2')) { spec.rib = '2x2'; understood.push('Vrangbord 2 r, 2 vr'); }
+  if (hat) return { spec, understood, unsupported };
   if (has('uten vendepinner|ingen vendepinner|uten forhøyning')) { spec.shortRows = false; understood.push('Uten vendepinner'); }
   if (has('kort|cropped|kortere')) { spec.lengthAdj = -6; understood.push('Kortere bol'); }
   else if (has('lang|lengre|tunika')) { spec.lengthAdj = 6; understood.push('Lengre bol'); }
@@ -1309,21 +1642,23 @@ function frontPreview(p, opts) {
 // One call for an AI design: read the spec, build the pattern, run the Maskekontroll. Used by the model trial.
 function evaluateSpec(spec) {
   const f = fromSpec(spec);
-  if (!f.ok) return { ok: false, stage: 'spec', passed: 0, total: CHECKS.length, failed: ['bestilling'], issues: f.issues.map(msg => ({ check: 'bestilling', msg })) };
+  const all = (spec && spec.garment === 'lue' ? HAT_CHECKS : CHECKS).length;
+  if (!f.ok) return { ok: false, stage: 'spec', passed: 0, total: all, failed: ['bestilling'], issues: f.issues.map(msg => ({ check: 'bestilling', msg })) };
   let p;
-  try { p = raglan(f.input); } catch (e) { return { ok: false, stage: 'motor', passed: 0, total: CHECKS.length, failed: ['motor'], issues: [{ check: 'motor', msg: String(e && e.message || e) }] }; }
+  try { p = build(f.input); } catch (e) { return { ok: false, stage: 'motor', passed: 0, total: all, failed: ['motor'], issues: [{ check: 'motor', msg: String(e && e.message || e) }] }; }
   const r = maskekontroll(p);
   return {
     ok: r.ok, stage: 'kontroll', passed: r.passed, total: r.total, failed: r.results.filter(x => !x.ok).map(x => x.id),
     issues: r.issues.map(i => ({ check: i.check, msg: i.msg })), notes: p.notes,
-    finished: p.finished, order: p.order, counts: p.counts, materials: p.materials,
+    kind: p.kind, finished: p.finished, order: p.order, counts: p.counts, materials: p.materials,
     preview: frontPreview(p, { sewn: true }), palette: f.palette, main: spec.main_color,
   };
 }
 
 root.TellaMotor = {
   SIZES, SIZE_ORDER, FITS, FIT_ORDER, YARNS, YARN_ORDER, CYC, NEEDLES, CHECKS,
-  resolve, raglan, maskekontroll, aiDraft, readOrder, Machine,
+  HAT_SIZES, HAT_SIZE_ORDER, HAT_FITS, HAT_FIT_ORDER, HAT_CHECKS,
+  resolve, raglan, resolveHat, lue, build, engineOf, LUE_ENGINE, maskekontroll, aiDraft, readOrder, Machine,
   FONT, nameChart, prepColorwork, composeBand, floats, fromSpec, evaluateSpec, frontPreview,
   roundPlan, ENGINE,
   gaugeFromSwatch, compareGauge, convertStitches, evenly, needleRow, cycFor, substitute,

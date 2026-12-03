@@ -11,10 +11,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tella.css?v=20261203d">
-<script src="assets/tella.js?v=20261203f"></script>
-<script src="assets/motor.js?v=20261203f"></script>
-<script src="assets/genser.js?v=20261203g"></script>
+<link rel="stylesheet" href="assets/tella.css?v=20261204a">
+<script src="assets/tella.js?v=20261204a"></script>
+<script src="assets/motor.js?v=20261204a"></script>
+<script src="assets/genser.js?v=20261204a"></script>
 <style>
 /* ── logged in ── */
 .pf-hero { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
@@ -76,6 +76,7 @@
 .dcard { overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
 .dcard .pv { background: var(--ull-3); border-bottom: 1px solid var(--strek); position: relative; }
 .dcard .pv svg { width: 100%; height: auto; display: block; }
+.dcard .pv .hatpv { display: block; margin: 0 auto; padding: 12px 0 18px; box-sizing: content-box; }
 .dcard .pv .stamp { position: absolute; right: 12px; bottom: -30px; font-size: 11px; padding: 6px 9px 5px; background: var(--ull-2); }
 .dcard .pv .stamp small { font-size: 15px; }
 .dcard .bd { padding: 16px 16px 16px; display: grid; gap: 8px; align-content: start; }
@@ -163,7 +164,7 @@ const plans = {};
 function planOf(p) {
   if (!p.design || !p.design.input) return null;
   if (!plans[p.id]) {
-    try { const pattern = M.raglan(p.design.input); plans[p.id] = { pattern, plan: M.roundPlan(pattern) }; }
+    try { const pattern = M.build(p.design.input); plans[p.id] = { pattern, plan: M.roundPlan(pattern) }; }
     catch (e) { plans[p.id] = { error: true }; }
   }
   return plans[p.id];
@@ -209,7 +210,7 @@ function preview(d) {
   let svg;
   try {
     const f = M.fromSpec(d.spec);
-    const pat = M.raglan(f.input), cw = pat.colorwork;
+    const pat = M.build(f.input), cw = pat.colorwork;
     if (!cw) throw new Error('plain');
     const rows = M.frontPreview(pat, { sewn: true, crop: 60 }), pad = '.'.repeat(rows[0].length);
     svg = T.knitSVG([pad, pad].concat(rows, [pad, pad]), colorsOf(cw), 6);
@@ -275,10 +276,10 @@ function renderIn(u) {
     <header><h2 id="de-title">Mine design</h2><p>Hvert design Tella tegner mens du er logget inn, lagres her. Åpne et i verkstedet for å justere det eller begynne å strikke.</p></header>
     ${!designs ? `<p class="muted">${designsFailed ? 'Fikk ikke hentet designene akkurat nå. <button class="linkish" type="button" data-retry>Prøv igjen</button>' : 'Henter designene …'}</p>`
       : dList.length ? `<div class="dgrid">${dList.map(d => `<article class="dcard card">
-        <div class="pv">${preview(d)}${d.ok ? '<span class="stamp">Talt over<small>Tella</small></span>' : '<span class="stamp bad">Ikke godkjent</span>'}</div>
+        <div class="pv">${d.spec.garment === 'lue' ? `<canvas class="hatpv" data-hatpv="${T.esc(d.id)}" role="img" aria-label="Luen ferdig strikket"></canvas>` : preview(d)}${d.ok ? '<span class="stamp">Talt over<small>Tella</small></span>' : '<span class="stamp bad">Ikke godkjent</span>'}</div>
         <div class="bd"><h3>${T.esc(d.title || 'Uten navn')}</h3>
           <p class="ord">«${T.esc(d.order)}»</p>
-          <p class="meta">${date(d.created)} · str. ${T.esc(d.spec.size)} · ${T.esc((M.YARNS[d.spec.yarn] || { label: d.spec.yarn }).label.toLowerCase())} · ${T.esc(T.modelName(d.model))}</p>
+          <p class="meta">${date(d.created)} · ${d.spec.garment === 'lue' ? 'lue' : 'genser'}, str. ${T.esc(d.spec.garment === 'lue' && M.HAT_SIZES[d.spec.size] ? M.HAT_SIZES[d.spec.size].label : d.spec.size)} · ${T.esc((M.YARNS[d.spec.yarn] || { label: d.spec.yarn }).label.toLowerCase())} · ${T.esc(T.modelName(d.model))}</p>
           <div class="acts"><a class="btn small" href="design.html?design=${encodeURIComponent(d.id)}">${T.icon('arrow')}Åpne i verkstedet</a>
             <button class="btn ghost small" type="button" data-del="${T.esc(d.id)}">${T.icon('trash')}Slett</button></div></div></article>`).join('')}</div>`
       : `<div class="empty-row card"><div class="who">${T.face({ mood: 'teller', scarf: false, animate: false })}</div><p>Ingen design ennå. Beskriv en genser i <a href="design.html">verkstedet</a>, så tegner Tella den og legger den her.</p></div>`}
@@ -310,6 +311,14 @@ function renderIn(u) {
     </div>
   </section>`;
   $$('[data-strip]', main).forEach(el => { const p = projects.find(q => q.id === el.dataset.strip); if (p) strip(el, p); });
+  // A hat design shows the whole hat, finished.
+  $$('[data-hatpv]', main).forEach(cv => {
+    const d = (designs || []).find(x => x.id === cv.dataset.hatpv);
+    try {
+      const pat = M.build(M.fromSpec(d.spec).input), plan = M.roundPlan(pat);
+      window.TellaGenser.still(cv, window.TellaGenser.model(pat, plan, {}), plan.length, cv.parentNode.clientWidth - 24, 170);
+    } catch (e) { cv.outerHTML = preview(d); }
+  });
   // Each project's sweater as it stands, the same drawing as in the log (assets/genser.js).
   $$('[data-thumb]', main).forEach(cv => {
     const p = projects.find(q => q.id === cv.dataset.thumb), pl = p && planOf(p);
