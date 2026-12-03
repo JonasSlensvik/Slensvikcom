@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Min side · Tella</title>
+<meta name="description" content="Designene Tella har tegnet for deg og prosjektene du strikker, på ett sted.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<script>(function () { var t = null; try { t = JSON.parse(localStorage.getItem('tella.theme')); } catch (e) {} if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tella.css?v=20261203c">
+<script src="assets/tella.js?v=20261203f"></script>
+<script src="assets/motor.js?v=20261203f"></script>
+<style>
+/* ── logged in ── */
+.pf-hero { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
+.pf-id { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(16px, 3vw, 30px); align-items: center; }
+.pf-avatar { width: clamp(88px, 11vw, 132px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--kofte); color: var(--on-kofte);
+  font: 600 clamp(36px, 4.6vw, 54px)/1 var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 96; border: 3px solid var(--torv); box-shadow: 0 5px 0 var(--torv); }
+.pf-hero h1 { font-size: clamp(40px, 5.6vw, 68px); margin: 12px 0 10px; }
+.tella-box { display: grid; gap: 14px; justify-items: center; }
+.tella-box .bubble { justify-self: stretch; font-size: 22px; }
+.tella-box .who { width: 170px; }
+.pf-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: clamp(26px, 4vw, 40px); }
+.stat { padding: 18px 20px 16px; display: grid; gap: 6px; align-content: start; }
+.stat .k { font: 700 12.5px/1.3 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--torv-3); }
+.stat b { font: 600 clamp(36px, 4.2vw, 52px)/1 var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 96; font-variant-numeric: tabular-nums lining-nums; color: var(--torv); letter-spacing: -0.02em; }
+.stat small { font-size: 13.5px; color: var(--torv-3); }
+.pf-sec { margin-top: clamp(44px, 6vw, 68px); }
+.pf-sec > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px 16px; margin-bottom: 18px; }
+.pf-sec h2 { font-size: clamp(28px, 3.4vw, 40px); }
+.pf-sec > header p { color: var(--torv-2); font-size: 15.5px; grid-column: 1 / -1; max-width: 64ch; }
+.syncnote { font: 600 14px/1.3 var(--ui); color: var(--torv-3); display: inline-flex; gap: 8px; align-items: center; }
+.syncnote i { width: 9px; height: 9px; border-radius: 50%; background: var(--mose); }
+.syncnote[data-state="saving"] i, .syncnote[data-state="pending"] i { background: var(--ringblom); }
+.syncnote[data-state="offline"] i, .syncnote[data-state="error"] i { background: var(--kofte); }
+
+/* Fortsett der du slapp */
+.cont { margin-top: clamp(26px, 4vw, 36px); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 28px; align-items: center; padding: clamp(18px, 3vw, 28px);
+  background: var(--fjord); color: #f3eadc; border: 0; overflow: hidden; }
+:root[data-theme="dark"] .cont { background: #18283a; }
+.cont .lab { font: 700 13px/1.3 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: #f3cf86; }
+.cont h2 { color: #fff4e4; font-size: clamp(28px, 3.6vw, 40px); margin: 8px 0 6px; }
+.cont p { color: #c9d3de; font-size: 16px; }
+.cont .pbar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .15); overflow: hidden; margin-top: 12px; max-width: 520px; }
+.cont .pbar i { display: block; height: 100%; background: #f3cf86; border-radius: 4px; }
+.cont .go { min-height: 64px; border-radius: 20px; border: 3px solid #0d1724; background: #f3cf86; color: #1f3b5c; font: 800 20px/1.1 var(--display); padding: 0 24px;
+  box-shadow: 0 5px 0 #0d1724; display: inline-flex; gap: 10px; align-items: center; text-decoration: none; white-space: nowrap; }
+.cont .go:hover { color: #1f3b5c; transform: translateY(-1px); }
+.cont .go svg { width: 22px; height: 22px; stroke-width: 2.6; }
+.cont .strip { grid-column: 1 / -1; height: 44px; background-position: center; margin: 4px calc(-1 * clamp(18px, 3vw, 28px)) calc(-1 * clamp(18px, 3vw, 28px)); }
+
+/* Projects */
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.pcard { display: grid; gap: 8px; padding: 0 0 16px; text-decoration: none; color: var(--torv); overflow: hidden; align-content: start; transition: transform .12s, box-shadow .12s; }
+.pcard:hover { color: var(--torv); transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+.pcard .strip { height: 30px; border-bottom: 1px solid var(--strek); background-position: center; }
+.pcard .strip.plain { background: var(--ull-3); display: flex; align-items: center; padding-left: 14px; }
+.pcard .strip.plain svg { width: 22px; height: 22px; }
+.pcard > :not(.strip) { margin-inline: 16px; }
+.pcard .st { font: 700 11.5px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; margin-top: 6px; }
+.st.aktiv { color: var(--kofte-ink); } .st.ferdig { color: var(--mose); } .st.planlagt { color: var(--fjord); } .st.pause { color: var(--torv-3); }
+.pcard b { font: 600 20px/1.2 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 36; }
+.pcard .pbar { height: 6px; border-radius: 4px; background: var(--ull-3); overflow: hidden; }
+.pcard .pbar i { display: block; height: 100%; background: var(--mose); border-radius: 4px; }
+.pcard .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--torv-3); }
+
+/* Designs */
+.dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.dcard { overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.dcard .pv { background: var(--ull-3); border-bottom: 1px solid var(--strek); position: relative; }
+.dcard .pv svg { width: 100%; height: auto; display: block; }
+.dcard .pv .stamp { position: absolute; right: 12px; bottom: -30px; font-size: 11px; padding: 6px 9px 5px; background: var(--ull-2); }
+.dcard .pv .stamp small { font-size: 15px; }
+.dcard .bd { padding: 16px 16px 16px; display: grid; gap: 8px; align-content: start; }
+.dcard h3 { font-size: 23px; padding-right: 70px; }
+.dcard .ord { font: 600 20px/1.2 var(--hand); color: var(--graphite); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dcard .meta { font-size: 13.5px; color: var(--torv-3); }
+.dcard .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; align-items: center; }
+.empty-row { padding: 22px; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: center; color: var(--torv-2); }
+.empty-row .who { width: 72px; }
+.empty-row p { font-size: 16px; }
+
+/* Coming */
+.soon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.soon { padding: 18px 18px 20px; display: grid; gap: 10px; align-content: start; border: 1.5px dashed var(--strek-2); background: transparent; box-shadow: none; }
+.soon .ic { width: 46px; height: 46px; border-radius: 14px; background: var(--ull-3); color: var(--kofte-ink); display: grid; place-items: center; }
+.soon .ic svg { width: 24px; height: 24px; }
+.soon h3 { font-size: 22px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.soon p { color: var(--torv-2); font-size: 15.5px; }
+
+/* Account */
+.konto { padding: clamp(18px, 3vw, 28px); display: grid; gap: 20px; }
+.krows { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 14px 20px; align-items: center; }
+.krows dt { font: 700 13px/1.2 var(--ui); color: var(--torv-3); letter-spacing: .06em; text-transform: uppercase; }
+.krows dd { margin: 0; font-size: 16.5px; }
+.rename { display: flex; gap: 8px; max-width: 460px; }
+.rename input { flex: 1; }
+.kacts { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--strek); padding-top: 18px; }
+.btn.danger { color: var(--kofte-ink); }
+.btn.danger:hover { background: var(--kofte-wash); }
+
+/* ── logged out ── */
+.pf-out { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: clamp(24px, 5vw, 64px); align-items: start; padding-top: clamp(28px, 5vw, 60px); }
+.pf-out h1 { font-size: clamp(40px, 5.6vw, 68px); margin: 14px 0 16px; }
+.perks { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 18px; }
+.perks li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 14px; align-items: start; }
+.perks .ic { width: 48px; height: 48px; border-radius: 14px; background: var(--ull-3); color: var(--kofte-ink); display: grid; place-items: center; }
+.perks .ic svg { width: 24px; height: 24px; }
+.perks b { display: block; font: 600 20px/1.2 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 36; margin-bottom: 2px; }
+.perks span { color: var(--torv-2); font-size: 16px; }
+.pf-auth { padding: 24px 22px 20px; }
+.pf-loading { padding: 80px 0; display: grid; justify-items: center; gap: 14px; color: var(--torv-3); }
+.pf-loading .who { width: 120px; }
+.linkish { font: inherit; color: var(--kofte-ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .pf-hero, .pf-out { grid-template-columns: minmax(0, 1fr); }
+  .tella-box { grid-template-columns: 96px minmax(0, 1fr); align-items: center; justify-items: stretch; order: -1; }
+  .tella-box .who { width: 96px; order: -1; }
+  .tella-box .bubble { font-size: 19px; }
+  .tella-box .bubble::after { left: -11px; top: 50%; bottom: auto; transform: translateY(-50%) rotate(135deg); }
+  .pf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .soon-grid { grid-template-columns: minmax(0, 1fr); }
+  .cont { grid-template-columns: minmax(0, 1fr); }
+  .cont .go { justify-content: center; }
+  .krows { grid-template-columns: minmax(0, 1fr); gap: 4px 0; }
+  .krows dd + dt { margin-top: 12px; }
+}
+</style>
+</head>
+<body data-page="profil">
+<div data-t-header></div>
+<main class="wrap" id="main"><div class="pf-loading" id="loading"></div></main>
+<div class="toast" id="toast" role="status"></div>
+<div data-t-footer></div>
+
+<script>
+(function () {
+'use strict';
+const T = window.Tella, M = window.TellaMotor, $ = T.$, $$ = T.$$, num = M.num;
+const STATUS = { planlagt: 'Planlagt', aktiv: 'På pinnene', pause: 'I dvale', ferdig: 'Ferdig' };
+let designs = null, designsFailed = false, scrolled = false;
+const main = $('#main');
+$('#loading').innerHTML = `<div class="who">${T.face({ mood: 'teller' })}</div><p>Tella blar i notatboka …</p>`;
+
+function toast(html) {
+  const t = $('#toast');
+  t.innerHTML = html; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 4200);
+}
+const readLog = () => { const l = T.store.get('tella.logg.v1', null); return l && Array.isArray(l.projects) ? l : { version: 1, projects: [] }; };
+const date = (iso, o) => new Date(iso).toLocaleDateString('nb-NO', o || { day: 'numeric', month: 'short', year: 'numeric' });
+
+// ── projects: the same round plan the log walks ──
+const plans = {};
+function planOf(p) {
+  if (!p.design || !p.design.input) return null;
+  if (!plans[p.id]) {
+    try { const pattern = M.raglan(p.design.input); plans[p.id] = { pattern, plan: M.roundPlan(pattern) }; }
+    catch (e) { plans[p.id] = { error: true }; }
+  }
+  return plans[p.id];
+}
+function progressOf(p) {
+  const pl = planOf(p);
+  if (pl && pl.plan) return Math.min(1, (p.pos || 0) / pl.plan.length);
+  const steps = p.pattern ? [].concat.apply([], p.pattern.sections.map(s => s.steps)) : [];
+  if (steps.length) return steps.filter(x => p.done && p.done[x.id]).length / steps.length;
+  return p.status === 'ferdig' ? 1 : null;
+}
+function whereOf(p) {
+  const pl = planOf(p);
+  if (pl && pl.plan) {
+    if ((p.pos || 0) >= pl.plan.length) return 'ferdig strikket';
+    const t = pl.plan[p.pos || 0];
+    return `${t.part.toLowerCase()}${t.n ? ', omgang ' + t.n : ''}`;
+  }
+  const c = p.counters && p.counters[0];
+  return c ? `${c.value} ${c.label.toLowerCase()}` : '';
+}
+// Stitches knitted: every round and row behind the knitter, counted the way the engine counts them.
+function knitted(p) {
+  const pl = planOf(p);
+  if (!pl || !pl.plan) return 0;
+  let n = 0;
+  for (let i = 0; i < Math.min(p.pos || 0, pl.plan.length); i++) { const t = pl.plan[i]; if (t.kind === 'round' || t.kind === 'row') n += t.sts || 0; }
+  return n;
+}
+function colorsOf(cw) {
+  const colors = { '.': cw.palette[cw.main].hex };
+  Object.keys(cw.palette).forEach(k => { if (k !== cw.main) colors[k] = cw.palette[k].hex; });
+  return colors;
+}
+function strip(el, p) {
+  const pl = planOf(p), cw = pl && pl.pattern && pl.pattern.colorwork;
+  if (!cw) return;
+  T.band(el, cw.motif, { palette: colorsOf(cw), w: 7 });
+  el.style.height = '';
+}
+
+// ── designs: the front of the sweater around the name, knitted ──
+const previews = {};
+function preview(d) {
+  if (previews[d.id]) return previews[d.id];
+  let svg;
+  try {
+    const f = M.fromSpec(d.spec);
+    const pat = M.raglan(f.input), cw = pat.colorwork;
+    if (!cw) throw new Error('plain');
+    const rows = M.frontPreview(pat, { sewn: true, crop: 60 }), pad = '.'.repeat(rows[0].length);
+    svg = T.knitSVG([pad, pad].concat(rows, [pad, pad]), colorsOf(cw), 6);
+  } catch (e) {
+    const m = (d.spec.palette || []).find(c => c.key === d.spec.main_color);
+    svg = T.knitSVG(Array(12).fill('.'.repeat(60)), { '.': m ? m.hex : '#e8dcc8' }, 6);
+  }
+  return (previews[d.id] = svg);
+}
+
+// ── Tella's line ──
+function bubble(projects, cur) {
+  const fin = projects.filter(p => p.status === 'ferdig').length;
+  if (cur) return (cur.pos || 0) > 0 ? `Du er på ${whereOf(cur)} på «${cur.name}». Skal vi fortsette?` : `«${cur.name}» venter på å bli lagt opp!`;
+  if (fin) return `${fin === 1 ? 'Et ferdig plagg' : fin + ' ferdige plagg'}! Jeg er stolt av deg.`;
+  if (designs && designs.length) return 'Du har design som venter. Hvilket skal på pinnene først?';
+  return 'Velkommen! Skal vi tegne noe sammen?';
+}
+
+function renderIn(u) {
+  const log = readLog(), projects = log.projects;
+  const open = projects.filter(p => p.status !== 'ferdig').sort((a, b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0));
+  const cur = open.find(p => p.status === 'aktiv') || open[0] || null;
+  const curPl = cur && planOf(cur), curPr = cur ? progressOf(cur) : null;
+  const sts = projects.reduce((a, p) => a + knitted(p), 0);
+  const first = u.name.split(' ')[0];
+  const active = projects.filter(p => p.status === 'aktiv').length, fin = projects.filter(p => p.status === 'ferdig').length;
+  const dList = designs || [];
+  main.innerHTML = `
+  <section class="pf-hero" aria-labelledby="pf-title">
+    <div class="pf-id"><div class="pf-avatar" aria-hidden="true">${T.esc(u.initials || '?')}</div>
+      <div><div class="kicker">Min side · prototype</div><h1 id="pf-title">Hei, ${T.esc(first)}!</h1>
+        <p class="lede">Strikker hos Tella siden ${date(u.created, { month: 'long', year: 'numeric' })}. Her ligger designene Tella har tegnet for deg og prosjektene du strikker.</p></div></div>
+    <div class="tella-box"><div class="bubble">${T.esc(bubble(projects, cur))}</div><div class="who">${T.face({ mood: cur ? 'glad' : fin ? 'fornoyd' : 'glad' })}</div></div>
+  </section>
+  <section class="pf-stats" aria-label="Tall">
+    <div class="stat card"><span class="k">På pinnene</span><b>${active}</b><small>${open.length - active ? `+ ${open.length - active} planlagt eller i dvale` : 'prosjekter i gang'}</small></div>
+    <div class="stat card"><span class="k">Ferdige</span><b>${fin}</b><small>plagg strikket ferdig</small></div>
+    <div class="stat card"><span class="k">Mine design</span><b>${designs ? dList.length : '·'}</b><small>tegnet av Tella for deg</small></div>
+    <div class="stat card"><span class="k">Masker strikket</span><b>${num(sts)}</b><small>talt av Tella, omgang for omgang</small></div>
+  </section>
+  ${cur ? `<section class="cont card" aria-label="Fortsett der du slapp">
+    <div><div class="lab">Fortsett der du slapp</div><h2>${T.esc(cur.name)}</h2>
+      <p>${(cur.pos || 0) > 0 || !curPl ? T.esc(whereOf(cur).replace(/^./, c => c.toUpperCase())) : 'Ikke lagt opp ennå'}${curPr != null ? ` · ${Math.round(curPr * 100)} %` : ''} · sist strikket ${date(cur.updated, { day: 'numeric', month: 'long' })}</p>
+      ${curPr != null ? `<div class="pbar"><i style="width:${curPr * 100}%"></i></div>` : ''}</div>
+    <a class="go" href="logg.html#${encodeURIComponent(cur.id)}">${T.icon('arrow')}Fortsett å strikke</a>
+    ${curPl && curPl.pattern && curPl.pattern.colorwork ? '<div class="strip" data-strip="' + T.esc(cur.id) + '"></div>' : ''}
+  </section>` : ''}
+
+  <section class="pf-sec" id="prosjekter" aria-labelledby="pr-title">
+    <header><h2 id="pr-title">Prosjektene mine</h2><span class="syncnote" id="syncnote" data-state="${T.sync.state}"><i></i><span></span></span></header>
+    ${projects.length ? `<div class="pgrid">${projects.map(p => {
+      const pr = progressOf(p), pl = planOf(p);
+      return `<a class="pcard card" href="logg.html#${encodeURIComponent(p.id)}">
+        <div class="strip${pl && pl.pattern && pl.pattern.colorwork ? '" data-strip="' + T.esc(p.id) + '"' : ' plain"'}>${pl && pl.pattern && pl.pattern.colorwork ? '' : T.ball({ needles: false })}</div>
+        <span class="st ${p.status}">${STATUS[p.status] || ''}</span><b>${T.esc(p.name)}</b>
+        ${pr != null ? `<span class="pbar"><i style="width:${Math.round(pr * 100)}%"></i></span>` : ''}
+        <span class="meta"><span>${T.esc(whereOf(p))}</span><span>${date(p.updated, { day: 'numeric', month: 'short' })}</span></span></a>`;
+    }).join('')}</div>` : `<div class="empty-row card"><div class="who">${T.face({ mood: 'sover', scarf: false, animate: false })}</div><p>Ingen prosjekter ennå. Lag en oppskrift i <a href="design.html">verkstedet</a> og trykk «Begynn å strikke», eller start et prosjekt i <a href="logg.html">strikkeloggen</a>.</p></div>`}
+  </section>
+
+  <section class="pf-sec" id="design" aria-labelledby="de-title">
+    <header><h2 id="de-title">Mine design</h2><p>Hvert design Tella tegner mens du er logget inn, lagres her. Åpne et i verkstedet for å justere det eller begynne å strikke.</p></header>
+    ${!designs ? `<p class="muted">${designsFailed ? 'Fikk ikke hentet designene akkurat nå. <button class="linkish" type="button" data-retry>Prøv igjen</button>' : 'Henter designene …'}</p>`
+      : dList.length ? `<div class="dgrid">${dList.map(d => `<article class="dcard card">
+        <div class="pv">${preview(d)}${d.ok ? '<span class="stamp">Talt over<small>Tella</small></span>' : '<span class="stamp bad">Ikke godkjent</span>'}</div>
+        <div class="bd"><h3>${T.esc(d.title || 'Uten navn')}</h3>
+          <p class="ord">«${T.esc(d.order)}»</p>
+          <p class="meta">${date(d.created)} · str. ${T.esc(d.spec.size)} · ${T.esc((M.YARNS[d.spec.yarn] || { label: d.spec.yarn }).label.toLowerCase())} · ${T.esc(T.modelName(d.model))}</p>
+          <div class="acts"><a class="btn small" href="design.html?design=${encodeURIComponent(d.id)}">${T.icon('arrow')}Åpne i verkstedet</a>
+            <button class="btn ghost small" type="button" data-del="${T.esc(d.id)}">${T.icon('trash')}Slett</button></div></div></article>`).join('')}</div>`
+      : `<div class="empty-row card"><div class="who">${T.face({ mood: 'teller', scarf: false, animate: false })}</div><p>Ingen design ennå. Beskriv en genser i <a href="design.html">verkstedet</a>, så tegner Tella den og legger den her.</p></div>`}
+  </section>
+
+  <section class="pf-sec" id="snart" aria-labelledby="sn-title">
+    <header><h2 id="sn-title">Snart på Min side</h2><p>Kontoen er grunnmuren. Dette bygger vi videre på den.</p></header>
+    <div class="soon-grid">
+      <div class="soon card"><span class="ic">${T.icon('users')}</span><h3>Strikkevenner <span class="tag soon">Kommer</span></h3><p>Følg vennene dine, se hva de har på pinnene, og strikk samme oppskrift sammen: dere ser hvem som har kommet lengst.</p></div>
+      <div class="soon card"><span class="ic">${T.icon('heart')}</span><h3>Ønskelisten <span class="tag soon">Kommer</span></h3><p>Design, garn og oppskrifter du vil strikke en gang, samlet. Del lista med dem som lurer på hva du ønsker deg.</p></div>
+      <div class="soon card"><span class="ic">${T.icon('cart')}</span><h3>Handlekurven <span class="tag soon">Kommer</span></h3><p>Garnlista fra oppskriften rett i kurven hos norske garnbutikker, i riktig mengde og fra samme innfarging.</p></div>
+    </div>
+  </section>
+
+  <section class="pf-sec" id="konto" aria-labelledby="ko-title">
+    <header><h2 id="ko-title">Kontoen</h2></header>
+    <div class="konto card">
+      <dl class="krows">
+        <dt><label for="kName">Navn</label></dt><dd><form class="rename" id="rename"><input type="text" id="kName" maxlength="60" value="${T.esc(u.name)}" autocomplete="name"><button class="btn small" type="submit">Lagre</button></form></dd>
+        <dt>E-post</dt><dd>${T.esc(u.email)}</dd>
+        <dt>Medlem siden</dt><dd>${date(u.created, { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
+        <dt>Medlemskap</dt><dd>Gratis mens Tella er en prototype</dd>
+      </dl>
+      <div class="kacts">
+        <button class="btn small" type="button" id="kExport">${T.icon('download')}Last ned dataene mine</button>
+        <button class="btn ghost small" type="button" id="kOut">${T.icon('logout')}Logg ut</button>
+        <button class="btn ghost small danger" type="button" id="kDel">${T.icon('trash')}Slett kontoen</button>
+      </div>
+    </div>
+  </section>`;
+  $$('[data-strip]', main).forEach(el => { const p = projects.find(q => q.id === el.dataset.strip); if (p) strip(el, p); });
+  drawSyncNote(T.sync.state);
+  bindIn();
+  if (!scrolled && designs && location.hash.length > 1) {
+    scrolled = true;
+    const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (el) el.scrollIntoView();
+  }
+}
+const SYNC = { saving: 'Lagrer …', pending: 'Lagrer …', saved: 'Lagret i kontoen', offline: 'Frakoblet: endringene venter her', error: 'Fikk ikke lagret, prøver igjen', local: '' };
+function drawSyncNote(state) {
+  const el = $('#syncnote'); if (!el) return;
+  el.dataset.state = state; el.lastElementChild.textContent = SYNC[state] || '';
+  el.hidden = !SYNC[state];
+}
+
+function bindIn() {
+  $('#rename').addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await T.account.rename($('#kName').value); toast('Navnet er endret.'); render(); }
+    catch (x) { toast(T.esc(x.friendly || 'Fikk ikke endret navnet akkurat nå.')); }
+  });
+  $('#kExport').addEventListener('click', exportData);
+  $('#kOut').addEventListener('click', async () => {
+    $('#kOut').disabled = true;
+    await T.account.logout();
+    toast('Du er logget ut. Prosjektene og designene ligger trygt i kontoen.');
+  });
+  $('#kDel').addEventListener('click', confirmDelete);
+  $$('[data-del]', main).forEach(b => b.addEventListener('click', async () => {
+    const d = (designs || []).find(x => x.id === b.dataset.del);
+    if (!d || !confirm(`Slette designet «${d.title || 'Uten navn'}»? Prosjekter du har begynt på, blir ikke rørt.`)) return;
+    try {
+      const r = await T.account.api('/designs/' + encodeURIComponent(d.id), { method: 'DELETE' });
+      if (!r.ok) throw new Error(r.status);
+      designs = designs.filter(x => x !== d); render(); toast('Designet er slettet.');
+    } catch (e) { toast('Fikk ikke slettet designet akkurat nå.'); }
+  }));
+  const retry = $('[data-retry]', main); if (retry) retry.addEventListener('click', loadDesigns);
+}
+
+async function exportData() {
+  try {
+    const r = await T.account.api('/me/export');
+    if (!r.ok) throw new Error(r.status);
+    const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `tella-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (e) { toast('Fikk ikke hentet dataene akkurat nå.'); }
+}
+
+function confirmDelete() {
+  let d = $('#delDialog');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'delDialog'; d.className = 't-dialog'; d.setAttribute('aria-label', 'Slett kontoen');
+    document.body.appendChild(d);
+  }
+  d.innerHTML = `<button class="t-dialog-x" type="button" aria-label="Lukk">${T.icon('x')}</button><div class="t-dialog-body"><form class="t-auth" novalidate>
+    <div class="t-auth-head"><span class="t-auth-face">${T.face({ mini: true, mood: 'oi', animate: false, title: 'Tella' })}</span><div><h2>Slette kontoen?</h2><p>Alt i kontoen forsvinner: designene, prosjektene og innloggingen. Det kan ikke angres.</p></div></div>
+    <label class="field"><span>Skriv passordet for å bekrefte</span><input type="password" name="password" autocomplete="current-password" required></label>
+    <p class="t-auth-err" role="alert"></p>
+    <button class="btn primary" type="submit">Slett kontoen for godt</button>
+    <p class="t-auth-fine">Vil du ta vare på noe først? <button type="button" class="linkish" data-export>Last ned dataene dine</button>.</p></form></div>`;
+  const form = $('form', d), err = $('.t-auth-err', d);
+  $('.t-dialog-x', d).addEventListener('click', () => d.close());
+  $('[data-export]', d).addEventListener('click', exportData);
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('button[type="submit"]', form); btn.disabled = true; err.textContent = '';
+    try { await T.account.remove(form.password.value); d.close(); toast('Kontoen er slettet, med alt som lå i den.'); }
+    catch (x) { err.textContent = x.friendly || 'Fikk ikke kontakt med Tella akkurat nå.'; }
+    finally { btn.disabled = false; }
+  });
+  d.showModal();
+  form.password.focus();
+}
+
+function renderOut() {
+  main.innerHTML = `<section class="pf-out" aria-labelledby="po-title">
+    <div><div class="kicker">Min side · prototype</div><h1 id="po-title">Alt du strikker, på ett sted</h1>
+      <p class="lede">Med en konto lagres hvert design Tella tegner for deg, og strikkeloggen følger deg fra mobilen i sofaen til PC-en på jobben.</p>
+      <ul class="perks">
+        <li><span class="ic">${T.icon('sparkle')}</span><div><b>Mine design</b><span>Alt Tella tegner mens du er logget inn, lagret og klart til å strikkes.</span></div></li>
+        <li><span class="ic">${T.icon('check')}</span><div><b>Prosjektene følger deg</b><span>Omgangen du er på, på alle enhetene dine. Det du har i loggen her fra før, blir med inn.</span></div></li>
+        <li><span class="ic">${T.icon('users')}</span><div><b>Snart: venner, ønskeliste og handlekurv</b><span>Kontoen er grunnmuren for det som kommer.</span></div></li>
+        <li><span class="ic">${T.icon('download')}</span><div><b>Ditt, ikke vårt</b><span>Last ned eller slett alt når du vil. Ingen reklame, ingen deling.</span></div></li>
+      </ul></div>
+    <div class="card pf-auth" id="pfAuth"></div>
+  </section>`;
+  T.account.form($('#pfAuth'), 'register', null, null);
+}
+
+function render() {
+  const u = T.account.user;
+  if (u) renderIn(u); else renderOut();
+}
+
+async function loadDesigns() {
+  if (!T.account.user) return;
+  designsFailed = false;
+  try {
+    const r = await T.account.api('/designs');
+    if (r.ok) designs = r.data.designs; else designsFailed = true;
+  } catch (e) { designsFailed = true; }
+  if (T.account.user) render();
+}
+
+document.addEventListener('tella:account', e => {
+  const { user, reason } = e.detail;
+  if (!user) { designs = null; render(); return; }
+  if (reason === 'offline') { designsFailed = true; render(); return; }
+  if (reason === 'rename') return;
+  if (!designs || e.detail.changed) { designs = null; render(); loadDesigns(); } else render();
+});
+document.addEventListener('tella:sync', e => drawSyncNote(e.detail.state));
+T.sync.start(() => { if (T.account.user) render(); });
+if (T.account.user) render();       // the remembered login draws at once; the service confirms it
+window.TellaProfil = { render, get designs() { return designs; } };
+})();
+</script>
+</body>
+</html>

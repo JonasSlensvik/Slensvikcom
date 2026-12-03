@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tella.css?v=20261203b">
-<script src="assets/tella.js?v=20261203e"></script>
+<link rel="stylesheet" href="assets/tella.css?v=20261203c">
+<script src="assets/tella.js?v=20261203f"></script>
 <script src="assets/motor.js?v=20261203f"></script>
 <style>
 .lh { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: end; padding-top: clamp(28px, 5vw, 60px); }
@@ -20,6 +20,14 @@
 .lh .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .local { margin-top: 14px; font-size: 14.5px; color: var(--torv-3); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .local button { font: 600 14px/1 var(--ui); color: var(--torv-2); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px; }
+.sync { display: inline-flex; gap: 8px; align-items: center; color: var(--torv-2); }
+.sync i { width: 9px; height: 9px; border-radius: 50%; background: var(--torv-3); flex: none; }
+.sync[data-state="saved"] i { background: var(--mose); }
+.sync[data-state="saving"] i, .sync[data-state="pending"] i { background: var(--ringblom); animation: pulse 1s ease-in-out infinite; }
+.sync[data-state="offline"] i, .sync[data-state="error"] i { background: var(--kofte); }
+.sync button { padding: 0 2px; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .sync i { animation: none !important; } }
 .lg { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; margin-top: clamp(26px, 4vw, 40px); align-items: start; }
 .plist { display: grid; gap: 10px; position: sticky; top: 84px; }
 .pitem { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--strek); background: var(--ull-2); cursor: pointer; display: grid; gap: 6px; color: var(--torv); font: inherit; box-shadow: var(--shadow); }
@@ -147,7 +155,7 @@ details.extra summary { cursor: pointer; font: 700 15px/1.3 var(--ui); color: va
       <div class="kicker">Strikkeloggen · prototype</div>
       <h1 id="l-title">Hvor var jeg nå?</h1>
       <p class="lede">Prosjektene dine på ett sted. Begynner du på en oppskrift fra verkstedet, viser loggen nøyaktig hva du skal strikke på omgangen du er på, maske for maske i mønsterbordet.</p>
-      <p class="local"><span>Lagres bare i denne nettleseren.</span><button type="button" id="export">Last ned sikkerhetskopi</button><button type="button" id="importBtn">Hent fra fil</button><input type="file" id="importFile" accept="application/json" hidden></p>
+      <p class="local"><span class="sync" id="sync" data-state="local" aria-live="polite"><i></i><span>Lagres bare i denne nettleseren.</span></span><button type="button" id="export">Last ned sikkerhetskopi</button><button type="button" id="importBtn">Hent fra fil</button><input type="file" id="importFile" accept="application/json" hidden></p>
     </div>
     <div class="acts"><button class="btn primary" type="button" id="newProj">Nytt prosjekt</button></div>
   </section>
@@ -168,7 +176,8 @@ if (location.hash.length > 1 && log.projects.some(p => p.id === location.hash.sl
 let wakeLock = null, wantWake = false;
 
 $('#newProj').innerHTML = T.icon('plus') + 'Nytt prosjekt';
-const save = () => { if (!T.store.set(KEY, log)) toast('Nettleseren lar meg ikke lagre her (privat modus?).'); };
+// Every change is written here first; with an account, Tella.sync sends it on to the service.
+const save = () => { if (!T.store.set(KEY, log)) toast('Nettleseren lar meg ikke lagre her (privat modus?).'); T.sync.touch(); };
 const active = () => log.projects.find(p => p.id === log.active) || log.projects[0];
 const now = () => new Date().toISOString();
 const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -409,14 +418,14 @@ function bind(p) {
   $('#pStatus').addEventListener('change', e => { p.status = e.target.value; p.updated = now(); save(); render(); });
   $('#cPlus').addEventListener('click', () => bump(p, 1));
   $('#cMinus').addEventListener('click', () => bump(p, -1));
-  $('#cZero').addEventListener('click', () => { if (confirm('Sette telleren til null?')) { p.counters[p.counterIdx || 0].value = 0; save(); render(); } });
+  $('#cZero').addEventListener('click', () => { if (confirm('Sette telleren til null?')) { p.counters[p.counterIdx || 0].value = 0; p.updated = now(); save(); render(); } });
   $('#cAdd').addEventListener('click', () => {
     const name = prompt('Hva skal telleren telle?', 'Gjentakelser');
     if (!name) return;
     p.counters.push({ id: 'c' + (p.counters.length + 1), label: name.trim().slice(0, 30), value: 0 });
-    p.counterIdx = p.counters.length - 1; save(); render();
+    p.counterIdx = p.counters.length - 1; p.updated = now(); save(); render();
   });
-  const pick = $('#cPick'); if (pick) pick.addEventListener('change', e => { p.counterIdx = +e.target.value; save(); render(); });
+  const pick = $('#cPick'); if (pick) pick.addEventListener('change', e => { p.counterIdx = +e.target.value; p.updated = now(); save(); render(); });
   $$('[data-step]').forEach(cb => cb.addEventListener('change', () => {
     p.done[cb.dataset.step] = cb.checked; p.updated = now();
     // A finished step starts the round counter afresh for the next one.
@@ -428,7 +437,7 @@ function bind(p) {
   $$('[data-f]').forEach(inp => inp.addEventListener('change', () => { p[inp.dataset.f] = inp.value; p.updated = now(); save(); }));
   $('#pDel').addEventListener('click', () => {
     if (!confirm(`Slette «${p.name}»? Det kan ikke angres.`)) return;
-    log.projects = log.projects.filter(q => q !== p); log.active = log.projects[0] && log.projects[0].id; save(); render();
+    log.projects = log.projects.filter(q => q !== p); log.active = log.projects[0] && log.projects[0].id; save(); T.sync.removed(p.id); render();
   });
   const w = $('#wake'); if (w) w.addEventListener('change', e => setWake(e.target.checked));
 }
@@ -475,6 +484,38 @@ $('#importFile').addEventListener('change', e => {
     toast(`Hentet ${fresh.length} prosjekt${fresh.length === 1 ? '' : 'er'}.`);
   }).catch(() => toast('Fila ser ikke ut som en sikkerhetskopi fra strikkeloggen.'));
 });
+// ── the account: projects follow the knitter between devices ──
+const SYNC = {
+  saving: () => 'Lagrer i kontoen …', pending: () => 'Lagrer i kontoen …',
+  saved: u => `Lagret i kontoen til ${T.esc(u.name)}. Prosjektene følger deg til mobilen og PC-en.`,
+  offline: () => 'Frakoblet. Endringene ligger her og sendes når nettet er tilbake.',
+  error: () => 'Fikk ikke lagret i kontoen akkurat nå. Prøver igjen om litt.',
+  local: () => 'Lagres bare i denne nettleseren. <button type="button" data-login>Logg inn</button> så følger prosjektene deg til mobilen og PC-en.',
+};
+function drawSync(state) {
+  const el = $('#sync'), u = T.account.user, st = u ? state : 'local';
+  el.dataset.state = st;
+  el.lastElementChild.innerHTML = (SYNC[st] || SYNC.local)(u || {});
+}
+document.addEventListener('tella:sync', e => {
+  drawSync(e.detail.state);
+  if (e.detail.linked) toast(`${e.detail.linked === 1 ? 'Prosjektet' : `De ${e.detail.linked} prosjektene`} fra denne enheten er lagt inn i kontoen din.`);
+});
+$('#sync').addEventListener('click', e => { if (e.target.closest('[data-login]')) T.account.open('register', 'Med en konto følger prosjektene dine deg, på mobilen og på PC-en.'); });
+// A merge from the account re-draws the log, but not under someone typing a note.
+let pendingDraw = false;
+const typing = () => document.activeElement && document.activeElement.closest('#app input, #app textarea, #app select');
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingDraw && !typing()) { pendingDraw = false; render(); } }, 0));
+let hashShown = log.active === location.hash.slice(1);
+T.sync.start(next => {
+  log = next && Array.isArray(next.projects) ? next : { version: 1, projects: [] };
+  // logg.html#<id> for a project that only the account had: show it once it has arrived.
+  const want = location.hash.slice(1);
+  if (!hashShown && want && log.projects.some(p => p.id === want)) { log.active = want; hashShown = true; }
+  Object.keys(plans).forEach(k => delete plans[k]);
+  if (typing()) pendingDraw = true; else render();
+});
+drawSync(T.sync.state);
 render();
 window.TellaLogg = { get log() { return log; }, example, go: d => go(active(), d), planOf: () => planOf(active()) };
 })();

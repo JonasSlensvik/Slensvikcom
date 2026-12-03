@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tella.css?v=20261203b">
-<script src="assets/tella.js?v=20261203e"></script>
+<link rel="stylesheet" href="assets/tella.css?v=20261203c">
+<script src="assets/tella.js?v=20261203f"></script>
 <script src="assets/motor.js?v=20261203f"></script>
 <style>
 .ws-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
@@ -102,6 +102,9 @@
 .ip-note { margin-top: 14px; font-size: 15px; color: var(--torv-2); border-left: 3px solid var(--ringblom); padding: 4px 0 4px 12px; max-width: 70ch; }
 .ai-origin { font-size: 14px; color: var(--torv-2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ai-origin b { color: var(--torv); }
+.ai-origin .keep { font: 700 14px/1.2 var(--ui); color: var(--kofte-ink); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ai-origin .kept { color: var(--mose); font-weight: 700; display: inline-flex; gap: 4px; align-items: center; }
+.ai-origin .kept svg { width: 15px !important; height: 15px !important; color: var(--mose) !important; }
 .abbr { margin-top: 30px; font-size: 14.5px; color: var(--torv-2); line-height: 1.6; padding: 14px 16px; background: var(--ull-3); border-radius: 12px; }
 .abbr b { color: var(--torv); }
 
@@ -188,7 +191,7 @@
         </div>
         <p class="progress" id="progress" hidden><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="progressText"></span><span class="secs" id="progressSecs"></span></p>
         <div class="understood" id="understood" aria-live="polite"></div>
-        <p class="proto-note"><span data-icon="sparkle"></span><span>Tella bruker Claude Opus 5.5 fra Anthropic til å lese bestillingen og tegne mønsteret, og teller over alt før du får det. Bestillingen lagres hos oss i 30 dager; skriv ikke inn sensitive opplysninger. <a href="modellprove.html">Hvorfor Opus? Se modellprøven →</a></span></p>
+        <p class="proto-note"><span data-icon="sparkle"></span><span>Tella bruker Claude Opus 5.5 fra Anthropic til å lese bestillingen og tegne mønsteret, og teller over alt før du får det. Bestillingen lagres hos oss i 30 dager; har du konto, ligger designet i Mine design til du sletter det. Skriv ikke inn sensitive opplysninger. <a href="modellprove.html">Hvorfor Opus? Se modellprøven →</a></span></p>
       </form>
     </div>
     <div class="tella-box" aria-live="polite">
@@ -375,7 +378,8 @@ function bindOrder() {
 }
 
 // ── Tella's AI: the order goes to the endpoint (Claude Opus 5.5 + the Maskekontroll on the iMac), the page polls ──
-const TELLA_API = new URLSearchParams(location.search).get('api') || 'https://api.slensvik.com/tella';
+// With an account the request carries the session, and the service saves the design in Mine design as it is drawn.
+const TELLA_API = T.API;
 let asking = null;
 function progress(text) {
   const p = $('#progress');
@@ -409,12 +413,12 @@ async function askTella(text) {
   busy(true); clearTimeout(moodTimer);
   setTella('teller', 'Jeg leser bestillingen …'); progress('Sender bestillingen …');
   try {
-    const r = await fetch(`${TELLA_API}/design`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order: text }) });
+    const r = await fetch(`${TELLA_API}/design`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order: text }) });
     const js = await r.json().catch(() => ({}));
     if (r.status !== 202) throw Object.assign(new Error(js.error || `HTTP ${r.status}`), { friendly: js.error });
     const job = await poll(js.job);
     if (job.status !== 'done' || !job.spec) throw Object.assign(new Error(job.error || 'failed'), { friendly: job.error });
-    const a = { spec: job.spec, order: text, model: 'Claude Opus 5.5', config: 'live', seconds: job.seconds, answers: job.answers };
+    const a = { spec: job.spec, order: text, model: 'Claude Opus 5.5', config: 'live', seconds: job.seconds, answers: job.answers, saved: job.saved || null };
     applyAI(a);
     T.store.set('tella.design.ai', a);
     update();
@@ -436,16 +440,51 @@ function applyAI(a) {
   $('#orderText').value = a.order;
   $('#understood').innerHTML = '<span class="lab">Tella forsto:</span>' + sp.understood.map(x => `<span class="u">${T.esc(x)}</span>`).join('')
     + (sp.unsupported || []).map(x => `<span class="u no">${T.esc(x)}</span>`).join('');
+  drawOrigin();
+}
+// Where the design came from, and whether it is in Mine design.
+function drawOrigin() {
+  const a = ai;
+  if (!a) return;
   const how = a.config === 'live'
     ? `Tegnet av <b>${T.esc(a.model)}</b>${a.seconds ? ` på ${Math.round(a.seconds)} s` : ''}${a.answers > 1 ? ` (${a.answers} forsøk)` : ''}, talt over av Tella.`
-    : `Tegnet av <b>${T.esc(a.model)}</b> i modellprøven, talt over av Tella. <a href="modellprove.html">Se alle modellene →</a>`;
+    : a.config === 'saved'
+      ? `Fra Mine design: tegnet av <b>${T.esc(a.model)}</b>, talt over av Tella.`
+      : `Tegnet av <b>${T.esc(a.model)}</b> i modellprøven, talt over av Tella. <a href="modellprove.html">Se alle modellene →</a>`;
+  const keep = a.saved ? `<a class="kept" href="profil.html#design">${T.icon('check')}Lagret i Mine design</a>`
+    : T.account.user ? '<button class="keep" type="button" data-keep>Lagre i Mine design</button>'
+      : '<button class="keep" type="button" data-keep-login>Logg inn for å lagre designet</button>';
   let note = $('#order .ai-origin');
   if (!note) {
     note = document.createElement('p'); note.className = 'ai-origin';
     $('#order .proto-note').insertAdjacentElement('beforebegin', note);
   }
-  note.innerHTML = `${T.icon('sparkle')}<span>${how}</span>`;
+  note.innerHTML = `${T.icon('sparkle')}<span>${how}</span>${keep}`;
   note.querySelector('svg').style.cssText = 'width:16px;height:16px;color:var(--ringblom);flex:none';
+}
+async function keepDesign() {
+  if (!ai || ai.saved || !T.account.user) return;
+  try {
+    const r = await T.account.api('/designs', { method: 'POST', body: { order: ai.order, spec: ai.spec, model: ai.model } });
+    if (!r.ok) { toast(T.esc(r.data.error || 'Fikk ikke lagret designet.')); return; }
+    ai.saved = r.data.id; T.store.set('tella.design.ai', ai); drawOrigin();
+    toast(r.data.existing ? 'Designet lå allerede i Mine design.' : 'Lagret i Mine design. <a href="profil.html#design">Se Min side</a>');
+  } catch (e) { toast('Fikk ikke kontakt med Tella. Prøv igjen om litt.'); }
+}
+// A design saved in the account: design.html?design=<id> (from Min side).
+async function loadSaved() {
+  const id = new URLSearchParams(location.search).get('design');
+  if (!id || (ai && ai.saved === id)) return false;
+  await T.account.check();
+  if (!T.account.user) { T.account.open('login', 'Logg inn for å åpne designet fra Min side.'); return false; }
+  try {
+    const r = await T.account.api('/designs/' + encodeURIComponent(id));
+    if (!r.ok) { toast(T.esc(r.data.error || 'Fant ikke designet.')); return false; }
+    const d = r.data;
+    applyAI({ spec: d.spec, order: d.order, model: T.modelName(d.model), config: 'saved', saved: d.id, seconds: d.seconds });
+    T.store.set('tella.design.ai', ai);
+    return true;
+  } catch (e) { toast('Fikk ikke kontakt med Tella. Prøv igjen om litt.'); return false; }
 }
 function readOrder(text) {
   const r = M.readOrder(text);
@@ -684,7 +723,7 @@ function saveToLog() {
     pattern: { title: 'Raglangenser ovenfra', spec: { size: s.size, fit: s.fit, yarn: s.yarn }, sections: p.sections.map((sec, si) => ({ title: sec.title, steps: sec.steps.map((x, i) => ({ id: x.id, idx: `${si + 1}.${i + 1}`, sub: x.sub || null, text: x.text, count: x.claim && !x.claim.off ? x.claim.total : null, rounds: x.rounds || null })) })) },
     done: {}, current: null,
     // The whole design, so the log can rebuild the round plan and guide the knitting round by round.
-    design: { engine: M.ENGINE, input, title: ai ? ai.spec.title : 'Raglangenser ovenfra', tasks: plan.length }, pos: 0,
+    design: { engine: M.ENGINE, input, title: ai ? ai.spec.title : 'Raglangenser ovenfra', tasks: plan.length, saved: ai && ai.saved || null }, pos: 0,
   };
   if (ai) proj.yarn = p.materials.colors.map(c => `${c.name} ${c.skeins} n.`).join(', ');
   const log = T.store.get('tella.logg.v1', { version: 1, projects: [] });
@@ -703,6 +742,18 @@ function bindTools() {
   $('#doc').addEventListener('click', e => { if (e.target.closest('[data-expand]')) { expandSame = true; renderDoc(shown, result); } });
   $('#print').addEventListener('click', () => window.print());
   $('#save').addEventListener('click', saveToLog);
+  $('#order').addEventListener('click', e => {
+    if (e.target.closest('[data-keep]')) keepDesign();
+    else if (e.target.closest('[data-keep-login]')) T.account.open('register', 'Med en konto lagres hvert design Tella tegner for deg i Mine design.');
+  });
+  // Logging in here keeps the design on the page (if Tella drew it just now) and shows the account's state.
+  document.addEventListener('tella:account', e => {
+    if (e.detail.reason === 'login' || e.detail.reason === 'register') {
+      if (new URLSearchParams(location.search).get('design')) loadSaved().then(ok => { if (ok) update(); });
+      else if (ai && ai.config === 'live' && !ai.saved) keepDesign();
+    }
+    drawOrigin();
+  });
   $('#copy').addEventListener('click', () => {
     const txt = plainText(shown);
     const done = () => toast('Oppskriften er kopiert.');
@@ -731,6 +782,7 @@ const saved = !new URLSearchParams(location.search).get('ai') && T.store.get('te
 if (saved && saved.spec) { try { applyAI(saved); } catch (e) { T.store.del('tella.design.ai'); } }
 update(true);
 loadAI().then(ok => { if (ok) update(); });
+loadSaved().then(ok => { if (ok) update(); });
 window.TellaDesign = { get pattern() { return pattern; }, get result() { return result; }, setMode(m) { $(`#mode [data-mode="${m}"]`).click(); },
   apply(a) { applyAI(a); update(true); } };
 })();

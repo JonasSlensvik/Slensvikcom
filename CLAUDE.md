@@ -226,7 +226,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     applies the spec (`applyAI`) and keeps it in localStorage `tella.design.ai`. When the endpoint is down or over its cap it
     falls back to the old keyword reader (`readOrder`). `?api=http://127.0.0.1:8790/tella` points it at a local service for QA,
     and `TellaDesign.apply(a)` puts a saved design on the page without spending a request, `regn.html` (Regnestua), `logg.html` (Strikkeloggen: localStorage `tella.logg.v1`, wake lock,
-    space / arrows / foot pedal, JSON backup), `designsprak.html` (the brand book), `modellprove.html` (the model trial:
+    space / arrows / foot pedal, JSON backup, synced to the account when logged in), `profil.html` (Min side, below), `designsprak.html` (the brand book), `modellprove.html` (the model trial:
     scoreboard, price vs time, every model's band knitted out; reads `data/modellprove.json`, written by ENEXT
     `research/strikk/bakeoff.py --publish`; chart colours validated with the dataviz palette check, all pairs, both themes).
   - **Colourwork** (2026-12-03): a spec (`fromSpec`, the format the AI writes) can carry one band below the underarms, the same
@@ -247,6 +247,33 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     whenever an existing design's plan could change: the log then warns knitters who are mid-project. Projects saved before
     this have only step texts and keep the old checklist with counters. `TellaLogg.example()` makes a JONAS colourwork project
     that starts in the band.
+  - **Accounts and Min side** (2026-12-03): e-mail + password accounts on the Tella service (ENEXT `tella/accounts.py`, Postgres
+    schema `tella`, runbook ENEXT `docs/tella.md` → Accounts). The session is an HttpOnly cookie (`tella_session`, `Path=/tella`)
+    on api.slensvik.com, which is same-site with slensvik.com, so every call to the service goes with `credentials: 'include'`.
+    In `tella.js`: `Tella.API` (the service base; `?api=` overrides it only on a page served from 127.0.0.1/localhost and only
+    with a localhost service, kept in sessionStorage `tella.api`: a crafted link must never send a password elsewhere),
+    `Tella.account` (`user`, `api(path, {method, body})`, `check()`, `open(mode, note)` = the login dialog, `form(el, mode)` =
+    the same form inline, `rename`, `logout`, `remove`; localStorage `tella.konto` caches name and initials for the header;
+    every page's header checks the session and shows initials linking to Min side, or «Logg inn»; events `tella:account`
+    with `reason` check / login / register / logout / deleted / expired / offline / rename) and `Tella.sync` (`start(onMerge)`,
+    `touch()`, `removed(id)`, `flush()`, `state`, event `tella:sync`). The sync keeps localStorage `tella.logg.v1` as the working
+    copy and mirrors each project to the account: a project is dirty when its key-sorted JSON differs from what the service last
+    confirmed (`tella.sync.v1`: uid, revs, seen, gone); pushes are debounced 1.5 s, a closing page flushes by keepalive POST
+    (text/plain, no preflight), load / login / return to the tab pull. The service refuses a save against an old revision
+    (409) and the device settles it by the projects' own `updated` (last write wins); deletions are tombstones (410 on a stale
+    save). The first login on a device uploads its local projects; logging out keeps only what never reached the account; a
+    different account's synced projects are dropped from the device. `logg.html` calls `Tella.sync.touch()` from `save()` and
+    shows the state under the title. The workshop sends the session with each order, so a logged-in knitter's design is saved
+    as it is drawn (`job.saved`); «Lagre i Mine design» keeps one drawn before logging in (the service re-validates and
+    re-counts it); `design.html?design=<id>` opens a saved one; a project started from it carries `design.saved`.
+    `profil.html` (Min side): greeting, stats (på pinnene, ferdige, design, masker strikket = sum of the stitch counts of every
+    round and row behind the knitter, from `roundPlan`), «Fortsett der du slapp», project cards, design cards with the front
+    knitted around the name (`frontPreview` with `crop`), «Snart» cards (strikkevenner, ønskeliste, handlekurv) and the account
+    (rename, export JSON, log out, delete with password). Logged out it shows the pitch and the sign-up form.
+    QA: sign up and sync need the local service (`?api=http://127.0.0.1:8790/tella` on a page served from :8765); a
+    multi-page, two-device check needs one Chrome profile per device and a clean `Browser.close` (Chrome writes cookies to
+    disk late, so a killed browser can come back logged out). Delete QA accounts afterwards (`delete from tella.users where
+    email like 'qa+%@example.com'`).
   - Tests: `cd strikk && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -e "load('assets/motor.js')"
     test/motor-test.js`, `… test/colorwork-test.js` and `… test/plan-test.js`. The plan test runs every variant and checks that
     each part's rounds match the simulator, each step ends on its promised count, and band segments cover each round exactly. Every size × fit × yarn × rib × short rows must pass every check, every AI
