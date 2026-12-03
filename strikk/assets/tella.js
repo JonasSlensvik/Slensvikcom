@@ -173,7 +173,11 @@ function chartSVG(rows, colors, opts) {
     for (let x = 0; x < w; x++) { const n = w - x; if (n === 1 || n % o.every === 0) nums += `<text x="${x * c + c / 2}" y="${h * c + 13}" text-anchor="middle">${n}</text>`; }
     for (let y = 0; y < h; y++) { const n = y + 1; if (n === 1 || n % o.every === 0) nums += `<text x="${w * c + 6}" y="${y * c + c / 2 + 4}">${n}</text>`; }
   }
-  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Diagram, ${w} masker × ${h} omganger"><g>${cells}</g><g fill="none" stroke="rgba(0,0,0,.28)">${grid}</g><g font-family="Figtree, sans-serif" font-size="9.5" font-weight="700" fill="currentColor" opacity=".6">${nums}</g></svg>`;
+  // highlight: the row you are knitting, outlined in marigold with a pointer on the right.
+  const r = o.highlight;
+  const hl = r != null && r >= 0 && r < h
+    ? `<rect x="-1.5" y="${r * c - 1.5}" width="${w * c + 3}" height="${c + 3}" rx="2" fill="none" stroke="#d99a2b" stroke-width="3"/><path d="M-12 ${r * c + c / 2 - 5} l8 5 l-8 5 z" fill="#d99a2b"/>` : '';
+  return `<svg class="chart-svg" viewBox="-13 -2 ${W + 15} ${H + 4}" width="${W + 15}" height="${H + 4}" role="img" aria-label="Diagram, ${w} masker × ${h} omganger"><g>${cells}</g><g fill="none" stroke="rgba(0,0,0,.28)">${grid}</g><g font-family="Figtree, sans-serif" font-size="9.5" font-weight="700" fill="currentColor" opacity=".6">${nums}</g>${hl}</svg>`;
 }
 
 // Motif charts. Traditional elements (lus, tenner, ruter, the eight-petal rose), drawn for Tella.

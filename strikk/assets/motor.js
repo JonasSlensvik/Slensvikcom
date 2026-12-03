@@ -449,6 +449,14 @@ function resolve(input) {
   return s;
 }
 
+const INC_TEXT = {
+  A: '*Strikk til 1 m før merket, øk 1 m, strikk 2 m, øk 1 m*, gjenta fra * til * ved alle fire merkene, og strikk ut omgangen.',
+  B: 'Strikk til 1 m før merke 1, øk 1 m. Strikk til merke 2, strikk 1 m, øk 1 m. Strikk til 1 m før merke 3, øk 1 m. Strikk til merke 4, strikk 1 m, øk 1 m, og strikk ut omgangen.',
+  C: 'Strikk til merke 1, strikk 1 m, øk 1 m. Strikk til 1 m før merke 2, øk 1 m. Strikk til merke 3, strikk 1 m, øk 1 m. Strikk til 1 m før merke 4, øk 1 m, og strikk ut omgangen.',
+};
+const INC_WHAT = { A: 'bol og ermer, 8 m', B: 'bare bolen, 4 m', C: 'bare ermene, 4 m' };
+const DEC_TEXT = 'Strikk 1 m, 2 m vridd rett sammen, strikk til 3 m før merket, 2 m rett sammen, strikk 1 m = 2 m felt.';
+
 function partsText(c) {
   return `bakstykket ${c.bak}, ermene ${c.venstre} + ${c.hoyre}, forstykket ${c.for}`;
 }
@@ -585,9 +593,9 @@ function raglan(input) {
     });
   }
 
-  const incA = 'Økeomgang A (8 m økt): *Strikk til 1 m før merket, øk 1 m, strikk 2 m, øk 1 m*, gjenta fra * til * ved alle fire merkene, og strikk ut omgangen.';
-  const incB = 'Økeomgang B (bare bolen, 4 m økt): Strikk til 1 m før merke 1, øk 1 m. Strikk til merke 2, strikk 1 m, øk 1 m. Strikk til 1 m før merke 3, øk 1 m. Strikk til merke 4, strikk 1 m, øk 1 m, og strikk ut omgangen.';
-  const incC = 'Økeomgang C (bare ermene, 4 m økt): Strikk til merke 1, strikk 1 m, øk 1 m. Strikk til 1 m før merke 2, øk 1 m. Strikk til merke 3, strikk 1 m, øk 1 m. Strikk til 1 m før merke 4, øk 1 m, og strikk ut omgangen.';
+  const incA = `Økeomgang A (8 m økt): ${INC_TEXT.A}`;
+  const incB = `Økeomgang B (bare bolen, 4 m økt): ${INC_TEXT.B}`;
+  const incC = `Økeomgang C (bare ermene, 4 m økt): ${INC_TEXT.C}`;
   const phase = (kind, times, ev) => {
     if (times <= 0) return;
     const per = kind === 'A' ? { bakA: 1, venstre: 2, for: 2, hoyre: 2, bakB: 1 }
@@ -602,7 +610,7 @@ function raglan(input) {
     step(bs, {
       phase: 'baerestykke', defines: first ? [kind] : [],
       text: `${first ? def + '\n' : ''}${how} = **${tot()} m** (${partsText(c)}).`,
-      ops: [{ op: 'inc', per, times, every: ev }],
+      ops: [{ op: 'inc', per, times, every: ev, kind }],
       claim: { total: tot(), parts: Object.assign({}, c) }, rounds: times * ev,
     });
   };
@@ -681,7 +689,7 @@ function raglan(input) {
       });
       out.push({
         phase: 'erme',
-        text: `Fellingsomgang: Strikk 1 m, 2 m vridd rett sammen, strikk til 3 m før merket, 2 m rett sammen, strikk 1 m = 2 m felt.\n${every === 1 ? 'Strikk fellingsomgangen på hver omgang' : `Strikk fellingsomgangen og så ${every - 1} omg glattstrikk. Gjenta disse ${every} omgangene`} til sammen ${D} ${D === 1 ? 'gang' : 'ganger'} = **${Wst} m**.`,
+        text: `Fellingsomgang: ${DEC_TEXT}\n${every === 1 ? 'Strikk fellingsomgangen på hver omgang' : `Strikk fellingsomgangen og så ${every - 1} omg glattstrikk. Gjenta disse ${every} omgangene`} til sammen ${D} ${D === 1 ? 'gang' : 'ganger'} = **${Wst} m**.`,
         ops: [{ op: 'dec', per: 2, times: D, every }], claim: { total: Wst }, rounds: D * every,
       });
     }
@@ -761,6 +769,126 @@ function materialsOf(p) {
     needles: [`Rundpinne ${mm(s.needle)} mm, 40 og 80 cm`, `Rundpinne ${mm(s.ribNeedle)} mm, 40 og 80 cm`, `Strømpepinner ${mm(s.ribNeedle)} og ${mm(s.needle)} mm (eller lang rundpinne til magic loop)`],
     notions: ['5 maskemarkører (én i en annen farge)', 'Hjelpetråd', 'Stoppenål'],
   };
+}
+
+// ─── the round plan: the pattern unrolled, one task per round, row or action ──────────────────────────
+// What the knitter does next, in knitting order: every round (with its own instruction and the stitch count after
+// it), every short row, and the one-off actions (cast on, divide, pick up, bind off, finishing). Colourwork rounds
+// carry the round's colours in knitting order, cut into segments at the markers. The tracker (logg.html) walks it.
+// ENGINE changes whenever the plan of an existing design could change, so the tracker can warn a knitter mid-project.
+const ENGINE = 'raglan-2026-12-03';
+
+function bandSegments(row, where, n, panel, nameRow) {
+  const out = [];
+  const cut = (from, to, label) => { if (to > from) out.push({ label, from, to, rle: rle(row.slice(from, to)) }); };
+  if (where === 'sleeve') {
+    cut(0, 1, 'Sømmasken under ermet');
+    cut(1, n, 'Rundt ermet');
+    return out;
+  }
+  const q = n / 4, t = 3 * n / 4;
+  cut(0, q, 'Bakstykket, mot venstre side');
+  cut(q, q + 1, 'Sømmasken i venstre side');
+  if (panel && nameRow) {
+    cut(q + 1, panel.start, 'Forstykket');
+    cut(panel.start, panel.start + panel.P, 'Navnefeltet');
+    cut(panel.start + panel.P, t, 'Forstykket');
+  } else cut(q + 1, t, 'Forstykket');
+  cut(t, t + 1, 'Sømmasken i høyre side');
+  cut(t + 1, n, 'Bakstykket, til omgangsstart');
+  return out;
+}
+function rle(str) {
+  const out = [];
+  for (const ch of str) { if (out.length && out[out.length - 1][0] === ch) out[out.length - 1][1]++; else out.push([ch, 1]); }
+  return out;
+}
+
+function roundPlan(p) {
+  const tasks = [], rows = {}, s = p.spec, k = p.counts, cw = p.colorwork;
+  const ribTxt = s.rib === '1x1' ? '1 r, 1 vr' : '2 r, 2 vr';
+  const PART = { hals: 'Halskanten', baerestykke: 'Bærestykket', bol: 'Bolen', ferdig: 'Montering' };
+  const FROM = { baerestykke: 'fra halskanten', bol: 'fra delingen', erme: 'fra delingen' };
+  let piece = 'kropp', sts = 0;
+  p.sections.forEach((sec, si) => sec.steps.forEach((x, i) => {
+    const idx = `${si + 1}.${i + 1}`, first = tasks.length, part = x.phase === 'erme' ? x.sub : PART[x.phase];
+    const add = (kind, title, text, extra) => tasks.push(Object.assign({ kind, title, text, piece, part, phase: x.phase, step: x.id, idx, sts }, extra || {}));
+    const round = (title, text, extra) => {
+      const r = (rows[piece] = rows[piece] || {});
+      r[x.phase] = (r[x.phase] || 0) + 1;
+      const cm = r[x.phase] * 10 / s.rd;
+      add('round', title, text, Object.assign({ n: r[x.phase], cm: FROM[x.phase] ? { v: cm, from: FROM[x.phase] } : null }, extra || {}));
+    };
+    const phaseRows = () => ((rows[piece] || {})[x.phase] || 0);
+    if (!x.ops.length) add('action', x.colorwork ? 'Navnet' : 'Montering', x.text);
+    let prev = null, ribSeen = false;
+    x.ops.forEach(op => {
+      switch (op.op) {
+        case 'castOn': sts = op.n; add('action', 'Legg opp', x.text); break;
+        case 'mark': round('Sett ut raglanmerker', x.text); break;
+        case 'knit':
+          for (let r = 0; r < op.rounds; r++) {
+            if (op.rib) round('Vrangbord', r === 0 && !ribSeen ? x.text.split('Fell av')[0].trim() : `Strikk vrangbord (${ribTxt}) rundt.`);
+            else if (prev === 'shortRows') round('Rett omgang', 'Lag DM og strikk rett til omgangsstart. Strikk så 1 omgang rett rundt, og strikk hver DM som én maske når du kommer til den.');
+            else round('Rett omgang', cw && (x.phase === 'bol' || x.phase === 'erme') ? `Strikk rett rundt med ${colorName(cw, '.')}.` : 'Strikk rett rundt.');
+            ribSeen = ribSeen || !!op.rib;
+          }
+          break;
+        case 'shortRows':
+          op.turns.forEach((o, j) => {
+            add('row', `Vendepinne ${2 * j + 1} (retten)`, `${j ? 'Lag DM, strikk' : 'Strikk'} rett til ${o} m forbi merke 1. Vend.`);
+            add('row', `Vendepinne ${2 * j + 2} (vrangen)`, `Lag DM, strikk vrang til ${o} m forbi merke 4. Vend.`);
+          });
+          break;
+        case 'inc': {
+          const per = Object.values(op.per).reduce((a, b) => a + b, 0);
+          for (let t = 0; t < op.times; t++) {
+            sts += per;
+            round(`Økeomgang ${op.kind}`, INC_TEXT[op.kind], { cycle: [t + 1, op.times], what: INC_WHAT[op.kind] });
+            for (let e = 1; e < op.every; e++) round('Rett omgang', 'Strikk rett rundt, uten økninger.', { cycle: [t + 1, op.times] });
+          }
+          break;
+        }
+        case 'knitTo': {
+          const need = op.rows - phaseRows();
+          if (need <= 0) add('action', 'Mål arbeidet', x.text);
+          for (let r = 0; r < need; r++) round('Rett omgang', x.phase === 'baerestykke' ? 'Strikk rett rundt, uten økninger.' : `Strikk rett rundt${cw ? ' med ' + colorName(cw, '.') : ''}.`);
+          break;
+        }
+        case 'divide': sts = x.claim.total; add('action', 'Del til bol og ermer', x.text); break;
+        case 'colorwork': {
+          const where = x.colorwork, n = sts;
+          op.chart.forEach((row, r) => {
+            const nameRow = !!(cw.name && r >= cw.nTop && r < cw.nTop + FONT_H);
+            round(`Mønsterbord, omgang ${r + 1} av ${op.chart.length}`, where === 'body'
+              ? 'Strikk omgangen slik stripen viser, fra omgangsstart midt bak. Hold høyst to farger, og fang lange flottører.'
+              : 'Strikk omgangen slik stripen viser, fra sømmasken under ermet.',
+              { cw: { r, H: op.chart.length, where, mRow: r - cw.mTop, nRow: nameRow ? r - cw.nTop : null, segs: bandSegments(row, where, n, cw.body.panel, nameRow) } });
+          });
+          break;
+        }
+        case 'sleeve': piece = op.side === 'H' ? 'ermeH' : 'ermeV'; sts = k.Sy; break;
+        case 'pickUp': sts += op.n; add('action', 'Ermet på pinnene', x.text); break;
+        case 'dec':
+          for (let t = 0; t < op.times; t++) {
+            sts -= op.per;
+            round('Fellingsomgang', DEC_TEXT, { cycle: [t + 1, op.times] });
+            for (let e = 1; e < op.every; e++) round('Rett omgang', `Strikk rett rundt${cw ? ' med ' + colorName(cw, '.') : ''}.`, { cycle: [t + 1, op.times] });
+          }
+          break;
+        case 'bindOff': add('action', 'Fell av', 'Fell av i vrangbordstrikk, rett over rett og vrang over vrang, og ikke for stramt.', { off: true }); sts = 0; break;
+        default: break;
+      }
+      prev = op.op;
+    });
+    for (let j = first; j < tasks.length; j++) tasks[j].ofStep = [j - first + 1, tasks.length - first];
+  }));
+  tasks.forEach((t, i) => { t.i = i; });
+  return tasks;
+}
+function colorName(cw, key) {
+  const k = key === '.' ? cw.main : key;
+  return cw.palette[k] ? cw.palette[k].name : k;
 }
 
 // ─── the Maskekontroll ──────────────────────────────────────────────────────────────────────────────
@@ -1197,6 +1325,7 @@ root.TellaMotor = {
   SIZES, SIZE_ORDER, FITS, FIT_ORDER, YARNS, YARN_ORDER, CYC, NEEDLES, CHECKS,
   resolve, raglan, maskekontroll, aiDraft, readOrder, Machine,
   FONT, nameChart, prepColorwork, composeBand, floats, fromSpec, evaluateSpec, frontPreview,
+  roundPlan, ENGINE,
   gaugeFromSwatch, compareGauge, convertStitches, evenly, needleRow, cycFor, substitute,
   num, mm, loopCm,
 };

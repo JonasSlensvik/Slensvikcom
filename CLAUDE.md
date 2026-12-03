@@ -236,8 +236,20 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     colour. Rounds run in knitting order, so display columns run backwards (each new stitch sits to the left of the previous
     one as seen from outside); `frontPreview` turns them back. Four more checks bring the total to 18: the chart fits the
     stitch count, two colours a round, floats ≤ 7, and the name fits. Yarn is estimated per colour, floats included.
+  - **From pattern to knitting** (2026-12-03): `roundPlan(pattern)` unrolls a pattern into every task in knitting order: each
+    round (its own instruction, the stitch count after it, cm since the division), each short row, and the one-off actions
+    (cast on, divide, pick up, bind off, measure, finishing). Band rounds carry the round's colours in knitting order, cut at the
+    markers (back, side seam stitch, front, name panel …) as runs. The workshop's «Begynn å strikke» saves the project with
+    `design: { engine: ENGINE, input, title, tasks }` and `pos`, then opens `logg.html#<id>`. The log rebuilds the plan from
+    `input` (`planOf`) and walks it: a guide card with the current task, «Ferdig med omgangen» (sticky at the bottom on phones;
+    space / arrows / foot pedal), the band round as coloured squares plus runs like «(5 marineblå, 1 hvit) × 10», both charts
+    with the current row marked (`chartSVG(…, { highlight })`), and the steps with «hopp hit». Bump `ENGINE` in motor.js
+    whenever an existing design's plan could change: the log then warns knitters who are mid-project. Projects saved before
+    this have only step texts and keep the old checklist with counters. `TellaLogg.example()` makes a JONAS colourwork project
+    that starts in the band.
   - Tests: `cd strikk && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -e "load('assets/motor.js')"
-    test/motor-test.js` and `… test/colorwork-test.js`. Every size × fit × yarn × rib × short rows must pass every check, every AI
+    test/motor-test.js`, `… test/colorwork-test.js` and `… test/plan-test.js`. The plan test runs every variant and checks that
+    each part's rounds match the simulator, each step ends on its promised count, and band segments cover each round exactly. Every size × fit × yarn × rib × short rows must pass every check, every AI
     draft must fail, the even-spread instructions are re-counted by a small reader of the Norwegian text (~20k assertions), and
     the colourwork suite plants three-colour rounds, long floats and a name colour carried round the body.
 

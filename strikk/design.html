@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tella.css?v=20261203b">
-<script src="assets/tella.js?v=20261203d"></script>
-<script src="assets/motor.js?v=20261203e"></script>
+<script src="assets/tella.js?v=20261203e"></script>
+<script src="assets/motor.js?v=20261203f"></script>
 <style>
 .ws-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
 .ws-hero h1 { font-size: clamp(40px, 5.6vw, 68px); margin: 14px 0 16px; }
@@ -263,7 +263,7 @@
           <button type="button" data-mode="utkast" aria-pressed="false">Et typisk AI-utkast</button>
         </div>
         <div class="acts">
-          <button class="btn small" type="button" id="save" data-icon-left="save">Legg i strikkeloggen</button>
+          <button class="btn primary small" type="button" id="save" data-icon-left="arrow">Begynn å strikke</button>
           <button class="btn ghost small" type="button" id="copy" data-icon-left="copy">Kopier</button>
           <button class="btn ghost small" type="button" id="print" data-icon-left="print">Skriv ut</button>
         </div>
@@ -676,17 +676,20 @@ function plainText(p) {
   return lines.join('\n');
 }
 function saveToLog() {
-  const p = pattern, s = p.spec;
+  const p = pattern, s = p.spec, input = currentInput(), plan = M.roundPlan(p);
   const proj = {
     id: 'p' + Date.now().toString(36), name: ai ? ai.spec.title : `Raglangenser str. ${s.size}`, status: 'planlagt', created: new Date().toISOString(), updated: new Date().toISOString(),
     needle: `${mm(s.needle)} mm og ${mm(s.ribNeedle)} mm`, yarn: `${M.YARNS[s.yarn].label} · ca. ${num(p.materials.metres)} m`, gauge: `${num(s.st)} m × ${num(s.rd)} omg`,
     notes: '', counters: [{ id: 'c1', label: 'Omganger', value: 0 }],
     pattern: { title: 'Raglangenser ovenfra', spec: { size: s.size, fit: s.fit, yarn: s.yarn }, sections: p.sections.map((sec, si) => ({ title: sec.title, steps: sec.steps.map((x, i) => ({ id: x.id, idx: `${si + 1}.${i + 1}`, sub: x.sub || null, text: x.text, count: x.claim && !x.claim.off ? x.claim.total : null, rounds: x.rounds || null })) })) },
     done: {}, current: null,
+    // The whole design, so the log can rebuild the round plan and guide the knitting round by round.
+    design: { engine: M.ENGINE, input, title: ai ? ai.spec.title : 'Raglangenser ovenfra', tasks: plan.length }, pos: 0,
   };
+  if (ai) proj.yarn = p.materials.colors.map(c => `${c.name} ${c.skeins} n.`).join(', ');
   const log = T.store.get('tella.logg.v1', { version: 1, projects: [] });
   log.projects.unshift(proj); log.active = proj.id;
-  if (T.store.set('tella.logg.v1', log)) toast(`Lagt i strikkeloggen. <a href="logg.html#${proj.id}">Åpne den →</a>`);
+  if (T.store.set('tella.logg.v1', log)) { toast('Lagt i strikkeloggen. Tella tar deg dit …'); setTimeout(() => { location.href = 'logg.html#' + proj.id; }, 700); }
   else toast('Nettleseren lar meg ikke lagre her (privat modus?).');
 }
 

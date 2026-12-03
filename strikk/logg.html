@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tella.css?v=20261203b">
-<script src="assets/tella.js?v=20261203d"></script>
-<script src="assets/motor.js?v=20261203e"></script>
+<script src="assets/tella.js?v=20261203e"></script>
+<script src="assets/motor.js?v=20261203f"></script>
 <style>
 .lh { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: end; padding-top: clamp(28px, 5vw, 60px); }
 .lh h1 { font-size: clamp(38px, 5.2vw, 64px); margin: 14px 0 14px; }
@@ -78,6 +78,55 @@
 .empty { padding: clamp(28px, 5vw, 56px); text-align: center; display: grid; justify-items: center; gap: 14px; }
 .empty .who { width: 180px; }
 .empty .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+/* Guided knitting: the round you are on. */
+.guide { padding: clamp(18px, 3vw, 28px); background: var(--fjord); color: #f3eadc; border: 0; display: grid; gap: 14px; }
+:root[data-theme="dark"] .guide { background: #18283a; }
+.guide .where { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font: 700 13px/1.3 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: #f3cf86; }
+.guide .where span { color: #c9d3de; letter-spacing: .04em; text-transform: none; font-weight: 600; }
+.guide .overall { display: grid; gap: 6px; font-size: 13.5px; color: #c9d3de; }
+.guide .overall .pbar { background: rgba(255, 255, 255, .15); height: 8px; }
+.guide .overall .pbar i { background: #f3cf86; }
+.guide h2 { color: #fff4e4; font-size: clamp(30px, 4.6vw, 46px); }
+.guide h2 small { display: block; font: 600 15px/1.3 var(--ui); color: #c9d3de; margin-top: 6px; letter-spacing: 0; }
+.guide .instr { font: 500 clamp(18px, 2vw, 21px)/1.5 var(--ui); color: #fff4e4; max-width: 62ch; }
+.guide .instr strong { color: #f3cf86; }
+.guide .facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.guide .facts span { font: 600 14.5px/1 var(--ui); padding: 9px 12px; border-radius: 10px; background: rgba(255, 255, 255, .1); color: #f3eadc; }
+.guide .facts b { color: #fff4e4; }
+.guide .nav { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; position: sticky; bottom: 0; z-index: 5; background: inherit; padding: 8px 0 12px; margin-bottom: -12px; }
+.guide .done-btn { min-height: 92px; border-radius: 22px; border: 3px solid #0d1724; background: #f3cf86; color: #1f3b5c; font: 800 clamp(22px, 3vw, 30px)/1.1 var(--display); cursor: pointer; box-shadow: 0 5px 0 #0d1724; touch-action: manipulation; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.guide .done-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #0d1724; }
+.guide .done-btn svg { width: 30px; height: 30px; stroke-width: 3; }
+.guide .back-btn { border-radius: 18px; border: 2px solid rgba(255, 255, 255, .3); background: transparent; color: #f3eadc; font: 700 15px/1.2 var(--ui); cursor: pointer; }
+.guide .back-btn[disabled] { opacity: .35; cursor: default; }
+.guide .next { font-size: 14px; color: #aab8c6; }
+.guide .next b { color: #f3eadc; }
+.guide .keys { font-size: 13px; color: #aab8c6; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.guide .keys .switch { color: #f3eadc; font-size: 14.5px; }
+.guide .keys kbd { font: 700 12px/1 var(--ui); border: 1px solid rgba(255, 255, 255, .3); border-radius: 5px; padding: 3px 6px; }
+.guide .notice { font-size: 14px; background: rgba(243, 207, 134, .15); border: 1px solid rgba(243, 207, 134, .5); border-radius: 10px; padding: 9px 12px; }
+.guide.finished { text-align: center; justify-items: center; }
+.guide.finished .who { width: 160px; }
+.tape { display: grid; gap: 12px; background: var(--ull-2); color: var(--torv); border-radius: 16px; padding: 14px; }
+.tape .cap { font: 700 12.5px/1.3 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--torv-3); }
+.tseg-h { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--torv-2); margin-bottom: 5px; }
+.tseg-h b { color: var(--torv); }
+.cells { display: flex; flex-wrap: wrap; gap: 2px; }
+.cells i { width: 12px; height: 12px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+.rle { font-size: 13.5px; color: var(--torv-2); margin-top: 6px; line-height: 1.5; }
+.charts-card { padding: 18px 20px; display: grid; gap: 12px; }
+.charts-card h3 { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.charts-card h3 small { font: 600 14px/1 var(--ui); color: var(--torv-3); }
+.charts { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+.charts figure { margin: 0; display: grid; gap: 8px; color: var(--torv-2); max-width: 100%; overflow-x: auto; }
+.charts figcaption { font: 700 13px/1.3 var(--ui); }
+.srow .jump { margin-left: 8px; font: 600 13px/1 var(--ui); color: var(--kofte-ink); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 2px; }
+.gsteps .srow { grid-template-columns: 26px 40px minmax(0, 1fr); cursor: default; }
+.gsteps .mark { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--strek-2); margin-top: 3px; display: grid; place-items: center; color: var(--mose); }
+.gsteps .done .mark { background: var(--mose-wash); border-color: var(--mose); }
+.gsteps .mark svg { width: 12px; height: 12px; stroke-width: 3.5; }
+details.extra { padding: 14px 18px; }
+details.extra summary { cursor: pointer; font: 700 15px/1.3 var(--ui); color: var(--torv-2); }
 @media (max-width: 920px) {
   .lg { grid-template-columns: minmax(0, 1fr); }
   .plist { position: static; grid-auto-flow: column; grid-auto-columns: minmax(220px, 72%); overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
@@ -95,7 +144,7 @@
     <div>
       <div class="kicker">Strikkeloggen · prototype</div>
       <h1 id="l-title">Hvor var jeg nå?</h1>
-      <p class="lede">Prosjektene dine på ett sted. Radtelleren husker hvor du var, og holder skjermen våken mens du strikker.</p>
+      <p class="lede">Prosjektene dine på ett sted. Begynner du på en oppskrift fra verkstedet, viser loggen nøyaktig hva du skal strikke på omgangen du er på, maske for maske i mønsterbordet.</p>
       <p class="local"><span>Lagres bare i denne nettleseren.</span><button type="button" id="export">Last ned sikkerhetskopi</button><button type="button" id="importBtn">Hent fra fil</button><input type="file" id="importFile" accept="application/json" hidden></p>
     </div>
     <div class="acts"><button class="btn primary" type="button" id="newProj">Nytt prosjekt</button></div>
@@ -124,7 +173,104 @@ const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).sli
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3600); }
 
 function stepsOf(p) { return p.pattern ? [].concat.apply([], p.pattern.sections.map(s => s.steps)) : []; }
+
+// A project made from a design keeps the generator's input; the round plan is rebuilt from it with the engine.
+const plans = {};
+function planOf(p) {
+  if (!p.design) return null;
+  if (!plans[p.id]) {
+    try {
+      const pattern = M.raglan(p.design.input), plan = M.roundPlan(pattern);
+      plans[p.id] = { pattern, plan, changed: p.design.engine !== M.ENGINE || (p.design.tasks && p.design.tasks !== plan.length) };
+    } catch (e) { plans[p.id] = { error: String(e && e.message || e) }; }
+  }
+  return plans[p.id];
+}
+function cwColors(p) {
+  const c = p.design && p.design.input.colorwork;
+  if (!c) return null;
+  const colors = { '.': c.palette[c.main].hex }, names = { '.': c.palette[c.main].name };
+  Object.keys(c.palette).forEach(k => { if (k !== c.main) { colors[k] = c.palette[k].hex; names[k] = c.palette[k].name; } });
+  return { colors, names };
+}
+// "2 marineblå · 1 hvit" runs, with a repeating stretch folded into "(5 marineblå, 1 hvit) × 9".
+function rleText(rle, names) {
+  const fmt = r => `${r[1]} ${names[r[0]] || r[0]}`;
+  for (let per = 1; per <= 6; per++) {
+    for (let off = 0; off < Math.min(per, rle.length); off++) {
+      let reps = 1;
+      while (off + (reps + 1) * per <= rle.length && rle.slice(off + reps * per, off + (reps + 1) * per).every((r, j) => r[0] === rle[off + j][0] && r[1] === rle[off + j][1])) reps++;
+      if (reps >= 3) {
+        const unit = rle.slice(off, off + per).map(fmt).join(', ');
+        const head = rle.slice(0, off).map(fmt), tail = rle.slice(off + reps * per).map(fmt);
+        return [...head, `(${unit}) × ${reps}`, ...tail].join(' · ');
+      }
+    }
+  }
+  return rle.map(fmt).join(' · ');
+}
+function guided(p, pl) {
+  const plan = pl.plan, pos = Math.min(p.pos || 0, plan.length), cc = cwColors(p);
+  if (pos >= plan.length) {
+    return `<section class="guide card finished" aria-label="Ferdig"><div class="who">${T.face({ mood: 'fornoyd' })}</div><h2>Ferdig strikket!</h2>
+      <p class="instr">Alle ${plan.length} omganger og trinn er strikket. Fest trådene, vask plagget og legg det til tørk i riktige mål.</p>
+      <button class="back-btn" type="button" id="gBack" style="padding:12px 18px">← Tilbake til siste trinn</button></section>`;
+  }
+  const t = plan[pos], nxt = plan[pos + 1];
+  const where = t.kind === 'round' ? `<b>${T.esc(t.part)}</b><span>omgang ${t.n}</span>` : t.kind === 'row' ? `<b>${T.esc(t.part)}</b><span>vendepinner</span>` : `<b>${T.esc(t.part)}</b>`;
+  const cyc = t.cycle ? (t.title.startsWith('Økeomgang') ? `økeomgang ${t.cycle[0]} av ${t.cycle[1]}${t.what ? ' · ' + t.what : ''}` : t.title === 'Fellingsomgang' ? `fellingsomgang ${t.cycle[0]} av ${t.cycle[1]}` : `etter økeomgang ${t.cycle[0]} av ${t.cycle[1]}`) : '';
+  const facts = [];
+  if (!t.off) facts.push(`<span>Etter ${t.kind === 'action' ? 'dette' : t.kind === 'row' ? 'pinnen' : 'omgangen'}: <b>${t.sts} m</b></span>`);
+  if (t.cm) facts.push(`<span>${T.esc(t.part)} måler ca. <b>${M.num(Math.round(t.cm.v * 2) / 2)} cm</b> ${t.cm.from}</span>`);
+  facts.push(`<span>Trinn ${t.idx}: ${t.ofStep[0]} av ${t.ofStep[1]}</span>`);
+  let tape = '';
+  if (t.cw && cc) {
+    tape = `<div class="tape" aria-label="Mønsteromgangen"><div class="cap">Omgangen maske for maske, i den rekkefølgen du strikker</div>${t.cw.segs.map(sg => `
+      <div class="tseg"><div class="tseg-h"><b>${T.esc(sg.label)}</b><span>${sg.to - sg.from} m</span></div>
+        <div class="cells">${sg.rle.map(([ch, n]) => `<i style="background:${cc.colors[ch]}"></i>`.repeat(n)).join('')}</div>
+        <div class="rle">${T.esc(rleText(sg.rle, cc.names))}</div></div>`).join('')}</div>`;
+  }
+  return `<section class="guide card" aria-label="Nå strikker du">
+    ${pl.changed ? '<p class="notice">Regnemotoren er oppdatert siden du begynte. Sjekk at omgangen under stemmer med strikketøyet ditt.</p>' : ''}
+    <div class="where">${where}</div>
+    <div class="overall"><span>${pos} av ${plan.length} omganger og trinn strikket · ${Math.round(pos / plan.length * 100)} %</span><div class="pbar"><i style="width:${pos / plan.length * 100}%"></i></div></div>
+    <h2>${T.esc(t.title)}${cyc ? `<small>${T.esc(cyc)}</small>` : ''}</h2>
+    <p class="instr">${T.rich(t.text)}</p>
+    <div class="facts">${facts.join('')}</div>
+    ${tape}
+    <div class="nav"><button class="back-btn" type="button" id="gBack" ${pos === 0 ? 'disabled' : ''}>← Forrige</button>
+      <button class="done-btn" type="button" id="gNext">${T.icon('check')}${t.kind === 'round' ? 'Ferdig med omgangen' : t.kind === 'row' ? 'Ferdig med pinnen' : 'Gjort'}</button></div>
+    ${nxt ? `<p class="next">Neste: <b>${T.esc(nxt.title)}</b>${nxt.part !== t.part ? ` · ${T.esc(nxt.part)}` : ''}</p>` : ''}
+    <div class="keys"><label class="switch"><input type="checkbox" id="wake"${wantWake ? ' checked' : ''}> Hold skjermen våken</label><span><kbd>mellomrom</kbd> eller <kbd>→</kbd> når omgangen er ferdig · <kbd>←</kbd> tilbake · fungerer med fotpedal</span></div>
+  </section>`;
+}
+function chartsCard(p, pl) {
+  const pos = Math.min(p.pos || 0, pl.plan.length - 1), t = pl.plan[pos], cw = pl.pattern.colorwork, cc = cwColors(p);
+  if (!cw || !cc) return '';
+  const inBand = !!t.cw;
+  let nameRows = null;
+  if (cw.name) {
+    const k = cw.name.color, framed = cw.name.technique !== 'maskesting';
+    nameRows = cw.nameChart.rows.map((r, i) => { const core = r.replace(/#/g, k); return framed ? (i % 2 === 0 ? k + '.' : '.' + k) + '..' + core + '..' + (i % 2 === 0 ? '.' + k : k + '.') : core; });
+  }
+  const hA = inBand && t.cw.mRow >= 0 && t.cw.mRow < cw.h ? t.cw.mRow : null, hB = inBand && t.cw.nRow != null && t.cw.where === 'body' ? t.cw.nRow : null;
+  return `<section class="charts-card card" aria-label="Diagrammene"><h3>Diagrammene <small>${inBand ? `mønsteromgang ${t.cw.r + 1} av ${t.cw.H}` : 'du er ikke i mønsterbordet nå'}</small></h3>
+    <div class="charts"><figure><figcaption>Diagram A · bordet${hA != null ? `, rad ${hA + 1}` : ''}</figcaption>${T.chartSVG(cw.motif, cc.colors, { cell: 13, highlight: hA })}</figure>
+    ${nameRows ? `<figure><figcaption>Diagram B · «${T.esc(cw.name.text)}»${hB != null ? `, rad ${hB + 1}` : ''}</figcaption>${T.chartSVG(nameRows, cc.colors, { cell: 11, highlight: hB })}</figure>` : ''}</div></section>`;
+}
+function guidedSteps(p, pl) {
+  const pos = p.pos || 0, plan = pl.plan;
+  const span = {};
+  plan.forEach(t => { const s = span[t.step] = span[t.step] || [t.i, t.i]; s[1] = t.i; });
+  const cur = pos < plan.length ? plan[pos].step : null;
+  return `<section class="steps card gsteps"><h3>Oppskriften <small>${Object.values(span).filter(s => s[1] < pos).length} av ${Object.keys(span).length} trinn</small></h3>${pl.pattern.sections.map((sec, si) => `<div class="sec-t">${T.esc(sec.title)}</div>${sec.steps.map((x, i) => {
+    const sp = span[x.id]; if (!sp) return '';
+    const done = sp[1] < pos, here = x.id === cur;
+    return `<div class="srow${done ? ' done' : ''}${here ? ' cur' : ''}"><span class="mark">${done ? T.icon('check') : ''}</span><span class="idx">${si + 1}.${i + 1}</span><span class="tx">${x.sub ? `<b>${x.sub}:</b> ` : ''}${T.rich(x.text)}${here ? '<span class="here">← her er du</span>' : `<button class="jump" type="button" data-jump="${sp[0]}">hopp hit</button>`}</span></div>`;
+  }).join('')}`).join('')}</section>`;
+}
 function progressOf(p) {
+  if (p.design) { const pl = planOf(p); return pl && pl.plan ? Math.min(1, (p.pos || 0) / pl.plan.length) : null; }
   const st = stepsOf(p);
   if (!st.length) return p.status === 'ferdig' ? 1 : null;
   return st.filter(x => p.done && p.done[x.id]).length / st.length;
@@ -137,14 +283,21 @@ function newProject(fromPattern) {
   log.projects.unshift(p); log.active = p.id; save(); render();
   return p;
 }
+const EXAMPLE = {
+  size: 'L', fit: 'normal', yarn: 'dk', rib: '2x2', short_rows: true, chest_adj_cm: 0, length_adj_cm: 4, sleeve_adj_cm: 2,
+  palette: [{ key: 'a', name: 'marineblå', hex: '#1f2f4f' }, { key: 'b', name: 'hvit', hex: '#f4f1ea' }, { key: 'c', name: 'rød', hex: '#b3302b' }],
+  main_color: 'a',
+  band: { motif: ['c.c.c.c.c.c.', '............', 'b.....b.....', '.b...b.b...b', '..b.b...b.b.', '...b.....b..', '..b.b...b.b.', '.b...b.b...b', 'b.....b.....', '............', 'c.c.c.c.c.c.'],
+    sleeves: true, name: { text: 'JONAS', color: 'b', technique: 'innstrikket' } },
+};
 function example() {
-  const pat = M.raglan({ size: 'M', yarn: 'dk' });
-  const s = pat.spec;
+  const input = M.fromSpec(EXAMPLE).input, pat = M.raglan(input), plan = M.roundPlan(pat), s = pat.spec;
   newProject({
-    name: 'Grå raglangenser', status: 'aktiv', needle: `${M.mm(s.needle)} mm og ${M.mm(s.ribNeedle)} mm`, yarn: `Lett garn (DK) · ca. ${M.num(pat.materials.metres)} m`, gauge: `${s.st} m × ${s.rd} omg`,
-    notes: 'Eksempelprosjekt. Prøv radtelleren: trykk på +1, eller bruk mellomromstasten.',
-    pattern: { title: 'Raglangenser ovenfra', sections: pat.sections.map((sec, si) => ({ title: sec.title, steps: sec.steps.map((x, i) => ({ id: x.id, idx: `${si + 1}.${i + 1}`, sub: x.sub || null, text: x.text, count: x.claim && !x.claim.off ? x.claim.total : null, rounds: x.rounds || null })) })) },
-    done: { s1: true, s2: true, s3: true }, counters: [{ id: 'c1', label: 'Omganger', value: 4 }, { id: 'c2', label: 'Gjentakelser', value: 0 }],
+    name: 'Jonasgenseren (eksempel)', status: 'aktiv', needle: `${M.mm(s.needle)} mm og ${M.mm(s.ribNeedle)} mm`,
+    yarn: pat.materials.colors.map(c => `${c.name} ${c.skeins} n.`).join(', '), gauge: `${s.st} m × ${s.rd} omg`,
+    notes: 'Eksempelprosjekt: en raglangenser med navnet i et mønsterbord. Trykk «Ferdig med omgangen» eller mellomromstasten for å gå videre.',
+    design: { engine: M.ENGINE, input, title: 'Jonasgenseren', tasks: plan.length },
+    pos: Math.max(0, plan.findIndex(t => t.cw && t.cw.nRow === 0)),
   });
 }
 
@@ -159,9 +312,12 @@ function render() {
   log.active = p.id;
   const list = log.projects.map(q => {
     const pr = progressOf(q);
+    const qp = q.design ? planOf(q) : null, qt = qp && qp.plan && qp.plan[Math.min(q.pos || 0, qp.plan.length - 1)];
+    const meta = qt ? `${qt.part}${qt.n ? ', omg ' + qt.n : ''}` : q.counters[0] ? `${q.counters[0].value} ${q.counters[0].label.toLowerCase()}` : '';
     return `<button class="pitem" type="button" data-pick="${q.id}" aria-current="${q.id === p.id}"><span class="st ${q.status}">${STATUS[q.status] || ''}</span><b>${T.esc(q.name)}</b>
-      ${pr != null ? `<span class="pbar"><i style="width:${Math.round(pr * 100)}%"></i></span>` : ''}<span class="meta"><span>${q.counters[0] ? `${q.counters[0].value} ${q.counters[0].label.toLowerCase()}` : ''}</span><span>${new Date(q.updated).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })}</span></span></button>`;
+      ${pr != null ? `<span class="pbar"><i style="width:${Math.round(pr * 100)}%"></i></span>` : ''}<span class="meta"><span>${T.esc(meta)}</span><span>${new Date(q.updated).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })}</span></span></button>`;
   }).join('');
+  const pl = planOf(p);
   const ci = Math.min(p.counterIdx || 0, p.counters.length - 1);
   const c = p.counters[ci];
   const cur = currentStep(p);
@@ -179,6 +335,9 @@ function render() {
         <div class="row"><select id="pStatus" aria-label="Status">${Object.keys(STATUS).map(k => `<option value="${k}"${k === p.status ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>
           <span class="small muted">Startet ${new Date(p.created).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
       </div>
+      ${pl && pl.plan ? guided(p, pl) + chartsCard(p, pl) + guidedSteps(p, pl) : ''}
+      ${pl && pl.error ? `<p class="card" style="padding:16px 20px">Klarte ikke å regne ut oppskriften igjen: ${T.esc(pl.error)}</p>` : ''}
+      ${pl && pl.plan ? '<details class="extra card"><summary>Egne tellere</summary>' : ''}
       <section class="counter card" aria-label="Radteller">
         <div>
           <div class="lab"><span>Radteller</span>${p.counters.length > 1 ? `<select id="cPick" aria-label="Velg teller">${p.counters.map((k, i) => `<option value="${i}"${i === ci ? ' selected' : ''}>${T.esc(k.label)}</option>`).join('')}</select>` : `<span>${T.esc(c.label)}</span>`}</div>
@@ -189,9 +348,9 @@ function render() {
           <button class="plus" type="button" id="cPlus" aria-label="Legg til én">+1</button>
           <div class="small-btns"><button type="button" id="cMinus">${T.icon('minus')}1</button><button type="button" id="cZero">${T.icon('reset')}Null</button></div>
         </div>
-        <div class="keys"><label class="switch"><input type="checkbox" id="wake"${wantWake ? ' checked' : ''}> Hold skjermen våken</label><span><kbd>mellomrom</kbd> eller <kbd>→</kbd> for +1 · <kbd>←</kbd> for −1 · fungerer med fotpedal</span><button class="btn ghost small" type="button" id="cAdd" style="color:#f3cf86">${T.icon('plus')}Ny teller</button></div>
+        <div class="keys">${pl && pl.plan ? '' : `<label class="switch"><input type="checkbox" id="wake"${wantWake ? ' checked' : ''}> Hold skjermen våken</label><span><kbd>mellomrom</kbd> eller <kbd>→</kbd> for +1 · <kbd>←</kbd> for −1 · fungerer med fotpedal</span>`}<button class="btn ghost small" type="button" id="cAdd" style="color:#f3cf86">${T.icon('plus')}Ny teller</button></div>
       </section>
-      ${steps}
+      ${pl && pl.plan ? '</details>' : steps}
       <section class="details card"><h3>Detaljer</h3>
         <div class="grid3">
           <label class="field"><span>Pinner</span><input type="text" data-f="needle" value="${T.esc(p.needle)}" placeholder="f.eks. 4 mm"></label>
@@ -222,7 +381,27 @@ function bump(p, d) {
   }
 }
 
+function go(p, d) {
+  const pl = planOf(p);
+  if (!pl || !pl.plan) return;
+  const before = p.pos || 0;
+  p.pos = Math.max(0, Math.min(pl.plan.length, before + d));
+  if (p.pos === before) return;
+  p.updated = now();
+  if (p.status === 'planlagt' && p.pos > 0) p.status = 'aktiv';
+  if (p.pos >= pl.plan.length) { p.status = 'ferdig'; toast('Ferdig strikket! Tella er stolt av deg.'); }
+  else if (d > 0 && pl.plan[before].step !== pl.plan[p.pos].step) toast(`Trinn ${pl.plan[before].idx} er ferdig. Videre til trinn ${pl.plan[p.pos].idx}.`);
+  if (d > 0 && navigator.vibrate) navigator.vibrate(8);
+  save(); render();
+}
 function bind(p) {
+  const gn = $('#gNext'), gb = $('#gBack');
+  if (gn) gn.addEventListener('click', () => go(p, 1));
+  if (gb) gb.addEventListener('click', () => go(p, -1));
+  $$('[data-jump]').forEach(b => b.addEventListener('click', () => {
+    const to = +b.dataset.jump;
+    if (confirm(`Hoppe til trinn ${planOf(p).plan[to].idx}? Du kan alltid gå tilbake.`)) { p.pos = to; p.updated = now(); save(); render(); }
+  }));
   $$('[data-pick]').forEach(b => b.addEventListener('click', () => { log.active = b.dataset.pick; save(); render(); }));
   $('#pName').addEventListener('change', e => { p.name = e.target.value.trim() || 'Uten navn'; p.updated = now(); save(); render(); });
   $('#pStatus').addEventListener('change', e => { p.status = e.target.value; p.updated = now(); save(); render(); });
@@ -249,7 +428,7 @@ function bind(p) {
     if (!confirm(`Slette «${p.name}»? Det kan ikke angres.`)) return;
     log.projects = log.projects.filter(q => q !== p); log.active = log.projects[0] && log.projects[0].id; save(); render();
   });
-  $('#wake').addEventListener('change', e => setWake(e.target.checked));
+  const w = $('#wake'); if (w) w.addEventListener('change', e => setWake(e.target.checked));
 }
 
 async function setWake(on) {
@@ -267,9 +446,9 @@ document.addEventListener('keydown', e => {
   const el = e.target instanceof Element ? e.target : document.body;
   if (!log.projects.length || e.metaKey || e.ctrlKey || e.altKey || el.closest('input, textarea, select, [contenteditable]')) return;
   if ((e.key === ' ' || e.key === 'Enter') && el.closest('button, a')) return;
-  const p = active();
-  if ([' ', 'ArrowRight', 'ArrowUp', 'PageDown', '+'].includes(e.key)) { e.preventDefault(); bump(p, 1); }
-  else if (['ArrowLeft', 'ArrowDown', 'PageUp', '-'].includes(e.key)) { e.preventDefault(); bump(p, -1); }
+  const p = active(), move = p.design ? (d => go(p, d)) : (d => bump(p, d));
+  if ([' ', 'ArrowRight', 'ArrowUp', 'PageDown', '+'].includes(e.key)) { e.preventDefault(); move(1); }
+  else if (['ArrowLeft', 'ArrowDown', 'PageUp', '-'].includes(e.key)) { e.preventDefault(); move(-1); }
 });
 
 $('#app').addEventListener('click', e => {
@@ -295,7 +474,7 @@ $('#importFile').addEventListener('change', e => {
   }).catch(() => toast('Fila ser ikke ut som en sikkerhetskopi fra strikkeloggen.'));
 });
 render();
-window.TellaLogg = { get log() { return log; }, example };
+window.TellaLogg = { get log() { return log; }, example, go: d => go(active(), d), planOf: () => planOf(active()) };
 })();
 </script>
 </body>
