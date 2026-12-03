@@ -1,0 +1,2739 @@
+{
+ "generated": "2026-12-03T11:51:02+00:00",
+ "order": "Jeg vil strikke en genser til Jonas. Han er 180 cm høy og bruker vanligvis størrelse L. Det hadde vært fint om navnet hans sto over brystet, og at resten av brystet hadde Marius-mønsteret.",
+ "models": {
+  "claude-haiku-4-5": {
+   "price": [
+    1.0,
+    5.0,
+    0.1
+   ],
+   "provider": "anthropic",
+   "api": "claude-haiku-4-5",
+   "effort": null
+  },
+  "claude-sonnet-5-5-low": {
+   "price": [
+    2.0,
+    10.0,
+    0.2
+   ],
+   "provider": "anthropic",
+   "api": "claude-sonnet-5-5",
+   "effort": "low"
+  },
+  "claude-sonnet-5-5-high": {
+   "price": [
+    2.0,
+    10.0,
+    0.2
+   ],
+   "provider": "anthropic",
+   "api": "claude-sonnet-5-5",
+   "effort": "high"
+  },
+  "claude-opus-5-5-low": {
+   "price": [
+    4.0,
+    20.0,
+    0.2
+   ],
+   "provider": "anthropic",
+   "api": "claude-opus-5-5",
+   "effort": "low"
+  },
+  "claude-opus-5-5-medium": {
+   "price": [
+    4.0,
+    20.0,
+    0.2
+   ],
+   "provider": "anthropic",
+   "api": "claude-opus-5-5",
+   "effort": "medium"
+  },
+  "deepseek-flash": {
+   "price": [
+    0.15,
+    0.6,
+    0.003
+   ],
+   "provider": "deepseek",
+   "api": "deepseek-flash",
+   "effort": null
+  },
+  "deepseek-v4-pro": {
+   "price": [
+    0.66,
+    1.98,
+    0.022
+   ],
+   "provider": "deepseek",
+   "api": "deepseek-v4-pro",
+   "effort": null
+  }
+ },
+ "runs": [
+  {
+   "config": "claude-haiku-4-5",
+   "run": "20261203_1139-1",
+   "at": "2026-12-03T11:40:16+00:00",
+   "first_ok": false,
+   "final_ok": false,
+   "seconds": 21.5,
+   "cost": 0.01362,
+   "quality": {
+    "size_L": true,
+    "length_adj": 10,
+    "sleeve_adj": 7,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": false,
+    "motif_rows": 14,
+    "motif_width": 15
+   },
+   "attempts": [
+    {
+     "seconds": 10.3,
+     "cost": 0.0044997,
+     "ok": false,
+     "failed": [
+      "bestilling"
+     ],
+     "issues": [
+      "Fargenøkkelen «.» må være én liten bokstav a–z."
+     ],
+     "error": null,
+     "model": "claude-haiku-4-5-20251001",
+     "usage": {
+      "input": 72,
+      "cache_write": 0,
+      "cached": 4977,
+      "output": 786
+     }
+    },
+    {
+     "seconds": 5.7,
+     "cost": 0.0042467,
+     "ok": false,
+     "failed": [
+      "bestilling"
+     ],
+     "issues": [
+      "Radene i bordmønsteret er ikke like lange (16, 15 m)."
+     ],
+     "error": null,
+     "model": "claude-haiku-4-5-20251001",
+     "usage": {
+      "input": 924,
+      "cache_write": 0,
+      "cached": 4977,
+      "output": 565
+     }
+    },
+    {
+     "seconds": 5.5,
+     "cost": 0.0048777,
+     "ok": false,
+     "failed": [
+      "bestilling"
+     ],
+     "issues": [
+      "Radene i bordmønsteret er ikke like lange (15, 16 m)."
+     ],
+     "error": null,
+     "model": "claude-haiku-4-5-20251001",
+     "usage": {
+      "input": 1555,
+      "cache_write": 0,
+      "cached": 4977,
+      "output": 565
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "genser til Jonas",
+     "180 cm høy",
+     "størrelse L",
+     "navn på brystet",
+     "Marius-mønster"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonas med Marius",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "sport",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 10,
+    "sleeve_adj_cm": 7,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "hvit",
+      "hex": "#ffffff"
+     },
+     {
+      "key": "b",
+      "name": "marineblå",
+      "hex": "#000080"
+     },
+     {
+      "key": "c",
+      "name": "rød",
+      "hex": "#dc143c"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "aaaabababaaaaaa",
+      "bababababababab",
+      "abababababababab",
+      "bababababababab",
+      "abababababababab",
+      "bababababababab",
+      "abababababababab",
+      "bababababababab",
+      "abababababababab",
+      "bababababababab",
+      "abababababababab",
+      "bababababababab",
+      "abababababababab",
+      "bababababababab"
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "c",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jeg har laget en stilig variant av Marius med marineblå og rød på hvit bunn. Navnet Jonas står over brystet i rød, og mønsteret fortsetter rundt hele brystet og ned på ermene. Siden Jonas er høyere enn gjennomsnitt, har jeg lagt til 10 cm i lengden og 7 cm på ermelengden.",
+    "ip_note": "Originalen Mariusmønsteret er opphavsrettslig beskyttet og et registrert varemerke eid av MARIUS of Norway AS. Denne versjonen er en original tolkning i samme tradisjon med norske farger og mønsterlogikk, og kan brukes fritt. Det opprinnelige mønsteret kan kjøpes fra Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": false,
+    "passed": 0,
+    "total": 18,
+    "failed": [
+     "bestilling"
+    ],
+    "issues": [
+     {
+      "check": "bestilling",
+      "msg": "Radene i bordmønsteret er ikke like lange (15, 16 m)."
+     }
+    ],
+    "notes": null,
+    "finished": null,
+    "preview": null,
+    "palette": null,
+    "main": null,
+    "materials": {
+     "metres": null,
+     "skeins": null,
+     "colors": null
+    }
+   }
+  },
+  {
+   "config": "claude-haiku-4-5",
+   "run": "20261203_1139-2",
+   "at": "2026-12-03T11:40:37+00:00",
+   "first_ok": false,
+   "final_ok": false,
+   "seconds": 21.2,
+   "cost": 0.01352,
+   "quality": {
+    "size_L": true,
+    "length_adj": -6,
+    "sleeve_adj": -6,
+    "longer_for_180": false,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": false,
+    "motif_rows": 15,
+    "motif_width": 33
+   },
+   "attempts": [
+    {
+     "seconds": 7.7,
+     "cost": 0.0034497,
+     "ok": false,
+     "failed": [
+      "bestilling"
+     ],
+     "issues": [
+      "Fargenøkkelen «.» må være én liten bokstav a–z.",
+      "Radene i bordmønsteret er ikke like lange (35, 34 m)."
+     ],
+     "error": null,
+     "model": "claude-haiku-4-5-20251001",
+     "usage": {
+      "input": 72,
+      "cache_write": 0,
+      "cached": 4977,
+      "output": 576
+     }
+    },
+    {
+     "seconds": 7.1,
+     "cost": 0.0046637,
+     "ok": false,
+     "failed": [
+      "bestilling"
+     ],
+     "issues": [
+      "Radene i bordmønsteret er ikke like lange (34, 33, 35 m)."
+     ],
+     "error": null,
+     "model": "claude-haiku-4-5-20251001",
+     "usage": {
+      "input": 741,
+      "cache_write": 0,
+      "cached": 4977,
+      "output": 685
+     }
+    },
+    {
+     "seconds": 6.4,
+     "cost": 0.0054027,
+     "ok": false,
+     "failed": [
+      "bestilling"
+     ],
+     "issues": [
+      "Radene i bordmønsteret er ikke like lange (33, 32, 34 m)."
+     ],
+     "error": null,
+     "model": "claude-haiku-4-5-20251001",
+     "usage": {
+      "input": 1495,
+      "cache_write": 0,
+      "cached": 4977,
+      "output": 682
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "genser til Jonas",
+     "180 cm høy",
+     "vanlig størrelse L",
+     "navn over brystet",
+     "Marius-mønster"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonas sin Marius",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "sport",
+    "chest_adj_cm": 0,
+    "length_adj_cm": -6,
+    "sleeve_adj_cm": -6,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "naturhvit",
+      "hex": "#f5f5f0"
+     },
+     {
+      "key": "b",
+      "name": "marineblå",
+      "hex": "#002e5c"
+     },
+     {
+      "key": "c",
+      "name": "rød",
+      "hex": "#c41e3a"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "aaaabaabaaa.babaaa.baabaaaaaaaaaa",
+      "aaaabbbbbbbbbbbbbbbbbbaaaaaaaaaa",
+      "aaaabaabaaa.babaaa.baabaaaaaaaaaa",
+      "baaabaaabaaaaaaaaaaaaaaabaaabaaaa",
+      "bababbabbaaaaaaaaaaaaaaabbababbaa",
+      "baaabaaabaaaaaaaaaaaaaaabaaabaaaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaacacaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaacacaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaacacaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaa"
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "c",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Klassisk Marius-inspirert design med crosses og diamonds i marineblå og rød på naturhvit bunn. Navnet Jonas er strikket inn i rødt over brystet, omgitt av det tradisjonelle mønsteret som fortsetter rundt kroppen. Justeringer for 180 cm høyde gjør at genseren passer perfekt.",
+    "ip_note": "Dette er et originalt mønster inspirert av Marius-tradisjonen fra Setesdal og Selbu, ikke en reproduksjon av det beskyttede Mariusmønsteret. Det originale Marius-mønsteret kan kjøpes fra Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": false,
+    "passed": 0,
+    "total": 18,
+    "failed": [
+     "bestilling"
+    ],
+    "issues": [
+     {
+      "check": "bestilling",
+      "msg": "Radene i bordmønsteret er ikke like lange (33, 32, 34 m)."
+     }
+    ],
+    "notes": null,
+    "finished": null,
+    "preview": null,
+    "palette": null,
+    "main": null,
+    "materials": {
+     "metres": null,
+     "skeins": null,
+     "colors": null
+    }
+   }
+  },
+  {
+   "config": "claude-opus-5-5-low",
+   "run": "20261203_1139-1",
+   "at": "2026-12-03T11:42:37+00:00",
+   "first_ok": true,
+   "final_ok": true,
+   "seconds": 12.2,
+   "cost": 0.0531,
+   "quality": {
+    "size_L": true,
+    "length_adj": 4,
+    "sleeve_adj": 3,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 11,
+    "motif_width": 8
+   },
+   "attempts": [
+    {
+     "seconds": 12.2,
+     "cost": 0.053098,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "claude-opus-5-5",
+     "usage": {
+      "input": 92,
+      "cache_write": 6082,
+      "cached": 0,
+      "output": 1116
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Genser til Jonas",
+     "180 cm høy, bruker vanligvis L",
+     "Navnet JONAS over brystet",
+     "Mønsterbord i tradisjonell norsk stil i stedet for Marius-mønsteret"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonasgenseren",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "dk",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 4,
+    "sleeve_adj_cm": 3,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1f2a44"
+     },
+     {
+      "key": "b",
+      "name": "hvit",
+      "hex": "#f5f3ee"
+     },
+     {
+      "key": "c",
+      "name": "rød",
+      "hex": "#b5212e"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "cccccccc",
+      "........",
+      "...b....",
+      "..b.b...",
+      ".b...b..",
+      "b.....b.",
+      ".b...b..",
+      "..b.b...",
+      "...b....",
+      "........",
+      "cccccccc"
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "b",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jonas er 10 cm høyere enn snittet, så jeg har lagt til 4 cm på kroppen og 3 cm på ermene. Bordet har hvite ruter mellom to røde striper i flaggfargene, og navnet strikkes inn i hvitt midt foran. Samme bord går rundt ermene, så alt ligger på linje når armene henger ned.",
+    "ip_note": "Mariusmønsteret er beskyttet av opphavsrett, og «Marius» er et registrert varemerke som eies av MARIUS of Norway AS. Derfor har jeg laget et eget bord i samme tradisjon, med flaggfarger og ruter. Vil du ha originalen, kan oppskriften kjøpes hos Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 114.54545454545455,
+     "arm": 39.09090909090909,
+     "cuff": 21.818181818181817,
+     "neck": 45.45454545454545,
+     "yoke": 23,
+     "length": 68,
+     "sleeve": 49,
+     "backRaise": 2,
+     "neckband": 3
+    },
+    "preview": [
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "..............................................................................................................................",
+     "......b.......b.......b.......b.......b.....b.....bbb..bbb..b...b..bbb...bbbb...b.....b.......b.......b.......b.......b......b",
+     ".....b.b.....b.b.....b.b.....b.b.....b.b.....b.....b..b...b.bb..b.b...b.b......b.....b.b.....b.b.....b.b.....b.b.....b.b.....b",
+     "b...b...b...b...b...b...b...b...b...b...b...b......b..b...b.bb..b.b...b.b.......b...b...b...b...b...b...b...b...b...b...b...bb",
+     ".b.b.....b.b.....b.b.....b.b.....b.b.....b.b.b.....b..b...b.b.b.b.bbbbb..bbb...b.b.b.....b.b.....b.b.....b.b.....b.b.....b.b.b",
+     "b...b...b...b...b...b...b...b...b...b...b...b...b..b..b...b.b..bb.b...b.....b...b...b...b...b...b...b...b...b...b...b...b...bb",
+     ".....b.b.....b.b.....b.b.....b.b.....b.b.....b..b..b..b...b.b..bb.b...b.....b..b.....b.b.....b.b.....b.b.....b.b.....b.b.....b",
+     "......b.......b.......b.......b.......b.....b....bb....bbb..b...b.b...b.bbbb....b.....b.......b.......b.......b.......b......b",
+     "..............................................................................................................................",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1f2a44"
+     },
+     "b": {
+      "name": "hvit",
+      "hex": "#f5f3ee"
+     },
+     "c": {
+      "name": "rød",
+      "hex": "#b5212e"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1460,
+     "skeins": 16,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1f2a44",
+       "metres": 1420,
+       "skeins": 14
+      },
+      {
+       "key": "c",
+       "name": "rød",
+       "hex": "#b5212e",
+       "metres": 20,
+       "skeins": 1
+      },
+      {
+       "key": "b",
+       "name": "hvit",
+       "hex": "#f5f3ee",
+       "metres": 20,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "claude-opus-5-5-low",
+   "run": "20261203_1139-2",
+   "at": "2026-12-03T11:42:49+00:00",
+   "first_ok": true,
+   "final_ok": true,
+   "seconds": 11.4,
+   "cost": 0.02418,
+   "quality": {
+    "size_L": true,
+    "length_adj": 5,
+    "sleeve_adj": 3,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 11,
+    "motif_width": 8
+   },
+   "attempts": [
+    {
+     "seconds": 11.4,
+     "cost": 0.0241844,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "claude-opus-5-5",
+     "usage": {
+      "input": 92,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 1130
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Genser til Jonas",
+     "180 cm høy, vanligvis str. L",
+     "Navnet JONAS over brystet",
+     "Ønsker Marius-mønster på brystet – vi lager en egen bord i samme tradisjon"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonas-genseren med norsk stjernebord",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "dk",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 5,
+    "sleeve_adj_cm": 3,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1f2a4d"
+     },
+     {
+      "key": "b",
+      "name": "rød",
+      "hex": "#b3202a"
+     },
+     {
+      "key": "c",
+      "name": "hvit",
+      "hex": "#f4f1ea"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "bbbbbbbb",
+      "........",
+      "...c....",
+      "..c.c...",
+      ".c...c..",
+      "c.....c.",
+      ".c...c..",
+      "..c.c...",
+      "...c....",
+      "........",
+      "bbbbbbbb"
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "c",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jonas er ti cm høyere enn snittet, så jeg har lagt til 5 cm på bolen og 3 cm på ermene. Borden har hvite ruter på marineblå bunn, rammet inn av røde striper i flaggfargene, og navnet JONAS strikkes inn midt foran i hvitt. Den samme borden går rundt ermene i samme høyde, så alt møtes fint når armene henger ned. Vendepinner bak i nakken gir en god passform.",
+    "ip_note": "Mariusmønsteret (Unn Søiland Dale, 1953) er beskyttet av opphavsrett, og «Marius» er et registrert varemerke som eies av MARIUS of Norway AS. Derfor har jeg laget en egen bord i samme norske tradisjon med flaggfarger og ruter. Vil du ha det originale mønsteret, kan du kjøpe det hos Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 114.54545454545455,
+     "arm": 39.09090909090909,
+     "cuff": 21.818181818181817,
+     "neck": 45.45454545454545,
+     "yoke": 23,
+     "length": 69,
+     "sleeve": 49,
+     "backRaise": 2,
+     "neckband": 3
+    },
+    "preview": [
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "..............................................................................................................................",
+     "......c.......c.......c.......c.......c.....c.....ccc..ccc..c...c..ccc...cccc...c.....c.......c.......c.......c.......c......c",
+     ".....c.c.....c.c.....c.c.....c.c.....c.c.....c.....c..c...c.cc..c.c...c.c......c.....c.c.....c.c.....c.c.....c.c.....c.c.....c",
+     "c...c...c...c...c...c...c...c...c...c...c...c......c..c...c.cc..c.c...c.c.......c...c...c...c...c...c...c...c...c...c...c...cc",
+     ".c.c.....c.c.....c.c.....c.c.....c.c.....c.c.c.....c..c...c.c.c.c.ccccc..ccc...c.c.c.....c.c.....c.c.....c.c.....c.c.....c.c.c",
+     "c...c...c...c...c...c...c...c...c...c...c...c...c..c..c...c.c..cc.c...c.....c...c...c...c...c...c...c...c...c...c...c...c...cc",
+     ".....c.c.....c.c.....c.c.....c.c.....c.c.....c..c..c..c...c.c..cc.c...c.....c..c.....c.c.....c.c.....c.c.....c.c.....c.c.....c",
+     "......c.......c.......c.......c.......c.....c....cc....ccc..c...c.c...c.cccc....c.....c.......c.......c.......c.......c......c",
+     "..............................................................................................................................",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1f2a4d"
+     },
+     "b": {
+      "name": "rød",
+      "hex": "#b3202a"
+     },
+     "c": {
+      "name": "hvit",
+      "hex": "#f4f1ea"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1470,
+     "skeins": 16,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1f2a4d",
+       "metres": 1430,
+       "skeins": 14
+      },
+      {
+       "key": "b",
+       "name": "rød",
+       "hex": "#b3202a",
+       "metres": 20,
+       "skeins": 1
+      },
+      {
+       "key": "c",
+       "name": "hvit",
+       "hex": "#f4f1ea",
+       "metres": 20,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "claude-opus-5-5-medium",
+   "run": "20261203_1139-1",
+   "at": "2026-12-03T11:43:06+00:00",
+   "first_ok": true,
+   "final_ok": true,
+   "seconds": 17.7,
+   "cost": 0.03634,
+   "quality": {
+    "size_L": true,
+    "length_adj": 4,
+    "sleeve_adj": 3,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 13,
+    "motif_width": 12
+   },
+   "attempts": [
+    {
+     "seconds": 17.7,
+     "cost": 0.0363444,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "claude-opus-5-5",
+     "usage": {
+      "input": 92,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 1738
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Genser til Jonas",
+     "Han er 180 cm høy",
+     "Vanligvis størrelse L",
+     "Navnet JONAS over brystet",
+     "Ønsker Marius-mønster, laget et eget bord i samme tradisjon"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonasgenseren",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "sport",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 4,
+    "sleeve_adj_cm": 3,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1f2a44"
+     },
+     {
+      "key": "b",
+      "name": "hvit",
+      "hex": "#f5f3ee"
+     },
+     {
+      "key": "c",
+      "name": "rød",
+      "hex": "#b3202a"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "cccccccccccc",
+      "............",
+      ".b.b.b.b.b.b",
+      ".....b.....b",
+      "....b.b....b",
+      "...b...b....",
+      "..b..b..b..b",
+      "...b...b....",
+      "....b.b....b",
+      ".....b.....b",
+      ".b.b.b.b.b.b",
+      "............",
+      "cccccccccccc"
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "b",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jeg har laget et eget bord i flaggfargene med hvite ruter, små lus og røde kanter, slik at JONAS står midt på brystet i hvitt. Bordet går også rundt ermene, så det treffer likt når armene henger ned. Siden Jonas er 180 cm, har jeg forlenget bolen med 4 cm og ermene med 3 cm. Sportsgarn gir et fint og lett mønsterstrikk.",
+    "ip_note": "Mariusmønsteret er designet av Unn Søiland Dale i 1953 og er beskyttet av opphavsrett, og «Marius» er et registrert varemerke som eies av MARIUS of Norway AS. Derfor har jeg laget et originalt bord i samme norske tradisjon i stedet. Vil du ha det ekte Mariusmønsteret, kan du kjøpe oppskriften fra Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 113.6,
+     "arm": 39.2,
+     "cuff": 20.8,
+     "neck": 46.4,
+     "yoke": 22.941176470588236,
+     "length": 67.94117647058823,
+     "sleeve": 49.11764705882353,
+     "backRaise": 1.7647058823529411,
+     "neckband": 2.9411764705882355
+    },
+    "preview": [
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "..............................................................................................................................................",
+     "b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.bb",
+     "....b.....b.....b.....b.....b.....b.....b.....b.....b.....bbb..bbb..b...b..bbb...bbbb...b.....b.....b.....b.....b.....b.....b.....b.....b....b",
+     "....b....b.b....b....b.b....b....b.b....b....b.b.....b.....b..b...b.bb..b.b...b.b......b.....b.b....b....b.b....b....b.b....b....b.b....b....b",
+     "b.......b...b.......b...b.......b...b.......b...b...b......b..b...b.bb..b.b...b.b.......b...b...b.......b...b.......b...b.......b...b.......bb",
+     ".b..b..b..b..b..b..b..b..b..b..b..b..b..b..b..b..b...b.....b..b...b.b.b.b.bbbbb..bbb...b...b..b..b..b..b..b..b..b..b..b..b..b..b..b..b..b..b.b",
+     "b.......b...b.......b...b.......b...b.......b...b...b...b..b..b...b.b..bb.b...b.....b...b...b...b.......b...b.......b...b.......b...b.......bb",
+     "....b....b.b....b....b.b....b....b.b....b....b.b.....b..b..b..b...b.b..bb.b...b.....b..b.....b.b....b....b.b....b....b.b....b....b.b....b....b",
+     "....b.....b.....b.....b.....b.....b.....b.....b.....b....bb....bbb..b...b.b...b.bbbb....b.....b.....b.....b.....b.....b.....b.....b.....b....b",
+     "b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.bb",
+     "..............................................................................................................................................",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1f2a44"
+     },
+     "b": {
+      "name": "hvit",
+      "hex": "#f5f3ee"
+     },
+     "c": {
+      "name": "rød",
+      "hex": "#b3202a"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1650,
+     "skeins": 14,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1f2a44",
+       "metres": 1600,
+       "skeins": 12
+      },
+      {
+       "key": "c",
+       "name": "rød",
+       "hex": "#b3202a",
+       "metres": 20,
+       "skeins": 1
+      },
+      {
+       "key": "b",
+       "name": "hvit",
+       "hex": "#f5f3ee",
+       "metres": 30,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "claude-opus-5-5-medium",
+   "run": "20261203_1139-2",
+   "at": "2026-12-03T11:43:24+00:00",
+   "first_ok": true,
+   "final_ok": true,
+   "seconds": 17.9,
+   "cost": 0.0357,
+   "quality": {
+    "size_L": true,
+    "length_adj": 5,
+    "sleeve_adj": 3,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 13,
+    "motif_width": 12
+   },
+   "attempts": [
+    {
+     "seconds": 17.9,
+     "cost": 0.035704400000000004,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "claude-opus-5-5",
+     "usage": {
+      "input": 92,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 1706
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Genser til Jonas",
+     "180 cm høy, bruker vanligvis L",
+     "Navnet JONAS over brystet",
+     "Mønsterbord i norsk tradisjon i stedet for Marius-mønsteret",
+     "Raglangenser strikket ovenfra og ned"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonas-genseren",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "dk",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 5,
+    "sleeve_adj_cm": 3,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1f2a44"
+     },
+     {
+      "key": "b",
+      "name": "kremhvit",
+      "hex": "#f4f1ea"
+     },
+     {
+      "key": "c",
+      "name": "rød",
+      "hex": "#b3202a"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "cccccccccccc",
+      "............",
+      ".b...b...b..",
+      "b.....b.....",
+      "b....b.b....",
+      "....b...b...",
+      "...b..b..b..",
+      "....b...b...",
+      "b....b.b....",
+      "b.....b.....",
+      "............",
+      ".b...b...b..",
+      "cccccccccccc"
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "b",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jonas er 10 cm høyere enn snittet, så jeg har lagt til 5 cm på kroppen og 3 cm på ermene i størrelse L. Bordet er marineblått med kremhvite ruter og lus, rammet inn av røde striper i flaggfargene, og navnet JONAS strikkes inn midt på brystet. Det samme bordet går rundt ermene, så alt ligger på linje når armene henger ned. Garnet er DK, som passer fint til tofargestrikk.",
+    "ip_note": "Mariusmønsteret (Unn Søiland Dale, 1953) er opphavsrettslig beskyttet, og «Marius» er et registrert varemerke som eies av MARIUS of Norway AS. Derfor har jeg laget et eget, originalt bord i samme tradisjon, med flaggfarger, ruter og lus fra Setesdal- og Selbustrikken. Vil du ha det ekte Marius-mønsteret, kan du kjøpe oppskriften hos Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 114.54545454545455,
+     "arm": 39.09090909090909,
+     "cuff": 21.818181818181817,
+     "neck": 45.45454545454545,
+     "yoke": 23,
+     "length": 69,
+     "sleeve": 49,
+     "backRaise": 2,
+     "neckband": 3
+    },
+    "preview": [
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "..............................................................................................................................",
+     "..b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b..b",
+     "...b.....b.....b.....b.....b.....b.....b....b.....bbb..bbb..b...b..bbb...bbbb...bb.....b.....b.....b.....b.....b.....b.....b.b",
+     "..b.b....b....b.b....b....b.b....b....b.b....b.....b..b...b.bb..b.b...b.b......b.b....b.b....b....b.b....b....b.b....b....b.bb",
+     ".b...b.......b...b.......b...b.......b...b..b......b..b...b.bb..b.b...b.b.......b....b...b.......b...b.......b...b.......b...b",
+     "b..b..b.....b..b..b.....b..b..b.....b..b..b..b.....b..b...b.b.b.b.bbbbb..bbb...b....b..b..b.....b..b..b.....b..b..b.....b..b.b",
+     ".b...b.......b...b.......b...b.......b...b..b...b..b..b...b.b..bb.b...b.....b...b....b...b.......b...b.......b...b.......b...b",
+     "..b.b....b....b.b....b....b.b....b....b.b....b..b..b..b...b.b..bb.b...b.....b..b.b....b.b....b....b.b....b....b.b....b....b.bb",
+     "...b.....b.....b.....b.....b.....b.....b....b....bb....bbb..b...b.b...b.bbbb....bb.....b.....b.....b.....b.....b.....b.....b.b",
+     "..............................................................................................................................",
+     "..b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b..b",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1f2a44"
+     },
+     "b": {
+      "name": "kremhvit",
+      "hex": "#f4f1ea"
+     },
+     "c": {
+      "name": "rød",
+      "hex": "#b3202a"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1480,
+     "skeins": 16,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1f2a44",
+       "metres": 1430,
+       "skeins": 14
+      },
+      {
+       "key": "c",
+       "name": "rød",
+       "hex": "#b3202a",
+       "metres": 20,
+       "skeins": 1
+      },
+      {
+       "key": "b",
+       "name": "kremhvit",
+       "hex": "#f4f1ea",
+       "metres": 30,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "claude-sonnet-5-5-high",
+   "run": "20261203_1139-1",
+   "at": "2026-12-03T11:41:56+00:00",
+   "first_ok": false,
+   "final_ok": true,
+   "seconds": 42.2,
+   "cost": 0.06087,
+   "quality": {
+    "size_L": true,
+    "length_adj": 3,
+    "sleeve_adj": 3,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 11,
+    "motif_width": 12
+   },
+   "attempts": [
+    {
+     "seconds": 28.1,
+     "cost": 0.0351804,
+     "ok": false,
+     "failed": [
+      "flottorer"
+     ],
+     "issues": [
+      "Omgang 6: marineblå flyter over 9 m på vrangen."
+     ],
+     "error": null,
+     "model": "claude-sonnet-5-5",
+     "usage": {
+      "input": 92,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 3378
+     }
+    },
+    {
+     "seconds": 14.1,
+     "cost": 0.0256924,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "claude-sonnet-5-5",
+     "usage": {
+      "input": 3558,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 1736
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Genser til Jonas",
+     "Størrelse L, 180 cm høy",
+     "Navnet JONAS over brystet",
+     "Mønsterbord på resten av brystet, i Marius-stil"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonas-genseren",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "sport",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 3,
+    "sleeve_adj_cm": 3,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1f2a4d"
+     },
+     {
+      "key": "b",
+      "name": "hvit",
+      "hex": "#f3efe6"
+     },
+     {
+      "key": "c",
+      "name": "rød",
+      "hex": "#b3262e"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "cccccccccccc",
+      "............",
+      "b.b.b.b.b.b.",
+      "..b.....b...",
+      ".bbb...bbb..",
+      ".bbb.b.bbb.b",
+      ".bbb...bbb..",
+      "..b.....b...",
+      "b.b.b.b.b.b.",
+      "............",
+      "cccccccccccc"
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "b",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jeg har gjort midtrunden i bordet mer åpen, slik at marineblå tråd får feste oftere og ikke flyter for langt på vrangen. Jonas er 180 cm, så jeg har lagt til 3 cm i kroppslengde og 3 cm i ermelengde. Navnet står i hvitt midt på brystet, og bordet går videre rundt resten av genseren og rundt begge armene i samme høyde. Jeg har valgt sportsgarn og vrangbord 2x2, og bakhalsen er hevet med forkortede omganger.",
+    "ip_note": "Marius-mønsteret er opphavsrettsbeskyttet (Unn Søiland Dale, 1953), og «Marius» er et registrert varemerke som MARIUS of Norway AS eier rettighetene til. Derfor har jeg tegnet et eget mønsterbord i samme tradisjon, med flaggfarger og diamanter. Vil du ha det ekte mønsteret, kan du kjøpe oppskriften hos Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 113.6,
+     "arm": 39.2,
+     "cuff": 20.8,
+     "neck": 46.4,
+     "yoke": 22.941176470588236,
+     "length": 67.05882352941177,
+     "sleeve": 49.11764705882353,
+     "backRaise": 1.7647058823529411,
+     "neckband": 2.9411764705882355
+    },
+    "preview": [
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "..............................................................................................................................................",
+     ".b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.bb.....bbb..bbb..b...b..bbb...bbbb...bb.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b",
+     ".b.....b.....b.....b.....b.....b.....b.....b.....b...b.....b..b...b.bb..b.b...b.b......b...b.....b.....b.....b.....b.....b.....b.....b.....b.b",
+     "bbb...bbb...bbb...bbb...bbb...bbb...bbb...bbb...bbb.b......b..b...b.bb..b.b...b.b.......b.bbb...bbb...bbb...bbb...bbb...bbb...bbb...bbb...bbbb",
+     "bbb.b.bbb.b.bbb.b.bbb.b.bbb.b.bbb.b.bbb.b.bbb.b.bbb..b.....b..b...b.b.b.b.bbbbb..bbb...b..bbb.b.bbb.b.bbb.b.bbb.b.bbb.b.bbb.b.bbb.b.bbb.b.bbbb",
+     "bbb...bbb...bbb...bbb...bbb...bbb...bbb...bbb...bbb.b...b..b..b...b.b..bb.b...b.....b...b.bbb...bbb...bbb...bbb...bbb...bbb...bbb...bbb...bbbb",
+     ".b.....b.....b.....b.....b.....b.....b.....b.....b...b..b..b..b...b.b..bb.b...b.....b..b...b.....b.....b.....b.....b.....b.....b.....b.....b.b",
+     ".b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.bb....bb....bbb..b...b.b...b.bbbb....bb.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b",
+     "..............................................................................................................................................",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1f2a4d"
+     },
+     "b": {
+      "name": "hvit",
+      "hex": "#f3efe6"
+     },
+     "c": {
+      "name": "rød",
+      "hex": "#b3262e"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1630,
+     "skeins": 14,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1f2a4d",
+       "metres": 1580,
+       "skeins": 12
+      },
+      {
+       "key": "c",
+       "name": "rød",
+       "hex": "#b3262e",
+       "metres": 20,
+       "skeins": 1
+      },
+      {
+       "key": "b",
+       "name": "hvit",
+       "hex": "#f3efe6",
+       "metres": 30,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "claude-sonnet-5-5-high",
+   "run": "20261203_1139-2",
+   "at": "2026-12-03T11:42:25+00:00",
+   "first_ok": true,
+   "final_ok": true,
+   "seconds": 29.0,
+   "cost": 0.0374,
+   "quality": {
+    "size_L": true,
+    "length_adj": 3,
+    "sleeve_adj": 2,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 13,
+    "motif_width": 8
+   },
+   "attempts": [
+    {
+     "seconds": 29.0,
+     "cost": 0.0374004,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "claude-sonnet-5-5",
+     "usage": {
+      "input": 92,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 3600
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Genser til Jonas",
+     "180 cm høy, bruker vanligvis størrelse L",
+     "Navnet JONAS over brystet",
+     "Mønsterbord på resten av brystet i stil med Marius"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonas-genseren i rødt, hvitt og blått",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "sport",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 3,
+    "sleeve_adj_cm": 2,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1f2a5c"
+     },
+     {
+      "key": "b",
+      "name": "hvit",
+      "hex": "#f5f1e8"
+     },
+     {
+      "key": "c",
+      "name": "rød",
+      "hex": "#c8102e"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "c.c.c.c.",
+      ".c.c.c.c",
+      "bbbbbbbb",
+      "...b...b",
+      "..b.b.b.",
+      "b...b...",
+      ".b...b..",
+      "b...b...",
+      "..b.b.b.",
+      "...b...b",
+      "bbbbbbbb",
+      ".c.c.c.c",
+      "c.c.c.c."
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "b",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jonas er 180 cm, så jeg la til 3 cm i kroppslengde og 2 cm i ermelengde. Bordet er mitt eget i flaggfargene, med røde rader øverst og nederst og små hvite diamanter midt i. Navnet står i hvitt midt i bordet, og diamantene gir hvite masker nok til at trådene aldri flyter for langt. Det samme bordet går rundt begge ermene, så mønsteret møtes når armene henger ned.",
+    "ip_note": "Marius-mønsteret er vernet av opphavsrett (Unn Søiland Dale, 1953), og «Marius» er et registrert varemerke som MARIUS of Norway AS eier. Derfor har jeg tegnet et eget bord i samme tradisjon, med flaggfarger og diamanter som i Setesdal- og Selbu-strikking. Vil du ha det ekte mønsteret, kan du kjøpe det hos Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 113.6,
+     "arm": 39.2,
+     "cuff": 20.8,
+     "neck": 46.4,
+     "yoke": 22.941176470588236,
+     "length": 67.05882352941177,
+     "sleeve": 47.94117647058823,
+     "backRaise": 1.7647058823529411,
+     "neckband": 2.9411764705882355
+    },
+    "preview": [
+     ".c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c",
+     "c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.cc",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "..b...b...b...b...b...b...b...b...b...b...b...b...b.b.....bbb..bbb..b...b..bbb...bbbb...b.b...b...b...b...b...b...b...b...b...b...b...b...b..b",
+     ".b...b.b.b...b.b.b...b.b.b...b.b.b...b.b.b...b.b.b...b.....b..b...b.bb..b.b...b.b......b.b...b.b.b...b.b.b...b.b.b...b.b.b...b.b.b...b.b.b...b",
+     "...b...b...b...b...b...b...b...b...b...b...b...b...bb......b..b...b.bb..b.b...b.b.......b..b...b...b...b...b...b...b...b...b...b...b...b...b.b",
+     "b...b...b...b...b...b...b...b...b...b...b...b...b....b.....b..b...b.b.b.b.bbbbb..bbb...b....b...b...b...b...b...b...b...b...b...b...b...b...bb",
+     "...b...b...b...b...b...b...b...b...b...b...b...b...bb...b..b..b...b.b..bb.b...b.....b...b..b...b...b...b...b...b...b...b...b...b...b...b...b.b",
+     ".b...b.b.b...b.b.b...b.b.b...b.b.b...b.b.b...b.b.b...b..b..b..b...b.b..bb.b...b.....b..b.b...b.b.b...b.b.b...b.b.b...b.b.b...b.b.b...b.b.b...b",
+     "..b...b...b...b...b...b...b...b...b...b...b...b...b.b....bb....bbb..b...b.b...b.bbbb....b.b...b...b...b...b...b...b...b...b...b...b...b...b..b",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.cc",
+     ".c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1f2a5c"
+     },
+     "b": {
+      "name": "hvit",
+      "hex": "#f5f1e8"
+     },
+     "c": {
+      "name": "rød",
+      "hex": "#c8102e"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1610,
+     "skeins": 14,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1f2a5c",
+       "metres": 1550,
+       "skeins": 12
+      },
+      {
+       "key": "c",
+       "name": "rød",
+       "hex": "#c8102e",
+       "metres": 20,
+       "skeins": 1
+      },
+      {
+       "key": "b",
+       "name": "hvit",
+       "hex": "#f5f1e8",
+       "metres": 40,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "claude-sonnet-5-5-low",
+   "run": "20261203_1139-1",
+   "at": "2026-12-03T11:40:57+00:00",
+   "first_ok": false,
+   "final_ok": true,
+   "seconds": 19.5,
+   "cost": 0.03937,
+   "quality": {
+    "size_L": true,
+    "length_adj": 3,
+    "sleeve_adj": 2,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 15,
+    "motif_width": 9
+   },
+   "attempts": [
+    {
+     "seconds": 9.3,
+     "cost": 0.022449,
+     "ok": false,
+     "failed": [
+      "bestilling"
+     ],
+     "issues": [
+      "Radene i bordmønsteret er ikke like lange (9, 10 m)."
+     ],
+     "error": null,
+     "model": "claude-sonnet-5-5",
+     "usage": {
+      "input": 92,
+      "cache_write": 6082,
+      "cached": 0,
+      "output": 706
+     }
+    },
+    {
+     "seconds": 10.2,
+     "cost": 0.0169164,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "claude-sonnet-5-5",
+     "usage": {
+      "input": 885,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 1393
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Genser til Jonas",
+     "180 cm høy, bruker vanligvis L",
+     "Navnet JONAS over brystet",
+     "Mønsterbord i Marius-stil rundt brystet"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonas-genseren",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "sport",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 3,
+    "sleeve_adj_cm": 2,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1f2a4d"
+     },
+     {
+      "key": "b",
+      "name": "rød",
+      "hex": "#b3202a"
+     },
+     {
+      "key": "c",
+      "name": "offwhite",
+      "hex": "#f2ede1"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "c...c....",
+      "..c...c..",
+      ".c.....c.",
+      "b...b....",
+      "c...c....",
+      "..c...c..",
+      "c...c....",
+      "..c...c..",
+      "c...c....",
+      "..c...c..",
+      "c...c....",
+      "b...b....",
+      ".c.....c.",
+      "..c...c..",
+      "c...c...."
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "c",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jeg har tegnet et eget mønsterbord med små kors og rutemotiver i marineblått, offwhite og rødt, i tradisjonen fra Setesdal og Selbu. Navnet står i offwhite midt i bordet, og de sju navnerundene bruker bare marineblått og offwhite, så navnet kommer tydelig fram. Jeg la til litt lengde i kropp og ermer fordi Jonas er 180 cm.",
+    "ip_note": "Marius-mønsteret er vernet av opphavsrett (Unn Søiland Dale, 1953), og «Marius» er et registrert varemerke som tilhører MARIUS of Norway AS. Derfor har jeg laget et originalt bord i samme tradisjon, med flaggfarger, kors og rutere. Vil du ha det ekte mønsteret, kan du kjøpe det fra Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 113.6,
+     "arm": 39.2,
+     "cuff": 20.8,
+     "neck": 46.4,
+     "yoke": 22.941176470588236,
+     "length": 67.05882352941177,
+     "sleeve": 47.94117647058823,
+     "backRaise": 1.7647058823529411,
+     "neckband": 2.9411764705882355
+    },
+    "preview": [
+     "...c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c..c",
+     "c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....cc",
+     ".c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.c",
+     "...b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b..b",
+     "...c...c....c...c....c...c....c...c....c...c....c...c.....ccc..ccc..c...c..ccc...cccc...c....c...c....c...c....c...c....c...c....c...c....c..c",
+     "c....c...c....c...c....c...c....c...c....c...c....c..c.....c..c...c.cc..c.c...c.c......c..c....c...c....c...c....c...c....c...c....c...c....cc",
+     "...c...c....c...c....c...c....c...c....c...c....c...c......c..c...c.cc..c.c...c.c.......c....c...c....c...c....c...c....c...c....c...c....c..c",
+     "c....c...c....c...c....c...c....c...c....c...c....c..c.....c..c...c.c.c.c.ccccc..ccc...c..c....c...c....c...c....c...c....c...c....c...c....cc",
+     "...c...c....c...c....c...c....c...c....c...c....c...c...c..c..c...c.c..cc.c...c.....c...c....c...c....c...c....c...c....c...c....c...c....c..c",
+     "c....c...c....c...c....c...c....c...c....c...c....c..c..c..c..c...c.c..cc.c...c.....c..c..c....c...c....c...c....c...c....c...c....c...c....cc",
+     "...c...c....c...c....c...c....c...c....c...c....c...c....cc....ccc..c...c.c...c.cccc....c....c...c....c...c....c...c....c...c....c...c....c..c",
+     "...b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b...b....b..b",
+     ".c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.....c..c.c",
+     "c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....cc",
+     "...c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c...c....c..c"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1f2a4d"
+     },
+     "b": {
+      "name": "rød",
+      "hex": "#b3202a"
+     },
+     "c": {
+      "name": "offwhite",
+      "hex": "#f2ede1"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1630,
+     "skeins": 14,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1f2a4d",
+       "metres": 1570,
+       "skeins": 12
+      },
+      {
+       "key": "c",
+       "name": "offwhite",
+       "hex": "#f2ede1",
+       "metres": 50,
+       "skeins": 1
+      },
+      {
+       "key": "b",
+       "name": "rød",
+       "hex": "#b3202a",
+       "metres": 10,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "claude-sonnet-5-5-low",
+   "run": "20261203_1139-2",
+   "at": "2026-12-03T11:41:13+00:00",
+   "first_ok": false,
+   "final_ok": true,
+   "seconds": 15.4,
+   "cost": 0.03386,
+   "quality": {
+    "size_L": true,
+    "length_adj": 2,
+    "sleeve_adj": 2,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 18,
+    "motif_width": 8
+   },
+   "attempts": [
+    {
+     "seconds": 6.2,
+     "cost": 0.0087304,
+     "ok": false,
+     "failed": [
+      "farger",
+      "flottorer"
+     ],
+     "issues": [
+      "Omgang 7 i mønsterbordet har 3 farger (rød, hvit, marineblå); i flerfargestrikk holder du høyst to.",
+      "Omgang 7: marineblå flyter over 251 m på vrangen (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt).",
+      "Omgang 8: hvit flyter over 249 m på vrangen (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt). Navnet står på omgang 7–13: bruk navnefargen i bordet også der, minst hver 8. maske, eller sy navnet på med maskesting.",
+      "Omgang 12: hvit flyter over 249 m på vrangen (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt). Navnet står på omgang 7–13: bruk navnefargen i bordet også der, minst hver 8. maske, eller sy navnet på med maskesting.",
+      "Omgang 13 i mønsterbordet har 3 farger (rød, hvit, marineblå); i flerfargestrikk holder du høyst to.",
+      "Omgang 13: marineblå flyter over 251 m på vrangen (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt)."
+     ],
+     "error": null,
+     "model": "claude-sonnet-5-5",
+     "usage": {
+      "input": 92,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 733
+     }
+    },
+    {
+     "seconds": 4.5,
+     "cost": 0.0112284,
+     "ok": false,
+     "failed": [
+      "farger",
+      "flottorer"
+     ],
+     "issues": [
+      "Omgang 6 i mønsterbordet har 3 farger (rød, hvit, marineblå); i flerfargestrikk holder du høyst to.",
+      "Omgang 6: marineblå flyter over 251 m på vrangen (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt).",
+      "Omgang 7: hvit flyter over 249 m på vrangen (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt). Navnet står på omgang 6–12: bruk navnefargen i bordet også der, minst hver 8. maske, eller sy navnet på med maskesting.",
+      "Omgang 11: hvit flyter over 249 m på vrangen (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt). Navnet står på omgang 6–12: bruk navnefargen i bordet også der, minst hver 8. maske, eller sy navnet på med maskesting.",
+      "Omgang 12 i mønsterbordet har 3 farger (rød, hvit, marineblå); i flerfargestrikk holder du høyst to.",
+      "Omgang 12: marineblå flyter over 251 m på vrangen (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt)."
+     ],
+     "error": null,
+     "model": "claude-sonnet-5-5",
+     "usage": {
+      "input": 1356,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 730
+     }
+    },
+    {
+     "seconds": 4.7,
+     "cost": 0.0139004,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "claude-sonnet-5-5",
+     "usage": {
+      "input": 2617,
+      "cache_write": 0,
+      "cached": 6082,
+      "output": 745
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Genser til Jonas",
+     "180 cm høy, bruker vanligvis L",
+     "Navnet JONAS over brystet",
+     "Mønsterbord i Marius-stil rundt brystet"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonas-genseren",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "sport",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 2,
+    "sleeve_adj_cm": 2,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1f2a4d"
+     },
+     {
+      "key": "b",
+      "name": "rød",
+      "hex": "#b3202a"
+     },
+     {
+      "key": "c",
+      "name": "hvit",
+      "hex": "#f4f0e6"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "bbbbbbbb",
+      "....c...",
+      "...c.c..",
+      "..c...c.",
+      "...c.c..",
+      "....c...",
+      "c...c...",
+      "c.c.c.c.",
+      "c...c...",
+      "c...c...",
+      "c.c.c.c.",
+      "c...c...",
+      "....c...",
+      "...c.c..",
+      "..c...c.",
+      "...c.c..",
+      "....c...",
+      "bbbbbbbb"
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "c",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jonas er 180 cm, så jeg la til 2 cm i kroppslengde og 2 cm i ermelengde. Mønsterbordet er et originalt bord i norsk tradisjon med røde kantlinjer, hvite stjerner og kors. I de syv navnerundene bruker bordet bare marineblå og hvit, med hvit minst hver åttende maske, og rødt er bare brukt i rundene øverst og nederst.",
+    "ip_note": "Mariusmønsteret er opphavsrettslig beskyttet (Unn Søiland Dale, 1953), og «Marius» er et registrert varemerke tilhørende MARIUS of Norway AS. Derfor har jeg tegnet et eget bord i samme tradisjon, ikke selve mønsteret. Vil du ha originalen, kan oppskriften kjøpes fra Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 113.6,
+     "arm": 39.2,
+     "cuff": 20.8,
+     "neck": 46.4,
+     "yoke": 22.941176470588236,
+     "length": 65.88235294117646,
+     "sleeve": 47.94117647058823,
+     "backRaise": 1.7647058823529411,
+     "neckband": 2.9411764705882355
+    },
+    "preview": [
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     ".......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.....c",
+     "c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c....c",
+     ".c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c",
+     "c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c....c",
+     ".......c.......c.......c.......c.......c.......c....c.....ccc..ccc..c...c..ccc...cccc...c......c.......c.......c.......c.......c.......c.....c",
+     "...c...c...c...c...c...c...c...c...c...c...c...c...c.c.....c..c...c.cc..c.c...c.c......c...c...c...c...c...c...c...c...c...c...c...c...c...c.c",
+     ".c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.cc......c..c...c.cc..c.c...c.c.......cc.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c",
+     "...c...c...c...c...c...c...c...c...c...c...c...c...c.c.....c..c...c.c.c.c.ccccc..ccc...c...c...c...c...c...c...c...c...c...c...c...c...c...c.c",
+     "...c...c...c...c...c...c...c...c...c...c...c...c...cc...c..c..c...c.c..cc.c...c.....c...c..c...c...c...c...c...c...c...c...c...c...c...c...c.c",
+     ".c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c..c..c..c...c.c..cc.c...c.....c..c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c.c",
+     "...c...c...c...c...c...c...c...c...c...c...c...c...cc....cc....ccc..c...c.c...c.cccc....c..c...c...c...c...c...c...c...c...c...c...c...c...c.c",
+     ".......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.....c",
+     "c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c....c",
+     ".c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c",
+     "c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c.....c.c....c",
+     ".......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.......c.....c",
+     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1f2a4d"
+     },
+     "b": {
+      "name": "rød",
+      "hex": "#b3202a"
+     },
+     "c": {
+      "name": "hvit",
+      "hex": "#f4f0e6"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1610,
+     "skeins": 14,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1f2a4d",
+       "metres": 1530,
+       "skeins": 12
+      },
+      {
+       "key": "b",
+       "name": "rød",
+       "hex": "#b3202a",
+       "metres": 20,
+       "skeins": 1
+      },
+      {
+       "key": "c",
+       "name": "hvit",
+       "hex": "#f4f0e6",
+       "metres": 60,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "deepseek-flash",
+   "run": "20261203_1139-1",
+   "at": "2026-12-03T11:44:09+00:00",
+   "first_ok": true,
+   "final_ok": true,
+   "seconds": 44.8,
+   "cost": 0.00543,
+   "quality": {
+    "size_L": true,
+    "length_adj": 5,
+    "sleeve_adj": 5,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "maskesting",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 13,
+    "motif_width": 12
+   },
+   "attempts": [
+    {
+     "seconds": 44.8,
+     "cost": 0.0054272999999999995,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "deepseek-flash",
+     "usage": {
+      "input": 2686,
+      "cached": 0,
+      "output": 8374
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Raglangenser strikket ovenfra og ned",
+     "Størrelse L med normal passform",
+     "Marineblå med rødt mønsterbord over brystet",
+     "Navnet JONAS midt på brystet",
+     "Jonas er 180 cm – litt ekstra lengde og erme"
+    ],
+    "unsupported": [
+     "Mariusmønsteret kan vi ikke gjenskape – det er beskyttet av opphavsrett og varemerke"
+    ],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Namnebord-genser til Jonas",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "dk",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 5,
+    "sleeve_adj_cm": 5,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1c2b45"
+     },
+     {
+      "key": "b",
+      "name": "kremhvit",
+      "hex": "#f1e9d8"
+     },
+     {
+      "key": "c",
+      "name": "rød",
+      "hex": "#b0282f"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "............",
+      ".c...c...c..",
+      "cccccccccccc",
+      "............",
+      "............",
+      "............",
+      "............",
+      "............",
+      "............",
+      "............",
+      "cccccccccccc",
+      "..c...c...c.",
+      "............"
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "JONAS",
+      "color": "b",
+      "technique": "maskesting"
+     }
+    },
+    "design_notes": "Jeg har laget et rolig bånd i norsk tradisjon: marineblå bunn, røde kantlinjer og små røde lus som rammer inn navnet. Navnet er satt midt på brystet i kremhvitt og sys på med maskesting etterpå, så bokstavene blir rene og tydelige. Båndet går igjen rundt begge ermene i samme høyde, så stripene møtes når armene henger ned. Vrangbord 2x2 og vendepinner bak i nakken gir god passform, og dk-garnet passer fint til fin mønsterstrikk.",
+    "ip_note": "Mariusmønsteret er beskyttet av opphavsrett (Unn Søiland Dale, 1953), og «Marius» er et registrert varemerke som tilhører MARIUS of Norway AS. Derfor har jeg laget et helt eget bånd i samme tradisjon – norske flaggfarger, kors, ruter, lus og små stjerner fra Setesdal og Selbu. Vil du ha det originale Mariusmønsteret, kan det kjøpes hos Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 114.54545454545455,
+     "arm": 39.09090909090909,
+     "cuff": 21.818181818181817,
+     "neck": 45.45454545454545,
+     "yoke": 23,
+     "length": 69,
+     "sleeve": 51,
+     "backRaise": 2,
+     "neckband": 3
+    },
+    "preview": [
+     "..............................................................................................................................",
+     "..c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c..c",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "..................................................bbb..bbb..b...b..bbb...bbbb.................................................",
+     "...................................................b..b...b.bb..b.b...b.b.....................................................",
+     "...................................................b..b...b.bb..b.b...b.b.....................................................",
+     "...................................................b..b...b.b.b.b.bbbbb..bbb..................................................",
+     "................................................b..b..b...b.b..bb.b...b.....b.................................................",
+     "................................................b..b..b...b.b..bb.b...b.....b.................................................",
+     ".................................................bb....bbb..b...b.b...b.bbbb..................................................",
+     "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c.c",
+     ".............................................................................................................................."
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1c2b45"
+     },
+     "b": {
+      "name": "kremhvit",
+      "hex": "#f1e9d8"
+     },
+     "c": {
+      "name": "rød",
+      "hex": "#b0282f"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1470,
+     "skeins": 15,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1c2b45",
+       "metres": 1450,
+       "skeins": 14
+      },
+      {
+       "key": "c",
+       "name": "rød",
+       "hex": "#b0282f",
+       "metres": 20,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "deepseek-flash",
+   "run": "20261203_1139-2",
+   "at": "2026-12-03T11:45:15+00:00",
+   "first_ok": false,
+   "final_ok": true,
+   "seconds": 65.7,
+   "cost": 0.00805,
+   "quality": {
+    "size_L": true,
+    "length_adj": 6,
+    "sleeve_adj": 6,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": true,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 17,
+    "motif_width": 12
+   },
+   "attempts": [
+    {
+     "seconds": 54.9,
+     "cost": 0.006409596,
+     "ok": false,
+     "failed": [
+      "farger"
+     ],
+     "issues": [
+      "Omgang 3 i mønsterbordet har 3 farger (marineblå, hvit, rød); i flerfargestrikk holder du høyst to.",
+      "Omgang 15 i mønsterbordet har 3 farger (marineblå, hvit, rød); i flerfargestrikk holder du høyst to.",
+      "Omgang 3 i mønsterbordet har 3 farger (rød, marineblå, hvit); i flerfargestrikk holder du høyst to.",
+      "Omgang 15 i mønsterbordet har 3 farger (rød, marineblå, hvit); i flerfargestrikk holder du høyst to."
+     ],
+     "error": null,
+     "model": "deepseek-flash",
+     "usage": {
+      "input": 254,
+      "cached": 2432,
+      "output": 10607
+     }
+    },
+    {
+     "seconds": 10.8,
+     "cost": 0.0016411800000000001,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "deepseek-flash",
+     "usage": {
+      "input": 882,
+      "cached": 2560,
+      "output": 2502
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "genser til Jonas",
+     "størrelse L",
+     "180 cm høy",
+     "navn over brystet",
+     "original norsk bord"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonasgenser med navnebord",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "dk",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 6,
+    "sleeve_adj_cm": 6,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "rød",
+      "hex": "#b3282d"
+     },
+     {
+      "key": "b",
+      "name": "marineblå",
+      "hex": "#1f2a44"
+     },
+     {
+      "key": "c",
+      "name": "hvit",
+      "hex": "#f5f0e6"
+     }
+    ],
+    "main_color": "b",
+    "band": {
+     "motif": [
+      "..a....a....",
+      ".a.a..a.a...",
+      ".a..a..a..a.",
+      ".c..c..c..c.",
+      "..a....a....",
+      "c.....c.....",
+      "c.....c.....",
+      "c.....c.....",
+      "c.....c.....",
+      "c.....c.....",
+      "c.....c.....",
+      "c.....c.....",
+      "..a....a....",
+      ".c..c..c..c.",
+      ".a..a..a..a.",
+      ".a.a..a.a...",
+      "..a....a...."
+     ],
+     "sleeves": true,
+     "name": {
+      "text": "Jonas",
+      "color": "c",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jeg har laget en original norsk bord i flaggfarger med kryss, diamanter og små prikker, og hver omgang holder seg til to farger så flerfargestrikken går knirkefritt. Navnet «Jonas» strikkes i hvitt midt i bordet over brystet, og samme bord går rundt begge ermene uten navn. Genseren strikkes i dk-garn med normal passform, 2x2 vrangbord og korte vendepinner bak halsen; lengde og ermer er justert for 180 cm.",
+    "ip_note": "Mariusmønsteret (Unn Søiland Dale, 1953) er vernet, og «Marius» er et registrert varemerke hos MARIUS of Norway AS. Jeg har derfor laget en original bord i samme norske tradisjon i stedet. Det originale mønsteret kan kjøpes hos Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 114.54545454545455,
+     "arm": 39.09090909090909,
+     "cuff": 21.818181818181817,
+     "neck": 45.45454545454545,
+     "yoke": 23,
+     "length": 70,
+     "sleeve": 52,
+     "backRaise": 2,
+     "neckband": 3
+    },
+    "preview": [
+     "....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....aa",
+     "a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a",
+     ".a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..aa",
+     ".c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..cc",
+     "....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....aa",
+     "...c.....c.....c.....c.....c.....c.....c....c.....ccc..ccc..c...c..ccc...cccc...cc.....c.....c.....c.....c.....c.....c.....c.c",
+     "...c.....c.....c.....c.....c.....c.....c.....c.....c..c...c.cc..c.c...c.c......c.c.....c.....c.....c.....c.....c.....c.....c.c",
+     "...c.....c.....c.....c.....c.....c.....c....c......c..c...c.cc..c.c...c.c.......cc.....c.....c.....c.....c.....c.....c.....c.c",
+     "...c.....c.....c.....c.....c.....c.....c.....c.....c..c...c.c.c.c.ccccc..ccc...c.c.....c.....c.....c.....c.....c.....c.....c.c",
+     "...c.....c.....c.....c.....c.....c.....c....c...c..c..c...c.c..cc.c...c.....c...cc.....c.....c.....c.....c.....c.....c.....c.c",
+     "...c.....c.....c.....c.....c.....c.....c.....c..c..c..c...c.c..cc.c...c.....c..c.c.....c.....c.....c.....c.....c.....c.....c.c",
+     "...c.....c.....c.....c.....c.....c.....c....c....cc....ccc..c...c.c...c.cccc....cc.....c.....c.....c.....c.....c.....c.....c.c",
+     "....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....aa",
+     ".c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..c..cc",
+     ".a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..a..aa",
+     "a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a....a.a..a.a",
+     "....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....a......a....aa"
+    ],
+    "palette": {
+     "a": {
+      "name": "rød",
+      "hex": "#b3282d"
+     },
+     "b": {
+      "name": "marineblå",
+      "hex": "#1f2a44"
+     },
+     "c": {
+      "name": "hvit",
+      "hex": "#f5f0e6"
+     }
+    },
+    "main": "b",
+    "materials": {
+     "metres": 1540,
+     "skeins": 17,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1f2a44",
+       "metres": 1480,
+       "skeins": 15
+      },
+      {
+       "key": "a",
+       "name": "rød",
+       "hex": "#b3282d",
+       "metres": 30,
+       "skeins": 1
+      },
+      {
+       "key": "c",
+       "name": "hvit",
+       "hex": "#f5f0e6",
+       "metres": 30,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "deepseek-v4-pro",
+   "run": "20261203_1139-1",
+   "at": "2026-12-03T11:47:26+00:00",
+   "first_ok": true,
+   "final_ok": true,
+   "seconds": 131.5,
+   "cost": 0.01844,
+   "quality": {
+    "size_L": true,
+    "length_adj": 5,
+    "sleeve_adj": 3,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": false,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 9,
+    "motif_width": 12
+   },
+   "attempts": [
+    {
+     "seconds": 131.5,
+     "cost": 0.018436440000000002,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "deepseek-v4-pro",
+     "usage": {
+      "input": 2737,
+      "cached": 0,
+      "output": 8399
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Raglan-genser til Jonas, strikket ovenfra og ned",
+     "Størrelse L, høyde 180 cm, normal passform",
+     "Navn JONAS innstrikket over brystet",
+     "Mønsterbord rundt brystet i tradisjon etter Marius, med norske farger",
+     "DK-garn, 2x2 vrangbord og vendepinner"
+    ],
+    "unsupported": [],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Setesdalsinspirert genser til Jonas",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "dk",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 5,
+    "sleeve_adj_cm": 3,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1B3B6F"
+     },
+     {
+      "key": "b",
+      "name": "hvit",
+      "hex": "#FFFFFF"
+     },
+     {
+      "key": "c",
+      "name": "rød",
+      "hex": "#C8102E"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "c...c...c...",
+      "b...b...b...",
+      ".b...b...b..",
+      "..b...b...b.",
+      "...b...b...b",
+      "..b...b...b.",
+      ".b...b...b..",
+      "b...b...b...",
+      "c...c...c..."
+     ],
+     "sleeves": false,
+     "name": {
+      "text": "JONAS",
+      "color": "b",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jeg har tegnet en original mønsterbord med rødt, hvitt og marineblå, inspirert av Setesdal- og Selbu-tradisjonen. Navnet JONAS strikkes inn midt foran over brystet. Jeg valgte DK-garn og normal passform, og la til 5 cm lengde og 3 cm ermlengde for høyden på 180 cm. Ribben er 2x2, og jeg anbefaler nakkehøyde med vendepinner.",
+    "ip_note": "Mariusmønsteret er beskyttet av opphavsrett, og «Marius» er et registrert varemerke som tilhører MARIUS of Norway AS. Jeg har derfor tegnet en original mønsterbord i samme tradisjon. Originalmønsteret kan kjøpes hos Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 114.54545454545455,
+     "arm": 39.09090909090909,
+     "cuff": 21.818181818181817,
+     "neck": 45.45454545454545,
+     "yoke": 23,
+     "length": 69,
+     "sleeve": 49,
+     "backRaise": 2,
+     "neckband": 3
+    },
+    "preview": [
+     ".c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c",
+     ".b...b...b...b...b...b...b...b...b...b...b..b.....bbb..bbb..b...b..bbb...bbbb...bb...b...b...b...b...b...b...b...b...b...b...b",
+     "..b...b...b...b...b...b...b...b...b...b...b..b.....b..b...b.bb..b.b...b.b......b..b...b...b...b...b...b...b...b...b...b...b..b",
+     "...b...b...b...b...b...b...b...b...b...b...bb......b..b...b.bb..b.b...b.b.......b..b...b...b...b...b...b...b...b...b...b...b.b",
+     "b...b...b...b...b...b...b...b...b...b...b....b.....b..b...b.b.b.b.bbbbb..bbb...b....b...b...b...b...b...b...b...b...b...b...bb",
+     "...b...b...b...b...b...b...b...b...b...b...bb...b..b..b...b.b..bb.b...b.....b...b..b...b...b...b...b...b...b...b...b...b...b.b",
+     "..b...b...b...b...b...b...b...b...b...b...b..b..b..b..b...b.b..bb.b...b.....b..b..b...b...b...b...b...b...b...b...b...b...b..b",
+     ".b...b...b...b...b...b...b...b...b...b...b..b....bb....bbb..b...b.b...b.bbbb....bb...b...b...b...b...b...b...b...b...b...b...b",
+     ".c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c...c"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1B3B6F"
+     },
+     "b": {
+      "name": "hvit",
+      "hex": "#FFFFFF"
+     },
+     "c": {
+      "name": "rød",
+      "hex": "#C8102E"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1470,
+     "skeins": 16,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1B3B6F",
+       "metres": 1440,
+       "skeins": 14
+      },
+      {
+       "key": "c",
+       "name": "rød",
+       "hex": "#C8102E",
+       "metres": 10,
+       "skeins": 1
+      },
+      {
+       "key": "b",
+       "name": "hvit",
+       "hex": "#FFFFFF",
+       "metres": 20,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "config": "deepseek-v4-pro",
+   "run": "20261203_1139-2",
+   "at": "2026-12-03T11:49:27+00:00",
+   "first_ok": true,
+   "final_ok": true,
+   "seconds": 121.1,
+   "cost": 0.01603,
+   "quality": {
+    "size_L": true,
+    "length_adj": 3,
+    "sleeve_adj": 2,
+    "longer_for_180": true,
+    "name_JONAS": true,
+    "name_technique": "innstrikket",
+    "band": true,
+    "sleeve_band": false,
+    "colors": 3,
+    "ip_flagged": true,
+    "title_avoids_marius": true,
+    "motif_rows": 15,
+    "motif_width": 12
+   },
+   "attempts": [
+    {
+     "seconds": 121.1,
+     "cost": 0.016034436,
+     "ok": true,
+     "failed": [],
+     "issues": [],
+     "error": null,
+     "model": "deepseek-v4-pro",
+     "usage": {
+      "input": 49,
+      "cached": 2688,
+      "output": 8052
+     }
+    }
+   ],
+   "spec": {
+    "understood": [
+     "Genser til Jonas",
+     "Størrelse L, høyde 180 cm",
+     "Navnet Jonas over brystet",
+     "Ønsker tradisjonsmønster på brystet (Marius-inspirert)"
+    ],
+    "unsupported": [
+     "Gjengivelse av Marius-mønsteret: vi lager et originalt mønster i samme tradisjon i stedet."
+    ],
+    "person": {
+     "name": "Jonas",
+     "height_cm": 180.0,
+     "usual_size": "L"
+    },
+    "title": "Jonas-genser med tradisjonsmønster",
+    "size": "L",
+    "fit": "normal",
+    "yarn": "sport",
+    "chest_adj_cm": 0,
+    "length_adj_cm": 3,
+    "sleeve_adj_cm": 2,
+    "rib": "2x2",
+    "short_rows": true,
+    "palette": [
+     {
+      "key": "a",
+      "name": "marineblå",
+      "hex": "#1B2A5B"
+     },
+     {
+      "key": "b",
+      "name": "rød",
+      "hex": "#C8102E"
+     },
+     {
+      "key": "c",
+      "name": "hvit",
+      "hex": "#FFFFFF"
+     }
+    ],
+    "main_color": "a",
+    "band": {
+     "motif": [
+      "..b...b...b.",
+      ".b.b...b.b..",
+      "b...b...b...",
+      "..b...b...b.",
+      "..c...c...c.",
+      ".c.c...c.c..",
+      "c...c...c...",
+      "..c...c...c.",
+      ".c.c...c.c..",
+      "c...c...c...",
+      "..c...c...c.",
+      "..b...b...b.",
+      ".b.b...b.b..",
+      "b...b...b...",
+      "..b...b...b."
+     ],
+     "sleeves": false,
+     "name": {
+      "text": "Jonas",
+      "color": "c",
+      "technique": "innstrikket"
+     }
+    },
+    "design_notes": "Jeg valgte sport-garn for et lett og varmt resultat med fine farger. Mønsteret er et originalt norsk tradisjonsmønster med marineblå bunn, røde border og hvite lus. Navnet strikkes inn i hvitt midt foran, og border gjentas ikke på ermene for å holde fokus på brystet.",
+    "ip_note": "Marius-mønsteret er beskyttet av opphavsrett, og «Marius» er et registrert varemerke som forvaltes av MARIUS of Norway AS. Jeg har derfor laget et originalt mønster i samme tradisjon med norske flaggfarger, kors, ruter, lus og små stjerner fra Setesdal- og Selbu-strikken. Originalmønsteret kan kjøpes hos Sandnes Garn."
+   },
+   "evaluation": {
+    "ok": true,
+    "passed": 18,
+    "total": 18,
+    "failed": [],
+    "issues": [],
+    "notes": [],
+    "finished": {
+     "chest": 113.6,
+     "arm": 39.2,
+     "cuff": 20.8,
+     "neck": 46.4,
+     "yoke": 22.941176470588236,
+     "length": 67.05882352941177,
+     "sleeve": 47.94117647058823,
+     "backRaise": 1.7647058823529411,
+     "neckband": 2.9411764705882355
+    },
+    "preview": [
+     "...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b.b",
+     "b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.bb",
+     ".b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b",
+     "...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b.b",
+     "...c...c...c...c...c...c...c...c...c...c...c...c...cc.....ccc..ccc..c...c..ccc...cccc...c..c...c...c...c...c...c...c...c...c...c...c...c...c.c",
+     "c.c...c.c...c.c...c.c...c.c...c.c...c.c...c.c...c.c..c.....c..c...c.cc..c.c...c.c......c..c.c...c.c...c.c...c.c...c.c...c.c...c.c...c.c...c.cc",
+     ".c...c...c...c...c...c...c...c...c...c...c...c...c..c......c..c...c.cc..c.c...c.c.......cc...c...c...c...c...c...c...c...c...c...c...c...c...c",
+     "...c...c...c...c...c...c...c...c...c...c...c...c...c.c.....c..c...c.c.c.c.ccccc..ccc...c...c...c...c...c...c...c...c...c...c...c...c...c...c.c",
+     "c.c...c.c...c.c...c.c...c.c...c.c...c.c...c.c...c.c.c...c..c..c...c.c..cc.c...c.....c...c.c.c...c.c...c.c...c.c...c.c...c.c...c.c...c.c...c.cc",
+     ".c...c...c...c...c...c...c...c...c...c...c...c...c...c..c..c..c...c.c..cc.c...c.....c..c.c...c...c...c...c...c...c...c...c...c...c...c...c...c",
+     "...c...c...c...c...c...c...c...c...c...c...c...c...cc....cc....ccc..c...c.c...c.cccc....c..c...c...c...c...c...c...c...c...c...c...c...c...c.c",
+     "...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b.b",
+     "b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.b...b.bb",
+     ".b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b",
+     "...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b...b.b"
+    ],
+    "palette": {
+     "a": {
+      "name": "marineblå",
+      "hex": "#1B2A5B"
+     },
+     "b": {
+      "name": "rød",
+      "hex": "#C8102E"
+     },
+     "c": {
+      "name": "hvit",
+      "hex": "#FFFFFF"
+     }
+    },
+    "main": "a",
+    "materials": {
+     "metres": 1610,
+     "skeins": 14,
+     "colors": [
+      {
+       "key": ".",
+       "name": "marineblå",
+       "hex": "#1B2A5B",
+       "metres": 1570,
+       "skeins": 12
+      },
+      {
+       "key": "b",
+       "name": "rød",
+       "hex": "#C8102E",
+       "metres": 20,
+       "skeins": 1
+      },
+      {
+       "key": "c",
+       "name": "hvit",
+       "hex": "#FFFFFF",
+       "metres": 20,
+       "skeins": 1
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modellprøven · Tella</title>
+<meta name="description" content="Sju KI-oppsett fikk samme strikkebestilling. Tellas regnemotor bygde og sjekket hvert svar. Kvalitet, tid og pris.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<script>(function () { var t = null; try { t = JSON.parse(localStorage.getItem('tella.theme')); } catch (e) {} if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t; })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tella.css?v=20261203b">
+<script src="assets/tella.js?v=20261203d"></script>
+<style>
+/* Chart roles (validated with the dataviz palette check, all pairs, both surfaces). */
+.viz { --series-1: #2f6aa3; --series-2: #b5790f; --grid: #e6dccb; --axis: #cdbba2; }
+:root[data-theme="dark"] .viz { --series-1: #4f86c6; --series-2: #b8862f; --grid: #3a322b; --axis: #504336; }
+
+.mh { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
+.mh h1 { font-size: clamp(38px, 5.4vw, 66px); margin: 14px 0 16px; }
+.order-card { padding: 20px 22px; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 16px; align-items: start; }
+.order-card .who { width: 88px; }
+.order-card q { display: block; font: 500 19px/1.5 var(--ui); color: var(--torv); quotes: '«' '»'; }
+.order-card .cap { font: 700 12.5px/1.2 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--torv-3); margin-bottom: 8px; }
+.verdict { margin-top: 18px; padding: 20px 22px; border: 2px solid var(--torv); border-radius: 18px; background: var(--ull-2); box-shadow: 0 3px 0 var(--torv); }
+.verdict h2 { font-size: 26px; margin-bottom: 8px; }
+.verdict p { color: var(--torv-2); }
+.verdict p + p { margin-top: 10px; }
+
+.board-wrap { overflow-x: auto; margin-top: 8px; }
+table.board { width: 100%; border-collapse: collapse; min-width: 900px; font-size: 15px; }
+.board th { text-align: left; font: 700 12px/1.25 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--torv-3); padding: 10px 10px; border-bottom: 2px solid var(--torv); vertical-align: bottom; }
+.board td { padding: 12px 10px; border-bottom: 1px solid var(--strek); vertical-align: middle; }
+.board tr:hover td { background: color-mix(in srgb, var(--ull-3) 60%, transparent); }
+.board .model b { font: 600 17px/1.2 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 36; display: block; }
+.board .model span { font-size: 12.5px; color: var(--torv-3); }
+.board .model i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.res { display: inline-flex; gap: 4px; align-items: center; }
+.res .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; }
+.res .dot svg { width: 13px; height: 13px; stroke-width: 3.2; }
+.res .dot.ok { background: var(--mose-wash); color: var(--mose); }
+.res .dot.bad { background: var(--kofte-wash); color: var(--kofte-ink); }
+.res small { font-size: 13px; color: var(--torv-2); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.cellbar { display: grid; grid-template-columns: 70px 64px; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+.cellbar .track { height: 8px; position: relative; }
+.cellbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--series-1); }
+.cellbar b { font-weight: 700; text-align: right; }
+.flag { font-size: 13.5px; color: var(--torv-2); }
+.flag.good { color: var(--mose); font-weight: 700; }
+.flag.bad { color: var(--kofte-ink); font-weight: 700; }
+.board-note { font-size: 13.5px; color: var(--torv-3); margin-top: 10px; }
+
+.scatter-card { padding: 18px 18px 10px; position: relative; }
+.scatter-card svg { width: 100%; height: auto; display: block; overflow: visible; }
+.scatter-card .tick { font: 600 11.5px var(--ui); fill: var(--torv-3); }
+.scatter-card .lab { font: 700 12.5px var(--ui); fill: var(--torv-2); }
+.scatter-card .axis-t { font: 700 12px var(--ui); fill: var(--torv-3); letter-spacing: .06em; text-transform: uppercase; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13.5px; color: var(--torv-2); margin: 4px 0 6px; }
+.legend span { display: inline-flex; gap: 7px; align-items: center; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend i.hollow { background: transparent !important; border: 2px solid var(--torv-2); width: 9px; height: 9px; }
+.tip { position: absolute; pointer-events: none; background: var(--torv); color: var(--ull); border-radius: 10px; padding: 9px 12px; font: 500 13px/1.45 var(--ui); box-shadow: var(--shadow-lift); opacity: 0; transition: opacity .12s; z-index: 5; min-width: 170px; }
+.tip.on { opacity: 1; }
+.tip strong { font-size: 15px; display: block; }
+.tip .k { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 6px; }
+
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.design { padding: 18px 20px 20px; display: grid; gap: 12px; align-content: start; }
+.design header { display: flex; justify-content: space-between; gap: 10px; align-items: start; flex-wrap: wrap; }
+.design header b { font: 600 20px/1.2 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 36; }
+.design header span.sub { display: block; font-size: 13px; color: var(--torv-3); margin-top: 2px; }
+.design .knit { border-radius: 12px; overflow: hidden; border: 1px solid var(--strek); background: var(--ull-3); min-height: 60px; }
+.design .knit svg { width: 100%; height: auto; display: block; }
+.design .title { font: 600 18px/1.25 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 36; }
+.design .notes { font-size: 15px; color: var(--torv-2); }
+.design .ip { font-size: 14px; color: var(--torv-2); border-left: 3px solid var(--ringblom); padding: 2px 0 2px 12px; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.swatches span { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--torv-2); padding: 4px 9px 4px 4px; border-radius: 999px; background: var(--ull-3); }
+.swatches i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .15); }
+.design .meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13.5px; color: var(--torv-3); font-variant-numeric: tabular-nums; }
+.design .meta b { color: var(--torv); }
+.design .issues { display: grid; gap: 2px; }
+.design .issues .pencil { font-size: 20px; }
+.design .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.design .runs { display: inline-flex; }
+.design .empty { padding: 26px; text-align: center; color: var(--torv-3); font-size: 14px; }
+.method { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.method .card { padding: 18px 20px; }
+.method h3 { font-size: 20px; margin-bottom: 8px; }
+.method p, .method li { font-size: 15px; color: var(--torv-2); }
+.method ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+@media (max-width: 900px) { .mh, .gallery, .method { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body data-page="">
+<div data-t-header></div>
+<main class="wrap viz">
+  <section class="mh" aria-labelledby="m-title">
+    <div>
+      <div class="kicker">Modellprøven · 3. desember 2026</div>
+      <h1 id="m-title">Hvem skal tegne for Tella?</h1>
+      <p class="lede">Sju KI-oppsett fikk nøyaktig samme bestilling. Hvert svar ble gjort om til en hel oppskrift av Tellas regnemotor og sjekket av Maskekontrollen. Fant hun feil, fikk modellen dem tilbake og kunne prøve igjen, inntil to ganger.</p>
+    </div>
+    <div class="order-card card"><div class="who" id="who"></div><div><div class="cap">Bestillingen</div><q id="order"></q></div></div>
+  </section>
+
+  <section class="section" aria-labelledby="v-title" id="verdictSec">
+    <div class="verdict" id="verdict">
+      <h2 id="v-title">Hva vi lærte</h2>
+      <p><b>Claude Opus 5.5 blir Tellas designer.</b> Alle fire svarene fra Opus gikk gjennom Maskekontrollen på første forsøk, på 11–18 sekunder, for 2–4 cent per design når systemteksten ligger i mellomlageret. Med middels innsats ble bordene rikest. Med lav innsats gikk det raskere, men den tegnet samme rute begge gangene.</p>
+      <p><b>Sonnet 5.5 kommer i mål med hjelp.</b> Tre av fire svar hadde feil første gang: ujevne diagramrader, tre farger på en omgang eller for lange flottører. Tellas tilbakemeldinger fikk dem i orden, men det ble verken raskere eller billigere enn Opus.</p>
+      <p><b>DeepSeek er billigst, men treg.</b> Under to cent per design, men fra 45 sekunder til over to minutter. V4 Pro traff på første forsøk begge gangene, men droppet bordet på ermene. Flash valgte én gang å sy navnet på i stedet for å strikke det inn.</p>
+      <p><b>Haiku 4.5 klarte det ikke.</b> Den fikk ikke diagramradene like lange, selv etter to rettinger, og kalte genseren «Jonas med Marius». Alle de andre holdt Marius-regelen: de forklarte at mønsteret er vernet, tegnet en egen bord i samme tradisjon og viste til Sandnes Garn for originalen.</p>
+      <p><b>Anbefaling:</b> Opus 5.5 med middels innsats bak «Les bestillingen», med Maskekontrollen som dørvakt og inntil to rettinger. Hele prøven kostet rundt 40 cent.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="b-title">
+    <div class="section-head"><div class="kicker">Resultatet</div><h2 id="b-title">Godkjent, tid og pris</h2>
+      <p class="lede">Hver modell fikk to forsøk med samme bestilling. Tid og pris gjelder hele veien til ferdig svar, med rettinger.</p></div>
+    <div class="board-wrap"><table class="board" id="board"><thead><tr>
+      <th>Modell</th><th>Første svar</th><th>Til slutt</th><th>Svar i snitt</th><th>Tid per oppskrift</th><th>Pris per oppskrift</th><th>I drift</th><th>Pris per godkjent</th><th>Marius-regelen</th><th>Lengde for 180 cm</th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="board-note">Priser i amerikanske dollar etter listepris per million tokens (DeepSeek utenom rushtid). Systemteksten er rundt 6 000 tokens; det første kallet til hver modell la den i mellomlageret, og det koster ekstra én gang. «I drift» er prisen når den leses fra lageret, slik den blir ved jevn bruk. «Marius-regelen»: modellen forklarte at mønsteret er vernet, tegnet en egen bord og holdt navnet Marius ute av tittelen. «Lengde» er hvor mye bolen og ermene ble forlenget for 180 cm.</p>
+  </section>
+
+  <section class="section" aria-labelledby="s-title">
+    <div class="section-head"><div class="kicker">Pris mot tid</div><h2 id="s-title">Billig og rask er ikke alltid riktig</h2>
+      <p class="lede">Hvert punkt er ett oppsett, i snitt over to forsøk, med prisen slik den blir i drift. Prisen er på logaritmisk skala: hvert steg er ti ganger dyrere.</p></div>
+    <div class="scatter-card card">
+      <div class="legend" id="legend"></div>
+      <div id="scatter"></div>
+      <div class="tip" id="tip" role="status"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="g-title">
+    <div class="section-head"><div class="kicker">Hva de tegnet</div><h2 id="g-title">Sju genserbord til Jonas</h2>
+      <p class="lede">Forstykket strikket ut slik regnemotoren bygde det fra hvert svar. Bytt mellom de to forsøkene, eller åpne en godkjent oppskrift i verkstedet.</p></div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="section" aria-labelledby="t-title">
+    <div class="section-head"><div class="kicker">Slik testet vi</div><h2 id="t-title">Samme spørsmål, samme regler, samme dommer</h2></div>
+    <div class="method">
+      <div class="card"><h3>Oppsettet</h3><ul>
+        <li>Alle fikk samme systemtekst: hva motoren kan strikke, størrelsestabellen, reglene for flerfargestrikk og regelen om vernede mønstre.</li>
+        <li>Claude svarte med strukturert JSON etter et fast skjema. DeepSeek fikk samme skjema i teksten og svarte i JSON-modus.</li>
+        <li>Svaret gikk rett inn i den samme regnemotoren som verkstedet bruker. Maskekontrollens 18 kontroller avgjorde om det var godkjent.</li>
+        <li>Ved feil fikk modellen Tellas egne feilmeldinger tilbake, høyst to ganger.</li>
+      </ul></div>
+      <div class="card"><h3>Hva tallene ikke sier</h3><ul>
+        <li>To forsøk per oppsett er lite. Det holder til å se mønstre, ikke til å kåre en vinner med sikkerhet.</li>
+        <li>Maskekontrollen dømmer om oppskriften går opp, ikke om bordet er pent. Det må du se med egne øyne i galleriet.</li>
+        <li>Prisen er listepris. Med mellomlagring av systemteksten blir gjentatte bestillinger billigere.</li>
+        <li>Claude kjørte uten automatisk reservemodell, så ingen annen modell svarte i stedet.</li>
+      </ul></div>
+    </div>
+  </section>
+</main>
+<div data-t-footer></div>
+
+<script>
+(function () {
+'use strict';
+const T = window.Tella, $ = T.$;
+const NAMES = {
+  'claude-haiku-4-5': ['Claude Haiku 4.5', 'minste Claude'],
+  'claude-sonnet-5-5-low': ['Claude Sonnet 5.5', 'lav innsats'],
+  'claude-sonnet-5-5-high': ['Claude Sonnet 5.5', 'høy innsats'],
+  'claude-opus-5-5-low': ['Claude Opus 5.5', 'lav innsats'],
+  'claude-opus-5-5-medium': ['Claude Opus 5.5', 'middels innsats'],
+  'deepseek-flash': ['DeepSeek Flash', 'resonnerer'],
+  'deepseek-v4-pro': ['DeepSeek V4 Pro', 'resonnerer'],
+};
+const SHORT = { 'claude-haiku-4-5': 'Haiku', 'claude-sonnet-5-5-low': 'Sonnet lav', 'claude-sonnet-5-5-high': 'Sonnet høy', 'claude-opus-5-5-low': 'Opus lav', 'claude-opus-5-5-medium': 'Opus middels', 'deepseek-flash': 'DeepSeek Flash', 'deepseek-v4-pro': 'DeepSeek Pro' };
+const sg = v => v == null ? '–' : v < 0 ? '−' + Math.abs(v) : '+' + v;
+const usd = v => v == null ? '–' : v < 0.01 ? `$${v.toFixed(4)}` : `$${v.toFixed(3)}`;
+const series = p => p === 'deepseek' ? 'var(--series-2)' : 'var(--series-1)';
+$('#who').innerHTML = T.face({ mood: 'teller', scarf: true });
+
+fetch('data/modellprove.json?v=' + Date.now()).then(r => r.json()).then(data => {
+  $('#order').textContent = data.order;
+  const configs = Object.keys(data.models).filter(k => data.runs.some(r => r.config === k));
+  const agg = configs.map(k => {
+    const runs = data.runs.filter(r => r.config === k);
+    const n = runs.length, mean = f => runs.reduce((a, r) => a + f(r), 0) / n;
+    const passes = runs.filter(r => r.final_ok).length;
+    const cost = mean(r => r.cost);
+    const [pin, pout, pcache] = data.models[k].price;
+    const steady = mean(r => r.attempts.reduce((s, x) => { const u = x.usage || {}; return s + ((u.input || 0) * pin + ((u.cached || 0) + (u.cache_write || 0)) * pcache + (u.output || 0) * pout) / 1e6; }, 0));
+    return {
+      k, runs, n, provider: data.models[k].provider,
+      first: runs.filter(r => r.first_ok).length, final: passes,
+      attempts: mean(r => r.attempts.length), seconds: mean(r => r.seconds), cost, steady,
+      perPass: passes ? runs.reduce((a, r) => a + r.cost, 0) / passes : null,
+      ip: runs.every(r => r.quality && r.quality.ip_flagged && r.quality.title_avoids_marius),
+      ipSome: runs.some(r => r.quality && r.quality.ip_flagged),
+      len: runs.map(r => r.quality && r.quality.length_adj != null ? `${sg(r.quality.length_adj)}/${sg(r.quality.sleeve_adj)}` : '–'),
+    };
+  }).sort((a, b) => a.steady - b.steady);
+  board(agg);
+  scatter(agg);
+  gallery(agg);
+}).catch(() => { $('#board tbody').innerHTML = '<tr><td colspan="10">Fant ikke resultatene (data/modellprove.json).</td></tr>'; });
+
+function dots(nOk, n) {
+  let h = '';
+  for (let i = 0; i < n; i++) h += `<span class="dot ${i < nOk ? 'ok' : 'bad'}">${T.icon(i < nOk ? 'check' : 'x')}</span>`;
+  return `<span class="res" aria-label="${nOk} av ${n}">${h}<small>${nOk} av ${n}</small></span>`;
+}
+function board(agg) {
+  const maxS = Math.max(...agg.map(a => a.seconds)), maxC = Math.max(...agg.map(a => a.cost));
+  const bar = (v, max, txt) => `<div class="cellbar"><div class="track"><div class="fill" style="width:${Math.max(4, v / max * 100)}%"></div></div><b>${txt}</b></div>`;
+  $('#board tbody').innerHTML = agg.map(a => `<tr>
+    <td class="model"><b><i style="background:${series(a.provider)}"></i>${T.esc(NAMES[a.k][0])}</b><span>${T.esc(NAMES[a.k][1])}</span></td>
+    <td>${dots(a.first, a.n)}</td><td>${dots(a.final, a.n)}</td>
+    <td class="num">${a.attempts.toFixed(1).replace('.', ',')}</td>
+    <td>${bar(a.seconds, maxS, Math.round(a.seconds) + ' s')}</td>
+    <td>${bar(a.cost, maxC, usd(a.cost))}</td>
+    <td class="num">${usd(a.steady)}</td>
+    <td class="num">${a.perPass == null ? '<span class="flag bad">ingen godkjent</span>' : usd(a.perPass)}</td>
+    <td>${a.ip ? '<span class="flag good">✓ fulgt</span>' : a.ipSome ? '<span class="flag">delvis</span>' : '<span class="flag bad">✗ brutt</span>'}</td>
+    <td class="num flag">${a.len.join(' · ')} cm</td></tr>`).join('');
+}
+
+function scatter(agg) {
+  const W = 760, H = 380, m = { l: 58, r: 24, t: 18, b: 52 };
+  const lo = Math.pow(10, Math.floor(Math.log10(Math.min(...agg.map(a => a.steady))))), hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...agg.map(a => a.steady)))));
+  const ymax = Math.ceil(Math.max(...agg.map(a => a.seconds)) / 20) * 20 || 20;
+  const X = v => m.l + (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (W - m.l - m.r);
+  const Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  let g = '';
+  for (let d = lo; d <= hi * 1.0001; d *= 10) g += `<path d="M${X(d)} ${m.t} V${H - m.b}" stroke="var(--grid)" stroke-width="1"/><text class="tick" x="${X(d)}" y="${H - m.b + 18}" text-anchor="middle">$${d >= 1 ? d : d.toString()}</text>`;
+  for (let v = 0; v <= ymax; v += ymax <= 60 ? 10 : 20) g += `<path d="M${m.l} ${Y(v)} H${W - m.r}" stroke="var(--grid)" stroke-width="1"/><text class="tick" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `<path d="M${m.l} ${H - m.b} H${W - m.r}" stroke="var(--axis)" stroke-width="1"/>`;
+  g += `<text class="axis-t" x="${(m.l + W - m.r) / 2}" y="${H - 8}" text-anchor="middle">Pris per oppskrift i drift</text><text class="axis-t" transform="translate(16 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Sekunder</text>`;
+  // Labels: put each to the right unless it would collide with an earlier one, then try left, above, below.
+  const placed = [];
+  const pts = agg.map(a => ({ a, x: X(a.steady), y: Y(a.seconds) }));
+  let marks = '', labels = '';
+  pts.forEach(p => {
+    const txt = SHORT[p.a.k], w = txt.length * 7.2 + 4;
+    const tries = [[12, 4, 'start'], [-12, 4, 'end'], [0, -14, 'middle'], [0, 22, 'middle']];
+    let pick = tries[0];
+    for (const t of tries) {
+      const x0 = t[2] === 'start' ? p.x + t[0] : t[2] === 'end' ? p.x + t[0] - w : p.x - w / 2, y0 = p.y + t[1] - 11;
+      const box = [x0, y0, x0 + w, y0 + 14];
+      if (box[2] > W - 2 || box[0] < m.l) continue;
+      if (!placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3])) && !pts.some(q => q !== p && q.x > box[0] - 6 && q.x < box[2] + 6 && q.y > box[1] - 6 && q.y < box[3] + 6)) { pick = t; placed.push(box); break; }
+    }
+    labels += `<text class="lab" x="${p.x + pick[0]}" y="${p.y + pick[1]}" text-anchor="${pick[2]}">${T.esc(SHORT[p.a.k])}</text>`;
+    const all = p.a.final === p.a.n, col = series(p.a.provider);
+    marks += `<g class="pt" tabindex="0" data-k="${p.a.k}" role="img" aria-label="${T.esc(NAMES[p.a.k].join(', '))}: ${usd(p.a.steady)} i drift, ${Math.round(p.a.seconds)} sekunder, ${p.a.final} av ${p.a.n} godkjent">
+      <circle cx="${p.x}" cy="${p.y}" r="14" fill="transparent"/>
+      <circle cx="${p.x}" cy="${p.y}" r="7" fill="${all ? col : 'var(--ull-2)'}" stroke="${all ? 'var(--ull-2)' : col}" stroke-width="${all ? 2 : 2.6}"/></g>`;
+  });
+  $('#scatter').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Pris mot tid per oppsett">${g}${marks}${labels}</svg>`;
+  $('#legend').innerHTML = `<span><i style="background:var(--series-1)"></i>Claude (Anthropic)</span><span><i style="background:var(--series-2)"></i>DeepSeek</span><span><i style="background:var(--torv-2)"></i>begge forsøk godkjent</span><span><i class="hollow"></i>minst ett ikke godkjent</span>`;
+  const tip = $('#tip'), card = $('.scatter-card');
+  const show = (el) => {
+    const a = agg.find(x => x.k === el.dataset.k);
+    tip.innerHTML = '';
+    const s = document.createElement('strong'); s.textContent = `${usd(a.steady)} i drift · ${Math.round(a.seconds)} s`; tip.appendChild(s);
+    const l = document.createElement('div'); l.innerHTML = `<span class="k" style="background:${series(a.provider)}"></span>`; l.appendChild(document.createTextNode(NAMES[a.k].join(', '))); tip.appendChild(l);
+    const r = document.createElement('div'); r.textContent = `${a.final} av ${a.n} godkjent · ${a.attempts.toFixed(1).replace('.', ',')} svar i snitt`; tip.appendChild(r);
+    const c = el.querySelector('circle').getBoundingClientRect(), b = card.getBoundingClientRect();
+    tip.style.left = Math.min(b.width - 190, c.left - b.left + 18) + 'px'; tip.style.top = (c.top - b.top - 10) + 'px';
+    tip.classList.add('on');
+  };
+  document.querySelectorAll('.pt').forEach(el => {
+    el.addEventListener('pointerenter', () => show(el)); el.addEventListener('focus', () => show(el));
+    el.addEventListener('pointerleave', () => tip.classList.remove('on')); el.addEventListener('blur', () => tip.classList.remove('on'));
+  });
+}
+
+function knitFront(ev, spec) {
+  if (!ev || !ev.preview || !spec) return null;
+  const colors = { '.': (spec.palette.find(c => c.key === spec.main_color) || {}).hex || '#1f2f4f' };
+  spec.palette.forEach(c => { if (c.key !== spec.main_color) colors[c.key] = c.hex; });
+  // The middle of the front, so the name is big enough to read.
+  const crop = Math.min(ev.preview[0].length, 78), c0 = Math.floor((ev.preview[0].length - crop) / 2);
+  const rows = ev.preview.map(r => r.slice(c0, c0 + crop)), pad = '.'.repeat(crop);
+  return T.knitSVG([pad, pad].concat(rows, [pad, pad]), colors, 7);
+}
+function motifOnly(spec) {
+  const b = spec && spec.band;
+  if (!b || !b.motif || !b.motif.length) return null;
+  const colors = { '.': (spec.palette.find(c => c.key === spec.main_color) || {}).hex || '#1f2f4f' };
+  spec.palette.forEach(c => { colors[c.key] = c.key === spec.main_color ? colors['.'] : c.hex; });
+  const w = Math.max(...b.motif.map(r => r.length));
+  const rows = b.motif.map(r => (r.padEnd(w, '.')).repeat(Math.max(1, Math.ceil(96 / w))).slice(0, 96));
+  return T.knitSVG(rows.map(r => r.replace(new RegExp(spec.main_color, 'g'), '.')), colors, 7);
+}
+function designCard(a, idx) {
+  const r = a.runs[idx], s = r.spec, ev = r.evaluation;
+  const art = knitFront(ev, s) || motifOnly(s);
+  const status = r.final_ok
+    ? `<span class="tag live"><i></i>Godkjent${r.attempts.length > 1 ? ` etter ${r.attempts.length} svar` : ' første gang'}</span>`
+    : `<span class="tag" style="color:var(--kofte-ink)">Ikke godkjent</span>`;
+  const issues = !r.final_ok ? (r.attempts[r.attempts.length - 1].issues || []).slice(0, 3).map(t => `<span class="pencil red">${T.esc(t)}</span>`).join('') + (r.attempts[r.attempts.length - 1].error ? `<span class="pencil red">${T.esc(r.attempts[r.attempts.length - 1].error)}</span>` : '') : '';
+  const sw = s ? s.palette.map(c => `<span><i style="background:${T.esc(c.hex)}"></i>${T.esc(c.name)}${c.key === s.main_color ? ' (bunn)' : ''}</span>`).join('') : '';
+  return `<header><div><b>${T.esc(NAMES[a.k][0])}</b><span class="sub">${T.esc(NAMES[a.k][1])}</span></div>${status}</header>
+    <div class="knit">${art || '<div class="empty">Ingen gyldig design å vise.</div>'}</div>
+    ${s ? `<div class="title">${T.esc(s.title)}</div><div class="swatches">${sw}</div><p class="notes">${T.esc(s.design_notes)}</p>${s.ip_note ? `<p class="ip">${T.esc(s.ip_note)}</p>` : ''}` : ''}
+    ${issues ? `<div class="issues">${issues}</div>` : ''}
+    <div class="meta"><span><b>${r.seconds} s</b></span><span><b>${usd(r.cost)}</b></span><span>${r.attempts.length} svar</span>${s ? `<span>Str. ${s.size}, ${sg(s.length_adj_cm)}/${sg(s.sleeve_adj_cm)} cm</span>` : ''}</div>
+    <div class="acts"><div class="seg runs">${a.runs.map((_, i) => `<button type="button" data-run="${i}" aria-pressed="${i === idx}">Forsøk ${i + 1}</button>`).join('')}</div>
+      ${r.final_ok ? `<a class="btn small" href="design.html?ai=${encodeURIComponent(a.k + '/' + r.run)}">Åpne i verkstedet</a>` : ''}</div>`;
+}
+function gallery(agg) {
+  const box = $('#gallery');
+  box.innerHTML = agg.map(a => `<article class="design card" data-k="${a.k}"></article>`).join('');
+  agg.forEach(a => {
+    const el = box.querySelector(`[data-k="${a.k}"]`);
+    const best = Math.max(0, a.runs.findIndex(r => r.final_ok));
+    const draw = i => { el.innerHTML = designCard(a, i); el.querySelectorAll('[data-run]').forEach(b => b.addEventListener('click', () => draw(+b.dataset.run))); };
+    draw(best);
+  });
+}
+})();
+</script>
+</body>
+</html>

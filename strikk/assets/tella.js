@@ -156,6 +156,26 @@ function knitSVG(chart, colors, w, opts) {
 
 const svgUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
+/* A knitting diagram: one square per stitch, rows top to bottom, columns numbered from the right (the way a
+   round is read), rows numbered down the right side. colors: char → hex ('.' = main colour). */
+function chartSVG(rows, colors, opts) {
+  const o = Object.assign({ cell: 12, numbers: true, every: 5 }, opts || {});
+  const c = o.cell, h = rows.length, w = rows[0] ? rows[0].length : 0;
+  const padR = o.numbers ? 26 : 2, padB = o.numbers ? 18 : 2;
+  const W = w * c + padR, H = h * c + padB;
+  let cells = '';
+  rows.forEach((r, y) => { for (let x = 0; x < w; x++) cells += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="${colors[r[x]] || colors['.'] || '#ccc'}"/>`; });
+  let grid = '';
+  for (let x = 0; x <= w; x++) grid += `<path d="M${x * c} 0 V${h * c}" stroke-width="${(w - x) % o.every === 0 ? 1.4 : 0.6}"/>`;
+  for (let y = 0; y <= h; y++) grid += `<path d="M0 ${y * c} H${w * c}" stroke-width="${y % o.every === 0 ? 1.4 : 0.6}"/>`;
+  let nums = '';
+  if (o.numbers) {
+    for (let x = 0; x < w; x++) { const n = w - x; if (n === 1 || n % o.every === 0) nums += `<text x="${x * c + c / 2}" y="${h * c + 13}" text-anchor="middle">${n}</text>`; }
+    for (let y = 0; y < h; y++) { const n = y + 1; if (n === 1 || n % o.every === 0) nums += `<text x="${w * c + 6}" y="${y * c + c / 2 + 4}">${n}</text>`; }
+  }
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Diagram, ${w} masker × ${h} omganger"><g>${cells}</g><g fill="none" stroke="rgba(0,0,0,.28)">${grid}</g><g font-family="Figtree, sans-serif" font-size="9.5" font-weight="700" fill="currentColor" opacity=".6">${nums}</g></svg>`;
+}
+
 // Motif charts. Traditional elements (lus, tenner, ruter, the eight-petal rose), drawn for Tella.
 const MOTIFS = {
   lus: ['a.....', '......', '...a..', '......'],
@@ -315,7 +335,7 @@ function chrome() {
         <div class="cols">
           <div><h4>Tella teller. Du strikker.</h4><p>Et strikkeverksted på norsk: oppskrifter som er regnet ut for deg og talt over før du legger opp. Tidlig konsept fra Slensvik, desember 2026.</p></div>
           <div><h4>Verkstedet</h4><ul><li><a href="design.html">Mønsterverkstedet</a></li><li><a href="regn.html">Regnestua</a></li><li><a href="logg.html">Strikkeloggen</a></li></ul></div>
-          <div><h4>Om Tella</h4><ul><li><a href="index.html#historien">Historien</a></li><li><a href="index.html#veien">Veien videre</a></li><li><a href="designsprak.html">Designspråket</a></li></ul></div>
+          <div><h4>Om Tella</h4><ul><li><a href="index.html#historien">Historien</a></li><li><a href="index.html#veien">Veien videre</a></li><li><a href="modellprove.html">Modellprøven</a></li><li><a href="designsprak.html">Designspråket</a></li></ul></div>
         </div>
         <p class="fine">Ikke offentlig lansert. Oppskriftene er prototyper, og regnemotoren gjør foreløpig bare raglangensere. Det du lagrer, blir i denne nettleseren.</p>
       </div></div>
@@ -336,6 +356,6 @@ function chrome() {
   }
 }
 
-window.Tella = { face, ball, knitSVG, svgUrl, band, paintBands, MOTIFS, BANDS, PALETTES, shade, icon, $, $$, esc, rich, store, isDark, chrome, colors: C };
+window.Tella = { face, ball, knitSVG, chartSVG, svgUrl, band, paintBands, MOTIFS, BANDS, PALETTES, shade, icon, $, $$, esc, rich, store, isDark, chrome, colors: C };
 document.addEventListener('DOMContentLoaded', chrome);
 })();

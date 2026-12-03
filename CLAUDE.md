@@ -220,11 +220,22 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     A pattern is steps of `{ text, ops, claim }`: the contract a language model will later write into, checked by the same
     simulator. `aiDraft` plants four typical AI mistakes for the demo; `readOrder` is a keyword reader standing in for the LLM.
   - Pages: `index.html` (story, four rooms, strikkevettreglene, roadmap), `design.html` (Mønsterverkstedet; `#utkast` opens the
-    AI-draft demo; "Legg i strikkeloggen" hands the pattern to the log), `regn.html` (Regnestua), `logg.html` (Strikkeloggen:
-    localStorage `tella.logg.v1`, wake lock, space / arrows / foot pedal, JSON backup), `designsprak.html` (the brand book).
+    AI-draft demo; `?ai=<config>/<run>` opens a design from the model trial with its colourwork; "Legg i strikkeloggen" hands
+    the pattern to the log), `regn.html` (Regnestua), `logg.html` (Strikkeloggen: localStorage `tella.logg.v1`, wake lock,
+    space / arrows / foot pedal, JSON backup), `designsprak.html` (the brand book), `modellprove.html` (the model trial:
+    scoreboard, price vs time, every model's band knitted out; reads `data/modellprove.json`, written by ENEXT
+    `research/strikk/bakeoff.py --publish`; chart colours validated with the dataviz palette check, all pairs, both themes).
+  - **Colourwork** (2026-12-03): a spec (`fromSpec`, the format the AI writes) can carry one band below the underarms, the same
+    band on both sleeves, and a name at centre front in the 7-row knitting alphabet (`FONT`, with Æ Ø Å). `composeBand` centres
+    the border on front, back and sleeve tops, with one seam stitch in each side and under each arm in the round's pattern
+    colour (it hides the jog and keeps floats short). The name panel covers only the letter rows, framed by one stitch of the name
+    colour. Rounds run in knitting order, so display columns run backwards (each new stitch sits to the left of the previous
+    one as seen from outside); `frontPreview` turns them back. Four more checks bring the total to 18: the chart fits the
+    stitch count, two colours a round, floats ≤ 7, and the name fits. Yarn is estimated per colour, floats included.
   - Tests: `cd strikk && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -e "load('assets/motor.js')"
-    test/motor-test.js`. Every size × fit × yarn × rib × short rows must pass all 14 checks, every AI draft must fail, and the
-    even-spread instructions are re-counted by a small reader of the Norwegian text (~20k assertions).
+    test/motor-test.js` and `… test/colorwork-test.js`. Every size × fit × yarn × rib × short rows must pass every check, every AI
+    draft must fail, the even-spread instructions are re-counted by a small reader of the Norwegian text (~20k assertions), and
+    the colourwork suite plants three-colour rounds, long floats and a name colour carried round the body.
 
 ## Useful API views
 

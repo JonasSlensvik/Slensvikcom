@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tella.css?v=20261203b">
-<script src="assets/tella.js?v=20261203"></script>
-<script src="assets/motor.js?v=20261203"></script>
+<script src="assets/tella.js?v=20261203d"></script>
+<script src="assets/motor.js?v=20261203e"></script>
 <style>
 .ws-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
 .ws-hero h1 { font-size: clamp(40px, 5.6vw, 68px); margin: 14px 0 16px; }
@@ -79,6 +79,20 @@
 .yarn-big { font: 600 30px/1.1 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 48; }
 .yarn-big small { font: 600 15px/1.3 var(--ui); color: var(--torv-2); display: block; margin-top: 4px; }
 .shop { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--torv-3); }
+.band-block { margin-top: 30px; display: grid; gap: 14px; }
+.band-block h4 { font: 700 13px/1.2 var(--ui); color: var(--torv-3); letter-spacing: .12em; text-transform: uppercase; margin: 0; font-variation-settings: normal; }
+.band-front { border-radius: 14px; overflow: hidden; border: 1px solid var(--strek); }
+.band-front svg { width: 100%; height: auto; display: block; }
+.band-charts { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+.band-charts figure { margin: 0; display: grid; gap: 8px; color: var(--torv-2); max-width: 100%; overflow-x: auto; }
+.band-charts figcaption { font: 700 13px/1.3 var(--ui); color: var(--torv-2); }
+.band-charts .chart-svg { max-width: none; }
+.swatch-list { display: flex; gap: 8px; flex-wrap: wrap; }
+.swatch-list span { display: inline-flex; gap: 7px; align-items: center; font-size: 14px; color: var(--torv-2); padding: 5px 11px 5px 5px; border-radius: 999px; background: var(--ull-3); }
+.swatch-list i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .15); }
+.ip-note { margin-top: 14px; font-size: 15px; color: var(--torv-2); border-left: 3px solid var(--ringblom); padding: 4px 0 4px 12px; max-width: 70ch; }
+.ai-origin { font-size: 14px; color: var(--torv-2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ai-origin b { color: var(--torv); }
 .abbr { margin-top: 30px; font-size: 14.5px; color: var(--torv-2); line-height: 1.6; padding: 14px 16px; background: var(--ull-3); border-radius: 12px; }
 .abbr b { color: var(--torv); }
 
@@ -164,7 +178,7 @@
           <a class="ex jump-doc" href="#doc" style="display:none;text-decoration:none">Se oppskriften ↓</a>
         </div>
         <div class="understood" id="understood" aria-live="polite"></div>
-        <p class="proto-note"><span data-icon="sparkle"></span><span>Prototype: Tella kjenner igjen enkle ord og tall. I neste versjon leser en språkmodell bestillingen, og Tella teller alt den foreslår.</span></p>
+        <p class="proto-note"><span data-icon="sparkle"></span><span>Prototype: Tella kjenner igjen enkle ord og tall. I neste versjon leser en språkmodell bestillingen, og Tella teller alt den foreslår. <a href="modellprove.html">Se sju modeller tegne en genser til Jonas →</a></span></p>
       </form>
     </div>
     <div class="tella-box" aria-live="polite">
@@ -258,6 +272,7 @@ const T = window.Tella, M = window.TellaMotor, $ = T.$, $$ = T.$$, num = M.num, 
 const DEF = { size: 'M', fit: 'normal', yarn: 'dk', st: null, rd: null, needle: null, ribNeedle: null, m50: null, rib: '2x2', shortRows: true, lengthAdj: 0, sleeveAdj: 0, chestAdj: 0 };
 let state = Object.assign({}, DEF, T.store.get('tella.design', {}));
 let mode = 'tella', pattern = null, shown = null, result = null, moodTimer = null, expandSame = false;
+let ai = null;   // a design from the model trial: { spec, config, run, order, model }
 const NEEDLE_SIZES = [2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4, 4.5, 5, 5.5, 6, 6.5, 7, 8, 9, 10];
 
 // Icons in buttons.
@@ -327,7 +342,7 @@ function bindControls() {
     else if (b.dataset.yarn) { state.yarn = b.dataset.yarn; state.st = state.rd = state.needle = state.ribNeedle = state.m50 = null; }
     else if (b.dataset.rib) state.rib = b.dataset.rib;
     else if (b.dataset.step) { state.chestAdj += +b.dataset.step.split(':')[1]; }
-    else if (b.id === 'reset') { state = Object.assign({}, DEF); $('#understood').innerHTML = ''; }
+    else if (b.id === 'reset') { state = Object.assign({}, DEF); ai = null; $('#understood').innerHTML = ''; }
     else return;
     update();
   });
@@ -351,6 +366,7 @@ function bindOrder() {
 function readOrder(text) {
   const r = M.readOrder(text);
   const s = r.spec;
+  ai = null;
   const next = Object.assign({}, DEF);
   ['size', 'fit', 'yarn', 'rib', 'shortRows', 'lengthAdj', 'sleeveAdj', 'chestAdj', 'st', 'needle'].forEach(k => { if (s[k] != null) next[k] = s[k]; });
   if (s.st) next.rd = Math.round(s.st * 1.36 * 2) / 2;
@@ -397,6 +413,7 @@ function schematic(p) {
       <polygon points="${poly(body)}"/><polygon points="${poly(slv)}"/>
     </g>
     <path d="M${body[0][0]} ${by} Q${bx + X(cw / 2)} ${by + X(4)} ${body[1][0]} ${by}" fill="none" stroke="var(--torv)" stroke-width="2"/>
+    ${bandOverlay(p, { bx, by, X, cw, Y, S, sx, su, sc, sMid })}
     <g stroke="var(--torv-3)" stroke-width="1.2">${rib(bx, bx + X(cw), by + X(L) - hemH, hemH)}${rib(sMid - X(sc / 2), sMid + X(sc / 2), by + X(Y + S) - cuffH, cuffH)}</g>
     <g stroke="var(--graphite)" stroke-width="1.4" fill="none">
       ${arrow(bx + 4, by + X(Y) + 22, bx + X(cw) - 4, by + X(Y) + 22)}
@@ -419,6 +436,17 @@ function schematic(p) {
   </svg>`;
 }
 
+function bandOverlay(p, g) {
+  const cw = p.colorwork;
+  if (!cw) return '';
+  const rd = p.spec.rd, top = g.Y + cw.gap * 10 / rd, h = cw.H * 10 / rd;
+  const colors = bandColors(cw), accent = (cw.name && colors[cw.name.color]) || Object.values(colors)[1] || '#b03a2e';
+  // The sleeve narrows from the upper arm to the cuff; the band follows its edges.
+  const edge = (yy, side) => { const t = (yy - g.Y) / g.S; const half = (g.su / 2) * (1 - t) + (g.sc / 2) * t; return g.sMid + side * g.X(half); };
+  const y0 = g.by + g.X(top), y1 = g.by + g.X(top + h);
+  const sleeve = cw.sleeve ? `<polygon points="${edge(top, -1)},${y0} ${edge(top, 1)},${y0} ${edge(top + h, 1)},${y1} ${edge(top + h, -1)},${y1}" fill="${accent}" opacity=".35"/>` : '';
+  return `<g><rect x="${g.bx + 1}" y="${y0}" width="${g.X(g.cw) - 2}" height="${y1 - y0}" fill="${accent}" opacity=".35"/>${sleeve}</g>`;
+}
 function stepRow(x, idx, res) {
   const iss = res.byStep[x.id] || [];
   const c = x.claim;
@@ -427,6 +455,35 @@ function stepRow(x, idx, res) {
   return `<div class="step${iss.length ? ' flag' : ''}" id="st-${x.id}"><span class="idx">${idx}</span><div class="txt">${T.rich(x.text)}</div>${count}${notes}</div>`;
 }
 
+function bandColors(cw) {
+  const colors = { '.': cw.palette[cw.main].hex };
+  Object.keys(cw.palette).forEach(k => { if (k !== cw.main) colors[k] = cw.palette[k].hex; });
+  return colors;
+}
+function bandBlock(p) {
+  const cw = p.colorwork;
+  if (!cw) return '';
+  const colors = bandColors(cw), front = M.frontPreview(p, { sewn: true });
+  const pad = '.'.repeat(front[0].length);
+  let nameRows = null;
+  if (cw.name) {
+    const k = cw.name.color, framed = cw.name.technique !== 'maskesting';
+    nameRows = cw.nameChart.rows.map((r, i) => {
+      const core = r.replace(/#/g, k);
+      const left = i % 2 === 0 ? k + '.' : '.' + k, right = i % 2 === 0 ? '.' + k : k + '.';
+      return framed ? left + '..' + core + '..' + right : core;
+    });
+  }
+  return `<section class="band-block" aria-label="Mønsterbordet">
+    <h4>Mønsterbordet · forstykket</h4>
+    <div class="band-front">${T.knitSVG([pad, pad].concat(front, [pad, pad]), colors, 8)}</div>
+    <div class="band-charts">
+      <figure><figcaption>Diagram A · bordet, ${cw.w} m × ${cw.h} omg</figcaption>${T.chartSVG(cw.motif, colors, { cell: 13 })}</figure>
+      ${nameRows ? `<figure><figcaption>Diagram B · «${T.esc(cw.name.text)}»${cw.name.technique === 'maskesting' ? ', sys på med maskesting' : ''}</figcaption>${T.chartSVG(nameRows, colors, { cell: 11 })}</figure>` : ''}
+    </div>
+    <div class="swatch-list">${Object.keys(colors).map(k => `<span><i style="background:${T.esc(colors[k])}"></i>${T.esc(k === '.' ? cw.palette[cw.main].name + ' (bunnfarge)' : cw.palette[k].name)}</span>`).join('')}</div>
+  </section>`;
+}
 function renderDoc(p, res) {
   const s = p.spec, f = p.finished, o = p.order, mat = p.materials, y = M.YARNS[s.yarn];
   const draft = !!p.draft;
@@ -463,9 +520,10 @@ function renderDoc(p, res) {
     <header class="doc-head">
       <div>
         <div class="kicker">${draft ? 'Utkast · ikke godkjent' : 'Oppskrift · talt over av Tella'}</div>
-        <h2>Raglangenser ovenfra</h2>
-        <p class="sub">Str. ${T.esc(s.size)} · ${M.FITS[s.fit].label.toLowerCase()} passform · ${y.label.toLowerCase()} (${y.alias.split(',')[0]}) · strikket rundt, uten sømmer</p>
+        <h2>${T.esc(ai ? ai.spec.title : 'Raglangenser ovenfra')}</h2>
+        <p class="sub">${ai ? 'Raglangenser ovenfra · ' : ''}Str. ${T.esc(s.size)} · ${M.FITS[s.fit].label.toLowerCase()} passform · ${y.label.toLowerCase()} (${y.alias.split(',')[0]}) · strikket rundt, uten sømmer</p>
         <div class="gen-notes">${p.notes.map(n => `<span class="pencil">${T.esc(n)}</span>`).join('')}</div>
+        ${ai && ai.spec.ip_note ? `<p class="ip-note">${T.esc(ai.spec.ip_note)}</p>` : ''}
       </div>
       <div class="stamp-slot">${stamp}</div>
     </header>
@@ -474,6 +532,7 @@ function renderDoc(p, res) {
       <div>
         <div class="fact"><h4>Garn</h4>
           <div class="yarn-big num">ca. ${num(mat.metres)} m<small>${mat.skeins} nøster à 50 g (${num(s.m50)} m) med 10 % margin · ${y.label.toLowerCase()}</small></div>
+          ${p.colorwork ? `<div class="swatch-list" style="margin-top:10px">${mat.colors.map(c => `<span><i style="background:${T.esc(c.hex)}"></i>${T.esc(c.name)}: ca. ${num(c.metres)} m · ${c.skeins} ${c.skeins === 1 ? 'nøste' : 'nøster'}</span>`).join('')}</div>` : ''}
           <p class="shop"><span class="tag soon">Garnhylla kommer</span> Handlelisten blir en handlekurv hos norske garnbutikker.</p>
         </div>
         <div class="fact"><h4>Strikkefasthet</h4><p>${num(s.st)} m og ${num(s.rd)} omg glattstrikk på pinne ${mm(s.needle)} mm = 10 × 10 cm. Strikk en prøvelapp, og bytt pinne om du ikke får det til å stemme.</p></div>
@@ -482,6 +541,7 @@ function renderDoc(p, res) {
         </div>
       </div>
     </div>
+    ${bandBlock(p)}
     <div class="facts">
       <div class="fact"><h4>Pinner</h4><ul>${mat.needles.map(n => `<li>${n}</li>`).join('')}</ul></div>
       <div class="fact"><h4>Du trenger også</h4><ul>${mat.notions.map(n => `<li>${n}</li>`).join('')}</ul></div>
@@ -496,9 +556,18 @@ function renderDoc(p, res) {
     </section>`;
 }
 
-function update(quiet) {
+function currentInput() {
   const input = {};
   Object.keys(state).forEach(k => { if (state[k] != null) input[k] = state[k]; });
+  if (ai) {
+    const f = M.fromSpec(Object.assign({}, ai.spec, { size: state.size, fit: state.fit, yarn: state.yarn, rib: state.rib, short_rows: state.shortRows,
+      length_adj_cm: state.lengthAdj, sleeve_adj_cm: state.sleeveAdj, chest_adj_cm: state.chestAdj }));
+    if (f.input.colorwork) input.colorwork = f.input.colorwork;
+  }
+  return input;
+}
+function update(quiet) {
+  const input = currentInput();
   pattern = M.raglan(input);
   shown = mode === 'utkast' ? M.aiDraft(pattern) : pattern;
   result = M.maskekontroll(shown);
@@ -515,7 +584,7 @@ function toast(html) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 4200);
 }
 function plainText(p) {
-  const s = p.spec, mat = p.materials, lines = [`RAGLANGENSER OVENFRA · str. ${s.size}`, `Strikkefasthet: ${num(s.st)} m og ${num(s.rd)} omg = 10 × 10 cm på pinne ${mm(s.needle)} mm`, `Garn: ca. ${num(mat.metres)} m (${mat.skeins} nøster à 50 g, ${num(s.m50)} m)`, ''];
+  const s = p.spec, mat = p.materials, lines = [`${ai ? ai.spec.title.toUpperCase() + ' · ' : ''}RAGLANGENSER OVENFRA · str. ${s.size}`, `Strikkefasthet: ${num(s.st)} m og ${num(s.rd)} omg = 10 × 10 cm på pinne ${mm(s.needle)} mm`, `Garn: ca. ${num(mat.metres)} m (${mat.skeins} nøster à 50 g, ${num(s.m50)} m)`, ''];
   p.sections.forEach((sec, si) => { lines.push(`${si + 1}. ${sec.title.toUpperCase()}`); sec.steps.forEach((x, i) => lines.push(`${si + 1}.${i + 1} ${x.sub ? '[' + x.sub + '] ' : ''}${x.text.replace(/\*\*/g, '')}`)); lines.push(''); });
   lines.push('Talt over av Tella · slensvik.com/strikk');
   return lines.join('\n');
@@ -523,7 +592,7 @@ function plainText(p) {
 function saveToLog() {
   const p = pattern, s = p.spec;
   const proj = {
-    id: 'p' + Date.now().toString(36), name: `Raglangenser str. ${s.size}`, status: 'planlagt', created: new Date().toISOString(), updated: new Date().toISOString(),
+    id: 'p' + Date.now().toString(36), name: ai ? ai.spec.title : `Raglangenser str. ${s.size}`, status: 'planlagt', created: new Date().toISOString(), updated: new Date().toISOString(),
     needle: `${mm(s.needle)} mm og ${mm(s.ribNeedle)} mm`, yarn: `${M.YARNS[s.yarn].label} · ca. ${num(p.materials.metres)} m`, gauge: `${num(s.st)} m × ${num(s.rd)} omg`,
     notes: '', counters: [{ id: 'c1', label: 'Omganger', value: 0 }],
     pattern: { title: 'Raglangenser ovenfra', spec: { size: s.size, fit: s.fit, yarn: s.yarn }, sections: p.sections.map((sec, si) => ({ title: sec.title, steps: sec.steps.map((x, i) => ({ id: x.id, idx: `${si + 1}.${i + 1}`, sub: x.sub || null, text: x.text, count: x.claim && !x.claim.off ? x.claim.total : null, rounds: x.rounds || null })) })) },
@@ -552,10 +621,36 @@ function bindTools() {
   });
 }
 
+function loadAI() {
+  const q = new URLSearchParams(location.search).get('ai');
+  if (!q) return Promise.resolve(false);
+  const [config, run] = q.split('/');
+  return fetch('data/modellprove.json').then(r => r.json()).then(data => {
+    const r = data.runs.find(x => x.config === config && x.run === run && x.spec);
+    if (!r) return false;
+    const names = { 'claude-haiku-4-5': 'Claude Haiku 4.5', 'claude-sonnet-5-5-low': 'Claude Sonnet 5.5 (lav innsats)', 'claude-sonnet-5-5-high': 'Claude Sonnet 5.5 (høy innsats)',
+      'claude-opus-5-5-low': 'Claude Opus 5.5 (lav innsats)', 'claude-opus-5-5-medium': 'Claude Opus 5.5 (middels innsats)', 'deepseek-flash': 'DeepSeek Flash', 'deepseek-v4-pro': 'DeepSeek V4 Pro' };
+    ai = { spec: r.spec, config, run, order: data.order, model: names[config] || config };
+    const sp = r.spec;
+    state = Object.assign({}, DEF, { size: sp.size, fit: sp.fit, yarn: sp.yarn, rib: sp.rib, shortRows: sp.short_rows,
+      lengthAdj: sp.length_adj_cm, sleeveAdj: sp.sleeve_adj_cm, chestAdj: sp.chest_adj_cm });
+    $('#orderText').value = data.order;
+    $('#understood').innerHTML = '<span class="lab">Tella forsto:</span>' + sp.understood.map(x => `<span class="u">${T.esc(x)}</span>`).join('')
+      + (sp.unsupported || []).map(x => `<span class="u no">${T.esc(x)}</span>`).join('');
+    const note = document.createElement('p');
+    note.className = 'ai-origin';
+    note.innerHTML = `${T.icon('sparkle')}<span>Tegnet av <b>${T.esc(ai.model)}</b> i modellprøven, talt over av Tella. <a href="modellprove.html">Se alle modellene →</a></span>`;
+    note.querySelector('svg').style.cssText = 'width:16px;height:16px;color:var(--ringblom)';
+    $('#order .proto-note').replaceWith(note);
+    return true;
+  }).catch(() => false);
+}
+
 buildControls(); bindControls(); bindOrder(); bindTools();
 setTella('glad');
 if (location.hash === '#utkast') { mode = 'utkast'; $$('#mode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === 'utkast')); }
 update(true);
+loadAI().then(ok => { if (ok) update(); });
 window.TellaDesign = { get pattern() { return pattern; }, get result() { return result; }, setMode(m) { $(`#mode [data-mode="${m}"]`).click(); } };
 })();
 </script>

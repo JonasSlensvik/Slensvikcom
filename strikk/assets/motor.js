@@ -106,6 +106,10 @@ function Machine() {
   this.ribChecks = [];       // {step, total, repeat}
   this.overflow = [];        // {step, phase, have, want}
   this.events = [];          // {step, kind, ...} for the global checks
+  this.bands = [];           // colourwork bands: {step, piece, chart, phase}
+  this.bandErrors = [];      // {step, msg}
+  this.colorSts = {};        // stitches worked per contrast colour (key → count); the rest is the main colour
+  this.floatSts = {};        // stitches spanned by each colour's floats
   this.step = null;
 }
 Machine.prototype = {
@@ -212,6 +216,23 @@ Machine.prototype = {
         this.active = name;
         return;
       }
+      case 'colorwork': {
+        if (!p || p.state !== 'live') return this.err('Det er ingen masker på pinnen å strikke.');
+        const n = this.total();
+        const bad = op.chart.findIndex(r => r.length !== n);
+        if (bad >= 0) this.bandErrors.push({ step: this.step, msg: `Mønsterraden har ${op.chart[bad].length} m, men det er ${n} m på pinnen.` });
+        this.bands.push({ step: this.step, piece: this.active, chart: op.chart, phase });
+        op.chart.forEach(row => {
+          const cnt = {};
+          for (const ch of row) cnt[ch] = (cnt[ch] || 0) + 1;
+          const keys = Object.keys(cnt);
+          keys.forEach(k => {
+            if (k !== '.') this.colorSts[k] = (this.colorSts[k] || 0) + cnt[k];
+            if (keys.length > 1) this.floatSts[k] = (this.floatSts[k] || 0) + (row.length - cnt[k]);
+          });
+        });
+        return this.rows(op.chart.length, phase);
+      }
       case 'pickUp': {
         p.segs.alle += op.n;
         this.knitted += op.n;
@@ -229,6 +250,177 @@ Machine.prototype = {
     }
   },
 };
+
+// ─── colourwork: the knitting alphabet, the band, floats ──────────────────────────────────────────────
+
+// Letters 7 rounds tall, mostly 5 stitches wide, drawn for stranded knitting ('#' = letter colour). In the band the
+// name panel replaces the border on the 7 letter rounds only, edged by a two-stitch zigzag in the name colour each side
+// (one stitch per round, so the name colour never floats far at the panel's edges, and the edge doesn't read as an «I»);
+// the border runs on above and below the name.
+const FONT = {
+  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
+  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
+  G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'],
+  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  I: ['###', '.#.', '.#.', '.#.', '.#.', '.#.', '###'],
+  J: ['..###', '...#.', '...#.', '...#.', '#..#.', '#..#.', '.##..'],
+  K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'],
+  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+  M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
+  N: ['#...#', '##..#', '##..#', '#.#.#', '#..##', '#..##', '#...#'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  Q: ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'],
+  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
+  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  V: ['#...#', '#...#', '#...#', '#...#', '.#.#.', '.#.#.', '..#..'],
+  W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
+  X: ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
+  Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
+  Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
+  'Æ': ['.#####', '#..#..', '#..#..', '######', '#..#..', '#..#..', '#..###'],
+  'Ø': ['.###.', '#..##', '#.#.#', '#.#.#', '#.#.#', '##..#', '.###.'],
+  'Å': ['..#..', '.#.#.', '.###.', '#...#', '#####', '#...#', '#...#'],
+  ' ': ['...', '...', '...', '...', '...', '...', '...'],
+  '-': ['...', '...', '...', '###', '...', '...', '...'],
+};
+const FONT_H = 7;
+
+// The name as a chart in display order (as read on the garment), '#' = letter.
+function nameChart(text) {
+  const chars = Array.from(String(text || '').toUpperCase());
+  const missing = chars.filter(ch => !FONT[ch]);
+  const glyphs = chars.filter(ch => FONT[ch]).map(ch => FONT[ch]);
+  const rows = [];
+  for (let r = 0; r < FONT_H; r++) rows.push(glyphs.map(g => g[r]).join('.'));
+  return { rows, w: rows[0] ? rows[0].length : 0, h: FONT_H, missing: Array.from(new Set(missing)) };
+}
+
+const NAME_PAD = 2;   // background stitches each side of the name panel
+
+// cw (from fromSpec): { motif: rows in display order ('.' = main colour), palette: {key: {name, hex}}, main,
+// name: {text, color, technique} | null, sleeves }. Adds the band height and the vertical layout.
+function prepColorwork(c) {
+  const cw = Object.assign({ sleeves: true, gapCm: 2 }, c);
+  cw.w = cw.motif[0].length;
+  cw.h = cw.motif.length;
+  cw.nameChart = cw.name ? nameChart(cw.name.text) : null;
+  cw.H = Math.max(cw.h, cw.nameChart ? FONT_H + 2 : 0);
+  cw.mTop = Math.floor((cw.H - cw.h) / 2);
+  cw.nTop = Math.floor((cw.H - FONT_H) / 2);
+  cw.c = Math.floor((cw.w - 1) / 2);
+  return cw;
+}
+
+// One band round the piece, rows in knitting order (each new stitch sits to the left of the last as seen from
+// outside, so display columns run backwards). The border is centred on the back and on the front (body) or on top
+// of the arm (sleeve), and the partial repeats meet at one-stitch side seams (body: each side; sleeve: under the
+// arm). A seam stitch is knitted in the round's pattern colour, which hides the jog and keeps floats short.
+function composeBand(cw, n, where) {
+  const w = cw.w, mod = (a, b) => ((a % b) + b) % b;
+  const seams = where === 'body' ? [n / 4, 3 * n / 4] : [0];
+  const centreOf = i => where === 'body' ? (i > n / 4 && i < 3 * n / 4 ? n / 2 : (i >= 3 * n / 4 ? n : 0)) : n / 2;
+  let panel = null;
+  if (where === 'body' && cw.nameChart) {
+    const framed = cw.name.technique !== 'maskesting';
+    const P = cw.nameChart.w + 2 * NAME_PAD + (framed ? 4 : 0);
+    const start = n / 2 - Math.floor(P / 2);
+    panel = { start, P, framed };
+  }
+  const rows = [];
+  for (let r = 0; r < cw.H; r++) {
+    let row = '';
+    const mr = r - cw.mTop;
+    const inMotif = mr >= 0 && mr < cw.h;
+    const accent = inMotif ? (cw.motif[mr].replace(/\./g, '')[0] || '.') : '.';
+    for (let i = 0; i < n; i++) {
+      if (panel && r >= cw.nTop && r < cw.nTop + FONT_H && i >= panel.start && i < panel.start + panel.P) {
+        const xp = panel.start + panel.P - 1 - i;                     // display column in the panel, 0 = left
+        const x = xp - NAME_PAD - (panel.framed ? 2 : 0), nr = r - cw.nTop;
+        let ch = '.';
+        if (panel.framed && (xp < 2 || xp >= panel.P - 2)) {
+          const outer = xp === 0 || xp === panel.P - 1;
+          if (outer === (nr % 2 === 0)) ch = cw.name.color;               // the zigzag edge
+        } else if (panel.framed && x >= 0 && x < cw.nameChart.w && cw.nameChart.rows[nr][x] === '#') ch = cw.name.color;
+        row += ch;
+        continue;
+      }
+      if (!inMotif) { row += '.'; continue; }
+      if (seams.indexOf(i) >= 0) { row += accent; continue; }
+      row += cw.motif[mr][mod(cw.c - (i - centreOf(i)), w)];
+    }
+    rows.push(row);
+  }
+  // Where the knitter starts the chart: at the round start (body: centre back) and right after each seam stitch.
+  const rute = i => w - mod(cw.c - (i - centreOf(i)), w);
+  return { rows, panel, seams, startRute: where === 'body' ? rute(0) : rute(1), afterSeamRute: where === 'body' ? rute(n / 4 + 1) : rute(1) };
+}
+
+// Longest float of each colour in each round (cyclic: knitted in the round). Returns the worst per row.
+function floats(row) {
+  const pos = {};
+  for (let i = 0; i < row.length; i++) (pos[row[i]] = pos[row[i]] || []).push(i);
+  const keys = Object.keys(pos);
+  if (keys.length < 2) return { colors: keys.length, worst: 0, key: null };
+  let worst = 0, key = null;
+  keys.forEach(k => {
+    const p = pos[k];
+    for (let j = 0; j < p.length; j++) {
+      const gap = (j + 1 < p.length ? p[j + 1] : p[0] + row.length) - p[j] - 1;
+      if (gap > worst) { worst = gap; key = k; }
+    }
+  });
+  return { colors: keys.length, worst, key };
+}
+
+// The design spec an AI (or a person) writes → the generator's input, with everything that can't be built listed.
+function fromSpec(spec) {
+  const issues = [];
+  const x = spec || {};
+  const pick = (v, ok, label) => { if (!ok.includes(v)) issues.push(`Ukjent ${label} «${v}». Lov: ${ok.join(', ')}.`); return v; };
+  pick(x.size, SIZE_ORDER, 'størrelse'); pick(x.fit, FIT_ORDER, 'passform'); pick(x.yarn, YARN_ORDER, 'garntype');
+  pick(x.rib, ['2x2', '1x1'], 'vrangbord');
+  ['chest_adj_cm', 'length_adj_cm', 'sleeve_adj_cm'].forEach(k => {
+    if (x[k] != null && (!isFinite(x[k]) || Math.abs(x[k]) > 20)) issues.push(`${k} = ${x[k]} er utenfor ±20 cm.`);
+  });
+  const palette = {};
+  (x.palette || []).forEach(c => {
+    if (!/^[a-z]$/.test(c.key || '')) issues.push(`Fargenøkkelen «${c.key}» må være én liten bokstav a–z.`);
+    else if (palette[c.key]) issues.push(`Fargenøkkelen «${c.key}» er brukt to ganger.`);
+    if (!/^#[0-9a-fA-F]{6}$/.test(c.hex || '')) issues.push(`Fargen «${c.name}» har ugyldig hex «${c.hex}».`);
+    palette[c.key] = { name: c.name, hex: c.hex };
+  });
+  if (!palette[x.main_color]) issues.push(`Bunnfargen «${x.main_color}» finnes ikke i paletten.`);
+  const input = {
+    size: x.size, fit: x.fit, yarn: x.yarn, rib: x.rib, shortRows: x.short_rows !== false,
+    chestAdj: +x.chest_adj_cm || 0, lengthAdj: +x.length_adj_cm || 0, sleeveAdj: +x.sleeve_adj_cm || 0,
+  };
+  const b = x.band;
+  if (b) {
+    const motif = (b.motif || []).map(r => String(r).replace(new RegExp(x.main_color || '#', 'g'), '.'));
+    if (motif.length < 3 || motif.length > 30) issues.push(`Bordmønsteret har ${motif.length} rader; det må ha 3–30.`);
+    const w = motif[0] ? motif[0].length : 0;
+    if (motif.some(r => r.length !== w)) issues.push(`Radene i bordmønsteret er ikke like lange (${Array.from(new Set(motif.map(r => r.length))).join(', ')} m).`);
+    if (w < 2 || w > 40) issues.push(`Bordmønsteret er ${w} m bredt; rapporten må være 2–40 m.`);
+    const bad = Array.from(new Set(motif.join('').split('').filter(ch => ch !== '.' && !palette[ch])));
+    if (bad.length) issues.push(`Bordmønsteret bruker tegn som ikke er i paletten: ${bad.join(' ')}.`);
+    let name = null;
+    if (b.name && b.name.text) {
+      const nc = nameChart(b.name.text);
+      if (nc.missing.length) issues.push(`Disse tegnene finnes ikke i strikkealfabetet: ${nc.missing.join(' ')}.`);
+      if (!palette[b.name.color] || b.name.color === x.main_color) issues.push(`Navnefargen «${b.name.color}» må være en kontrastfarge i paletten.`);
+      name = { text: String(b.name.text).toUpperCase(), color: b.name.color, technique: b.name.technique === 'maskesting' ? 'maskesting' : 'innstrikket' };
+    }
+    input.colorwork = { motif, palette, main: x.main_color, name, sleeves: b.sleeves !== false };
+  }
+  return { ok: issues.length === 0, issues, input, palette };
+}
 
 // ─── the generator: top-down raglan in the round ────────────────────────────────────────────────────
 
@@ -326,12 +518,22 @@ function raglan(input) {
   if (frontRows - Ry < Math.round(toRd(4))) notes.push('Bolen ble lengre enn bestilt, så det blir minst 4 cm glattstrikk under ermene.');
   const Rs = Math.round(toRd(s.sleeve - s.cuffH));
 
-  // Sleeve decreases: start after ~3 cm, end at least ~2 cm before the cuff, evenly spaced.
+  // Colourwork: one band round the body a little below the underarm, the name at centre front, and the same
+  // border round each sleeve at the same height, so the bands line up with the arms down.
+  const cw = input && input.colorwork ? prepColorwork(input.colorwork) : null;
+  const gap = cw ? Math.max(2, Math.round(toRd(cw.gapCm))) : 0;
+  const bodyBand = cw ? composeBand(cw, B, 'body') : null;
+  const sleeveBand = cw && cw.sleeves ? composeBand(cw, Sl, 'sleeve') : null;
+  const bandEnd = cw ? gap + cw.H : 0;
+  if (cw && bandEnd + Math.round(toRd(3)) > bodyRows) notes.push('Mønsterbordet er høyt i forhold til bolen. Vurder en lengre bol eller et lavere bord.');
+  const colName = k => !cw ? '' : (k === '.' || k === cw.main) ? `bunnfargen (${cw.palette[cw.main].name})` : (cw.palette[k] ? cw.palette[k].name : k);
+
+  // Sleeve decreases: start after ~3 cm (and after the band), end at least ~2 cm before the cuff, evenly spaced.
   let D = (Sl - Wst) / 2;
-  let p0 = Math.round(toRd(3)), every = 0;
+  let p0 = Math.max(Math.round(toRd(3)), sleeveBand ? bandEnd + Math.round(toRd(1.5)) : 0), every = 0;
   if (D > 0) {
     every = Math.floor((Rs - p0 - Math.round(toRd(2))) / D);
-    if (every < 2) { p0 = Math.round(toRd(1.5)); every = Math.floor((Rs - p0) / D); }
+    if (every < 2) { p0 = Math.max(Math.round(toRd(1.5)), sleeveBand ? bandEnd : 0); every = Math.floor((Rs - p0) / D); }
     if (every < 1) {
       const Dmax = Math.max(0, Rs - p0);
       notes.push(`Ermet er for kort til ${D} fellingsomganger; mansjetten blir ${num((Sl - 2 * Dmax) * 10 / st)} cm i stedet for ${num(Wst * 10 / st)} cm.`);
@@ -427,10 +629,22 @@ function raglan(input) {
   });
 
   const bol = sec('bol', 'Bol');
+  if (bodyBand) {
+    step(bol, { phase: 'bol', text: `Strikk ${gap} omg glattstrikk med ${colName('.')}.`, ops: [{ op: 'knit', rounds: gap }], claim: { total: B }, rounds: gap });
+    const pnl = bodyBand.panel;
+    const nameTxt = !cw.name ? '' : cw.name.technique === 'maskesting'
+      ? `\nNavnefeltet: sett et merke etter ${pnl.start} m og et nytt etter ${pnl.P} m til, midt foran. Mellom merkene strikker du bare bunnfargen; navnet sys på med maskesting til slutt.`
+      : `\nDiagram B (navnet «${cw.name.text}», ${pnl.P} m): sett et merke etter ${pnl.start} m og et nytt etter ${pnl.P} m til, så navnefeltet ligger midt foran. Mellom merkene strikker du diagram B i stedet for diagram A.`;
+    step(bol, {
+      phase: 'bol', colorwork: 'body',
+      text: `Mønsterbord, ${cw.H} omg. Les diagrammene fra høyre mot venstre og ovenfra og ned, og hold høyst to farger på hver omgang.\nDiagram A (bordet, ${cw.w} m i rapporten) er midtstilt bak og foran. Begynn ved rute ${bodyBand.startRute} ved omgangsstart midt bak. Maskene med sidemerkene er sømmasker: strikk dem med mønsterfargen på omgangen, og begynn diagrammet igjen ved rute ${bodyBand.afterSeamRute} etter hver av dem.${nameTxt}`,
+      ops: [{ op: 'colorwork', chart: bodyBand.rows }], claim: { total: B }, rounds: cw.H,
+    });
+  }
   step(bol, {
     phase: 'bol',
-    text: `Strikk glattstrikk rundt til bolen måler ${num(bodyRows * 10 / rd)} cm fra delingen (${bodyRows} omg), ${num(s.hemH)} cm kortere enn ønsket lengde.`,
-    ops: [{ op: 'knitTo', rows: bodyRows }], claim: { total: B }, rounds: bodyRows,
+    text: `Strikk glattstrikk rundt${bodyBand ? ' med bunnfargen' : ''} til bolen måler ${num(bodyRows * 10 / rd)} cm fra delingen (${bodyRows} omg), ${num(s.hemH)} cm kortere enn ønsket lengde.`,
+    ops: [{ op: 'knitTo', rows: bodyRows }], claim: { total: B }, rounds: bodyRows - bandEnd,
   });
   step(bol, {
     phase: 'bol',
@@ -446,11 +660,24 @@ function raglan(input) {
       text: `Sett de ${Sy} m på ${name} erme på pinne ${P} mm (strømpepinner eller kort rundpinne). Begynn midt under ermet: strikk opp ${A / 2} m i de siste ${A / 2} oppleggsmaskene, strikk ermets ${Sy} m, og strikk opp ${A / 2} m i de første ${A / 2} oppleggsmaskene = **${Sl} m**. Sett et merke for omgangsstart midt under ermet.`,
       ops: [{ op: 'sleeve', side }, { op: 'pickUp', n: A }], claim: { total: Sl },
     });
-    if (D > 0) {
+    if (sleeveBand) {
+      out.push({ phase: 'erme', text: `Strikk ${gap} omg glattstrikk med bunnfargen.`, ops: [{ op: 'knit', rounds: gap }], claim: { total: Sl }, rounds: gap });
       out.push({
+        phase: 'erme', colorwork: 'sleeve',
+        text: `Mønsterbord som på bolen, ${cw.H} omg: den første masken på omgangen er sømmaske og strikkes med mønsterfargen. Strikk så diagram A rundt ermet fra rute ${sleeveBand.startRute}, så mønsteret blir midtstilt øverst på ermet.`,
+        ops: [{ op: 'colorwork', chart: sleeveBand.rows }], claim: { total: Sl }, rounds: cw.H,
+      });
+    }
+    if (D > 0) {
+      if (!sleeveBand) out.push({
         phase: 'erme',
         text: `Strikk glattstrikk rundt i ${num(p0 * 10 / rd)} cm (${p0} omg).`,
         ops: [{ op: 'knit', rounds: p0 }], claim: { total: Sl }, rounds: p0,
+      });
+      else if (p0 > bandEnd) out.push({
+        phase: 'erme',
+        text: `Strikk glattstrikk med bunnfargen til ermet måler ${num(p0 * 10 / rd)} cm fra delingen (${p0 - bandEnd} omg til).`,
+        ops: [{ op: 'knitTo', rows: p0 }], claim: { total: Sl }, rounds: p0 - bandEnd,
       });
       out.push({
         phase: 'erme',
@@ -461,7 +688,7 @@ function raglan(input) {
     out.push({
       phase: 'erme',
       text: `Strikk til ermet måler ${num(Rs * 10 / rd)} cm fra delingen (${Rs} omg), ${num(s.cuffH)} cm kortere enn ønsket lengde.`,
-      ops: [{ op: 'knitTo', rows: Rs }], claim: { total: Wst }, rounds: Math.max(0, Rs - (D > 0 ? p0 + D * every : 0)),
+      ops: [{ op: 'knitTo', rows: Rs }], claim: { total: Wst }, rounds: Math.max(0, Rs - (D > 0 ? p0 + D * every : bandEnd)),
     });
     out.push({
       phase: 'erme',
@@ -475,6 +702,11 @@ function raglan(input) {
   sleeveSteps('H').forEach((x, i) => step(ev, Object.assign(x, { sub: 'Høyre erme', same: i > 0 })));
 
   const fin = sec('ferdig', 'Montering');
+  if (cw && cw.name && cw.name.technique === 'maskesting') step(fin, {
+    phase: 'ferdig',
+    text: `Sy navnet «${cw.name.text}» med maskesting i ${colName(cw.name.color)} etter diagram B, midt foran i mønsterbordet.`,
+    ops: [], claim: null,
+  });
   step(fin, {
     phase: 'ferdig',
     text: 'Sy igjen eventuelle hull under ermene, og fest alle tråder. Vask plagget slik garnet anbefaler, og legg det flatt til tørk i riktige mål.',
@@ -484,12 +716,13 @@ function raglan(input) {
   // ── order, finished measurements, materials ──
   const order = {
     chest: s.chest, arm: s.arm, cuff: s.cuff, neck: s.neck, yoke: s.yoke, length: s.length, sleeve: s.sleeve,
-    st, rd, R, neckMin: 40,
+    st, rd, R, neckMin: 40, frontSts: B / 2,
   };
   const pattern = {
     kind: 'raglan', spec: s, order, notes, sections,
-    counts: { N, A, B, Sl, Wst, s0, f0, Fy, Sy, both, bodyOnly, sleeveOnly, squeeze, Ry, bodyRows, hemRows, neckRows, cuffRows, Rs, D, every, p0, turns },
+    counts: { N, A, B, Sl, Wst, s0, f0, Fy, Sy, both, bodyOnly, sleeveOnly, squeeze, Ry, bodyRows, hemRows, neckRows, cuffRows, Rs, D, every, p0, turns, gap, bandEnd },
   };
+  if (cw) pattern.colorwork = { palette: cw.palette, main: cw.main, motif: cw.motif, w: cw.w, h: cw.h, H: cw.H, nTop: cw.nTop, mTop: cw.mTop, gap, name: cw.name, nameChart: cw.nameChart, body: bodyBand, sleeve: sleeveBand };
   pattern.finished = finishedOf(pattern);
   pattern.materials = materialsOf(pattern);
   return pattern;
@@ -508,11 +741,23 @@ function materialsOf(p) {
   const s = p.spec;
   const m = new Machine();
   p.sections.forEach(sec => sec.steps.forEach(x => { m.step = x.id; x.ops.forEach(o => m.run(o, x.phase)); }));
-  const metres = m.knitted * loopCm(s.st, s.rd) / 100;
+  // Each colour: its own stitches plus the stitches its floats span on the wrong side.
+  const loop = loopCm(s.st, s.rd), sw = 10 / s.st, cw = p.colorwork;
+  let contrast = 0;
+  const colors = [];
+  Object.keys(m.colorSts).forEach(k => {
+    contrast += m.colorSts[k];
+    colors.push({ key: k, name: cw && cw.palette[k] ? cw.palette[k].name : k, hex: cw && cw.palette[k] ? cw.palette[k].hex : '#999999',
+      metres: (m.colorSts[k] * loop + (m.floatSts[k] || 0) * sw) / 100 });
+  });
+  const mainMetres = ((m.knitted - contrast) * loop + (m.floatSts['.'] || 0) * sw) / 100;
+  colors.unshift({ key: '.', name: cw ? cw.palette[cw.main].name : null, hex: cw ? cw.palette[cw.main].hex : null, metres: mainMetres });
+  colors.forEach(c => { c.skeins = Math.max(1, Math.ceil(c.metres * 1.1 / s.m50)); c.metres = Math.max(10, Math.round(c.metres / 10) * 10); });
+  const metres = colors.reduce((a, c) => a + c.metres, 0);
   const buy = metres * 1.1;
-  const skeins = Math.ceil(buy / s.m50);
+  const skeins = colors.reduce((a, c) => a + c.skeins, 0);
   return {
-    stitches: m.knitted, metres: Math.round(metres / 10) * 10, buy: Math.round(buy / 10) * 10, skeins, grams: skeins * 50,
+    stitches: m.knitted, metres: Math.round(metres / 10) * 10, buy: Math.round(buy / 10) * 10, skeins, grams: skeins * 50, colors,
     needles: [`Rundpinne ${mm(s.needle)} mm, 40 og 80 cm`, `Rundpinne ${mm(s.ribNeedle)} mm, 40 og 80 cm`, `Strømpepinner ${mm(s.ribNeedle)} og ${mm(s.needle)} mm (eller lang rundpinne til magic loop)`],
     notions: ['5 maskemarkører (én i en annen farge)', 'Hjelpetråd', 'Stoppenål'],
   };
@@ -533,6 +778,10 @@ const CHECKS = [
   ['vrangbord', 'Vrangbordene går opp'],
   ['hals', 'Halsåpningen går over hodet'],
   ['vendepinner', 'Vendepinnene snur innenfor arbeidet'],
+  ['monster', 'Mønsterbordet går opp i masketallet'],
+  ['farger', 'Høyst to farger på hver omgang'],
+  ['flottorer', 'Ingen lange flottører'],
+  ['navn', 'Navnet får plass og kan strikkes'],
   ['lengde', 'Bolen og ermene får riktig lengde'],
   ['avfelling', 'Alle masker er felt av til slutt'],
 ];
@@ -635,6 +884,32 @@ function maskekontroll(pattern) {
     if (Math.abs(cm - o.sleeve) > 1.5) add('lengde', null, `${label} erme blir ${num(cm)} cm langt; bestillingen var ${num(o.sleeve)} cm.`);
   });
 
+  // Colourwork: the chart fits the round, two colours a round, short floats, a name that fits the front.
+  const cwp = pattern.colorwork;
+  const FLOAT_MAX = 7;
+  let worstFloat = 0;
+  const cname = k => !cwp ? k : (k === '.' ? cwp.palette[cwp.main].name : (cwp.palette[k] ? cwp.palette[k].name : k));
+  m.bandErrors.forEach(e => add('monster', e.step, e.msg));
+  if (cwp) {
+    m.overflow.filter(x => x.phase === 'bol').forEach(x =>
+      add('monster', x.step, `Mønsterbordet trenger ${x.have} omg på bolen, men bolen har bare ${x.want} omg før vrangborden.`));
+    const said = new Set();
+    const once = (check, step, msg) => { if (!said.has(msg)) { said.add(msg); add(check, step, msg); } };
+    m.bands.forEach(b => b.chart.forEach((row, r) => {
+      const f = floats(row);
+      if (f.colors > 2) once('farger', b.step, `Omgang ${r + 1} i mønsterbordet har ${f.colors} farger (${Array.from(new Set(row)).map(cname).join(', ')}); i flerfargestrikk holder du høyst to.`);
+      const nameRow = cwp.name && r >= cwp.nTop && r < cwp.nTop + FONT_H;
+      if (f.worst > FLOAT_MAX) once('flottorer', b.step, `Omgang ${r + 1}: ${cname(f.key)} flyter over ${f.worst} m på vrangen${f.worst > 40 ? ' (fargen brukes nesten ikke på den omgangen, men må bæres hele veien rundt)' : ''}.` +
+        (nameRow && f.key === cwp.name.color ? ` Navnet står på omgang ${cwp.nTop + 1}–${cwp.nTop + FONT_H}: bruk navnefargen i bordet også der, minst hver 8. maske, eller sy navnet på med maskesting.` : ''));
+      worstFloat = Math.max(worstFloat, f.worst);
+    }));
+    if (cwp.name) {
+      const nc = cwp.nameChart;
+      if (nc.missing.length) add('navn', null, `Strikkealfabetet mangler ${nc.missing.join(' ')}.`);
+      if (nc.w + 2 * NAME_PAD > 0.8 * o.frontSts) add('navn', null, `Navnet er ${nc.w} m bredt, men forstykket har bare ${o.frontSts} m.`);
+    }
+  }
+
   // Everything bound off.
   const live = Object.keys(m.pieces).filter(k => m.pieces[k].state !== 'off');
   if (live.length) add('avfelling', null, `Det står igjen masker på ${live.map(k => k === 'kropp' ? 'bolen' : k === 'ermeV' ? 'venstre erme' : 'høyre erme').join(' og ')}.`);
@@ -647,6 +922,14 @@ function maskekontroll(pattern) {
   const shortRows = m.events.find(e => e.kind === 'shortRows');
   const vp = results.find(r => r.id === 'vendepinner');
   vp.note = shortRows ? `${shortRows.turns.length} par vendepinner` : 'Ingen vendepinner i denne oppskriften';
+  const note = (id, t) => { const r = results.find(x => x.id === id); if (r.ok) r.note = t; };
+  if (!cwp) ['monster', 'farger', 'flottorer', 'navn'].forEach(id => note(id, 'Ensfarget genser, uten mønsterbord'));
+  else {
+    note('monster', `${cwp.H} omg, rapport på ${cwp.w} m${cwp.sleeve ? ', også på ermene' : ''}`);
+    note('farger', 'To farger på hver omgang');
+    note('flottorer', `Lengste flottør ${worstFloat} m${worstFloat > 5 ? '; fang den midt på' : ''}`);
+    note('navn', cwp.name ? `«${cwp.name.text}», ${cwp.nameChart.w} m bredt${cwp.name.technique === 'maskesting' ? ', sys på med maskesting' : ', strikket inn'}` : 'Uten navn');
+  }
   const byStep = {};
   issues.forEach(x => { if (x.step) (byStep[x.step] = byStep[x.step] || []).push(x); });
   return {
@@ -867,9 +1150,53 @@ function substitute(patternSkeins, patternMPerSkein, yourMPerSkein, yourGramsPer
   return { metres, skeins, grams: yourGramsPerSkein ? skeins * yourGramsPerSkein : null, spare: skeins * yourMPerSkein - metres };
 }
 
+// The front of the body band as seen on the garment (display order), for previews. sewn: paint a name that is
+// sewn on afterwards (maskesting) as it will look when done; crop: keep only the middle stitches.
+function frontPreview(p, opts) {
+  const o = opts || {}, cw = p.colorwork;
+  if (!cw) return null;
+  const B = p.counts.B, a = B / 4, b = 3 * B / 4;
+  let rows = cw.body.rows.map(r => r.slice(a, b).split('').reverse().join(''));
+  const pnl = cw.body.panel;
+  if (o.sewn && cw.name && cw.name.technique === 'maskesting' && pnl) {
+    rows = rows.map((r, ri) => {
+      const nr = ri - cw.nTop;
+      if (nr < 0 || nr >= FONT_H) return r;
+      const arr = r.split('');
+      for (let j = 0; j < cw.nameChart.w; j++) {
+        if (cw.nameChart.rows[nr][j] !== '#') continue;
+        const x = (b - 1) - (pnl.start + pnl.P - 1 - (j + NAME_PAD));
+        if (x >= 0 && x < arr.length) arr[x] = cw.name.color;
+      }
+      return arr.join('');
+    });
+  }
+  if (o.crop && o.crop < rows[0].length) {
+    const c0 = Math.floor((rows[0].length - o.crop) / 2);
+    rows = rows.map(r => r.slice(c0, c0 + o.crop));
+  }
+  return rows;
+}
+
+// One call for an AI design: read the spec, build the pattern, run the Maskekontroll. Used by the model trial.
+function evaluateSpec(spec) {
+  const f = fromSpec(spec);
+  if (!f.ok) return { ok: false, stage: 'spec', passed: 0, total: CHECKS.length, failed: ['bestilling'], issues: f.issues.map(msg => ({ check: 'bestilling', msg })) };
+  let p;
+  try { p = raglan(f.input); } catch (e) { return { ok: false, stage: 'motor', passed: 0, total: CHECKS.length, failed: ['motor'], issues: [{ check: 'motor', msg: String(e && e.message || e) }] }; }
+  const r = maskekontroll(p);
+  return {
+    ok: r.ok, stage: 'kontroll', passed: r.passed, total: r.total, failed: r.results.filter(x => !x.ok).map(x => x.id),
+    issues: r.issues.map(i => ({ check: i.check, msg: i.msg })), notes: p.notes,
+    finished: p.finished, order: p.order, counts: p.counts, materials: p.materials,
+    preview: frontPreview(p, { sewn: true }), palette: f.palette, main: spec.main_color,
+  };
+}
+
 root.TellaMotor = {
   SIZES, SIZE_ORDER, FITS, FIT_ORDER, YARNS, YARN_ORDER, CYC, NEEDLES, CHECKS,
   resolve, raglan, maskekontroll, aiDraft, readOrder, Machine,
+  FONT, nameChart, prepColorwork, composeBand, floats, fromSpec, evaluateSpec, frontPreview,
   gaugeFromSwatch, compareGauge, convertStitches, evenly, needleRow, cycFor, substitute,
   num, mm, loopCm,
 };
