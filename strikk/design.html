@@ -30,6 +30,15 @@
 .understood .lab { font: 700 13px/1 var(--ui); color: var(--torv-3); margin-right: 2px; }
 .understood .u { font: 700 14px/1 var(--ui); padding: 7px 10px; border-radius: 8px; background: var(--mose-wash); color: var(--mose); }
 .understood .u.no { background: var(--kofte-wash); color: var(--kofte-ink); }
+.progress { display: flex; gap: 10px; align-items: center; font: 600 15px/1.3 var(--ui); color: var(--torv-2); }
+.progress[hidden] { display: none; }
+.progress .secs { color: var(--torv-3); font-weight: 500; font-variant-numeric: tabular-nums; margin-left: auto; }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--kofte); animation: dot 1.1s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 80%, 100% { transform: scale(.55); opacity: .45; } 40% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
+.order button[disabled] { opacity: .55; cursor: progress; }
 .proto-note { font-size: 14px; color: var(--torv-3); display: flex; gap: 8px; align-items: flex-start; }
 .proto-note svg { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--ringblom); }
 
@@ -171,14 +180,15 @@
         <label for="orderText">Bestillingen din</label>
         <textarea id="orderText" rows="2" placeholder="For eksempel: en romslig genser i str. L, tykt garn og vrangbord med 1 rett, 1 vrang"></textarea>
         <div class="row">
-          <button class="btn primary small" type="submit">Les bestillingen</button>
-          <button class="ex" type="button" data-ex="Klassisk raglangenser i str. M, lett garn, normal passform">Klassisk str. M</button>
-          <button class="ex" type="button" data-ex="Romslig genser til ham, brystvidde 104 cm, tykt garn">Romslig til ham</button>
-          <button class="ex" type="button" data-ex="Tettsittende genser i tynt garn, str. S, 1 r 1 vr, trekvart ermer">Tynn og tett</button>
+          <button class="btn primary small" type="submit">Spør Tella</button>
+          <button class="ex" type="button" data-ex="En klassisk raglangenser i str. M i lett garn, ensfarget i naturhvit.">Klassisk str. M</button>
+          <button class="ex" type="button" data-ex="Romslig genser til Ola. Han er 188 cm og bruker XL. Gjerne navnet OLA over brystet i en bord med marineblått og grått.">Romslig til Ola</button>
+          <button class="ex" type="button" data-ex="Tettsittende genser i tynt garn, str. S, med en enkel bord i blått og hvitt og trekvart ermer.">Tynn og tett</button>
           <a class="ex jump-doc" href="#doc" style="display:none;text-decoration:none">Se oppskriften ↓</a>
         </div>
+        <p class="progress" id="progress" hidden><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="progressText"></span><span class="secs" id="progressSecs"></span></p>
         <div class="understood" id="understood" aria-live="polite"></div>
-        <p class="proto-note"><span data-icon="sparkle"></span><span>Prototype: Tella kjenner igjen enkle ord og tall. I neste versjon leser en språkmodell bestillingen, og Tella teller alt den foreslår. <a href="modellprove.html">Se sju modeller tegne en genser til Jonas →</a></span></p>
+        <p class="proto-note"><span data-icon="sparkle"></span><span>Tella bruker Claude Opus 5.5 fra Anthropic til å lese bestillingen og tegne mønsteret, og teller over alt før du får det. Bestillingen lagres hos oss i 30 dager; skriv ikke inn sensitive opplysninger. <a href="modellprove.html">Hvorfor Opus? Se modellprøven →</a></span></p>
       </form>
     </div>
     <div class="tella-box" aria-live="polite">
@@ -278,7 +288,7 @@ const NEEDLE_SIZES = [2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4, 4.5, 5, 5.5, 6,
 // Icons in buttons.
 $$('[data-icon]').forEach(el => { el.innerHTML = T.icon(el.dataset.icon); });
 $$('[data-icon-left]').forEach(el => { el.insertAdjacentHTML('afterbegin', T.icon(el.dataset.iconLeft)); });
-const sub = $('#order button[type="submit"]'); sub.innerHTML = T.icon('sparkle') + 'Les bestillingen';
+const sub = $('#order button[type="submit"]'); sub.innerHTML = T.icon('sparkle') + 'Spør Tella';
 
 // ── Tella ──
 function setTella(mood, text) {
@@ -342,7 +352,7 @@ function bindControls() {
     else if (b.dataset.yarn) { state.yarn = b.dataset.yarn; state.st = state.rd = state.needle = state.ribNeedle = state.m50 = null; }
     else if (b.dataset.rib) state.rib = b.dataset.rib;
     else if (b.dataset.step) { state.chestAdj += +b.dataset.step.split(':')[1]; }
-    else if (b.id === 'reset') { state = Object.assign({}, DEF); ai = null; $('#understood').innerHTML = ''; }
+    else if (b.id === 'reset') { state = Object.assign({}, DEF); ai = null; T.store.del('tella.design.ai'); $('#understood').innerHTML = ''; const n = $('#order .ai-origin'); if (n) n.remove(); }
     else return;
     update();
   });
@@ -360,13 +370,89 @@ function bindControls() {
 
 // ── the order ──
 function bindOrder() {
-  $('#order').addEventListener('submit', e => { e.preventDefault(); readOrder($('#orderText').value); });
-  $$('#order .ex').forEach(b => b.addEventListener('click', () => { $('#orderText').value = b.dataset.ex; readOrder(b.dataset.ex); }));
+  $('#order').addEventListener('submit', e => { e.preventDefault(); askTella($('#orderText').value); });
+  $$('#order .ex').forEach(b => b.addEventListener('click', () => { $('#orderText').value = b.dataset.ex; askTella(b.dataset.ex); }));
+}
+
+// ── Tella's AI: the order goes to the endpoint (Claude Opus 5.5 + the Maskekontroll on the iMac), the page polls ──
+const TELLA_API = new URLSearchParams(location.search).get('api') || 'https://api.slensvik.com/tella';
+let asking = null;
+function progress(text) {
+  const p = $('#progress');
+  if (!text) { p.hidden = true; clearInterval(progress.t); return; }
+  p.hidden = false; $('#progressText').textContent = text;
+  if (!progress.t) progress.t = setInterval(() => { if (asking) $('#progressSecs').textContent = Math.round((Date.now() - asking.t0) / 1000) + ' s'; }, 500);
+}
+const STATUS = {
+  queued: j => [`Det er kø hos Tella. Du er nummer ${j.position || 1}.`, 'teller'],
+  drawing: () => ['Jeg tegner et forslag …', 'teller'],
+  checking: () => ['Nå teller jeg over hver maske …', 'teller'],
+  repairing: () => ['Oi, jeg fant noe å rette. Prøver igjen …', 'oi'],
+};
+async function poll(id) {
+  let last = '';
+  for (let i = 0; i < 150; i++) {
+    await new Promise(r => setTimeout(r, i < 4 ? 1500 : 2000));
+    const j = await (await fetch(`${TELLA_API}/design/${id}`)).json();
+    if (j.status === 'done' || j.status === 'failed') return j;
+    const [text, mood] = (STATUS[j.status] || STATUS.drawing)(j);
+    if (text !== last) { last = text; setTella(mood, text); progress(text); }
+  }
+  throw new Error('Tella brukte for lang tid.');
+}
+async function askTella(text) {
+  text = String(text || '').trim();
+  if (asking) return;
+  if (text.length < 8) { clearTimeout(moodTimer); setTella('teller', 'Fortell litt mer: hva vil du strikke, til hvem, og i hvilket garn?'); return; }
+  const busy = on => { $$('#order button').forEach(b => { b.disabled = on; }); };
+  asking = { t0: Date.now() };
+  busy(true); clearTimeout(moodTimer);
+  setTella('teller', 'Jeg leser bestillingen …'); progress('Sender bestillingen …');
+  try {
+    const r = await fetch(`${TELLA_API}/design`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order: text }) });
+    const js = await r.json().catch(() => ({}));
+    if (r.status !== 202) throw Object.assign(new Error(js.error || `HTTP ${r.status}`), { friendly: js.error });
+    const job = await poll(js.job);
+    if (job.status !== 'done' || !job.spec) throw Object.assign(new Error(job.error || 'failed'), { friendly: job.error });
+    const a = { spec: job.spec, order: text, model: 'Claude Opus 5.5', config: 'live', seconds: job.seconds, answers: job.answers };
+    applyAI(a);
+    T.store.set('tella.design.ai', a);
+    update();
+  } catch (e) {
+    readOrder(text);                    // the simple keyword reader, so the page still answers
+    clearTimeout(moodTimer);
+    setTella('oi', `${e.friendly || 'Tella fikk ikke kontakt med tegneren akkurat nå.'} Jeg leste bestillingen selv så godt jeg kunne.`);
+  } finally {
+    asking = null; busy(false); progress(null);
+  }
+}
+
+// Put an AI design on the page: the controls follow the spec, the order box shows what Tella understood.
+function applyAI(a) {
+  ai = a;
+  const sp = a.spec;
+  state = Object.assign({}, DEF, { size: sp.size, fit: sp.fit, yarn: sp.yarn, rib: sp.rib, shortRows: sp.short_rows,
+    lengthAdj: sp.length_adj_cm, sleeveAdj: sp.sleeve_adj_cm, chestAdj: sp.chest_adj_cm });
+  $('#orderText').value = a.order;
+  $('#understood').innerHTML = '<span class="lab">Tella forsto:</span>' + sp.understood.map(x => `<span class="u">${T.esc(x)}</span>`).join('')
+    + (sp.unsupported || []).map(x => `<span class="u no">${T.esc(x)}</span>`).join('');
+  const how = a.config === 'live'
+    ? `Tegnet av <b>${T.esc(a.model)}</b>${a.seconds ? ` på ${Math.round(a.seconds)} s` : ''}${a.answers > 1 ? ` (${a.answers} forsøk)` : ''}, talt over av Tella.`
+    : `Tegnet av <b>${T.esc(a.model)}</b> i modellprøven, talt over av Tella. <a href="modellprove.html">Se alle modellene →</a>`;
+  let note = $('#order .ai-origin');
+  if (!note) {
+    note = document.createElement('p'); note.className = 'ai-origin';
+    $('#order .proto-note').insertAdjacentElement('beforebegin', note);
+  }
+  note.innerHTML = `${T.icon('sparkle')}<span>${how}</span>`;
+  note.querySelector('svg').style.cssText = 'width:16px;height:16px;color:var(--ringblom);flex:none';
 }
 function readOrder(text) {
   const r = M.readOrder(text);
   const s = r.spec;
   ai = null;
+  T.store.del('tella.design.ai');
+  const n0 = $('#order .ai-origin'); if (n0) n0.remove();
   const next = Object.assign({}, DEF);
   ['size', 'fit', 'yarn', 'rib', 'shortRows', 'lengthAdj', 'sleeveAdj', 'chestAdj', 'st', 'needle'].forEach(k => { if (s[k] != null) next[k] = s[k]; });
   if (s.st) next.rd = Math.round(s.st * 1.36 * 2) / 2;
@@ -630,18 +716,7 @@ function loadAI() {
     if (!r) return false;
     const names = { 'claude-haiku-4-5': 'Claude Haiku 4.5', 'claude-sonnet-5-5-low': 'Claude Sonnet 5.5 (lav innsats)', 'claude-sonnet-5-5-high': 'Claude Sonnet 5.5 (høy innsats)',
       'claude-opus-5-5-low': 'Claude Opus 5.5 (lav innsats)', 'claude-opus-5-5-medium': 'Claude Opus 5.5 (middels innsats)', 'deepseek-flash': 'DeepSeek Flash', 'deepseek-v4-pro': 'DeepSeek V4 Pro' };
-    ai = { spec: r.spec, config, run, order: data.order, model: names[config] || config };
-    const sp = r.spec;
-    state = Object.assign({}, DEF, { size: sp.size, fit: sp.fit, yarn: sp.yarn, rib: sp.rib, shortRows: sp.short_rows,
-      lengthAdj: sp.length_adj_cm, sleeveAdj: sp.sleeve_adj_cm, chestAdj: sp.chest_adj_cm });
-    $('#orderText').value = data.order;
-    $('#understood').innerHTML = '<span class="lab">Tella forsto:</span>' + sp.understood.map(x => `<span class="u">${T.esc(x)}</span>`).join('')
-      + (sp.unsupported || []).map(x => `<span class="u no">${T.esc(x)}</span>`).join('');
-    const note = document.createElement('p');
-    note.className = 'ai-origin';
-    note.innerHTML = `${T.icon('sparkle')}<span>Tegnet av <b>${T.esc(ai.model)}</b> i modellprøven, talt over av Tella. <a href="modellprove.html">Se alle modellene →</a></span>`;
-    note.querySelector('svg').style.cssText = 'width:16px;height:16px;color:var(--ringblom)';
-    $('#order .proto-note').replaceWith(note);
+    applyAI({ spec: r.spec, config, run, order: data.order, model: names[config] || config });
     return true;
   }).catch(() => false);
 }
@@ -649,9 +724,12 @@ function loadAI() {
 buildControls(); bindControls(); bindOrder(); bindTools();
 setTella('glad');
 if (location.hash === '#utkast') { mode = 'utkast'; $$('#mode button').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === 'utkast')); }
+const saved = !new URLSearchParams(location.search).get('ai') && T.store.get('tella.design.ai', null);
+if (saved && saved.spec) { try { applyAI(saved); } catch (e) { T.store.del('tella.design.ai'); } }
 update(true);
 loadAI().then(ok => { if (ok) update(); });
-window.TellaDesign = { get pattern() { return pattern; }, get result() { return result; }, setMode(m) { $(`#mode [data-mode="${m}"]`).click(); } };
+window.TellaDesign = { get pattern() { return pattern; }, get result() { return result; }, setMode(m) { $(`#mode [data-mode="${m}"]`).click(); },
+  apply(a) { applyAI(a); update(true); } };
 })();
 </script>
 </body>

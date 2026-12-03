@@ -221,7 +221,11 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     simulator. `aiDraft` plants four typical AI mistakes for the demo; `readOrder` is a keyword reader standing in for the LLM.
   - Pages: `index.html` (story, four rooms, strikkevettreglene, roadmap), `design.html` (Mønsterverkstedet; `#utkast` opens the
     AI-draft demo; `?ai=<config>/<run>` opens a design from the model trial with its colourwork; "Legg i strikkeloggen" hands
-    the pattern to the log), `regn.html` (Regnestua), `logg.html` (Strikkeloggen: localStorage `tella.logg.v1`, wake lock,
+    the pattern to the log). Since 2026-12-03 its order box («Spør Tella») is live AI: it POSTs to `api.slensvik.com/tella/design`
+    (ENEXT `tella/server.py`: Claude Opus 5.5 + the Maskekontroll on the iMac, runbook ENEXT `docs/tella.md`), polls the job,
+    applies the spec (`applyAI`) and keeps it in localStorage `tella.design.ai`. When the endpoint is down or over its cap it
+    falls back to the old keyword reader (`readOrder`). `?api=http://127.0.0.1:8790/tella` points it at a local service for QA,
+    and `TellaDesign.apply(a)` puts a saved design on the page without spending a request, `regn.html` (Regnestua), `logg.html` (Strikkeloggen: localStorage `tella.logg.v1`, wake lock,
     space / arrows / foot pedal, JSON backup), `designsprak.html` (the brand book), `modellprove.html` (the model trial:
     scoreboard, price vs time, every model's band knitted out; reads `data/modellprove.json`, written by ENEXT
     `research/strikk/bakeoff.py --publish`; chart colours validated with the dataviz palette check, all pairs, both themes).
