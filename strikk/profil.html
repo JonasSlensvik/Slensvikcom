@@ -11,9 +11,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tella.css?v=20261203c">
+<link rel="stylesheet" href="assets/tella.css?v=20261203d">
 <script src="assets/tella.js?v=20261203f"></script>
 <script src="assets/motor.js?v=20261203f"></script>
+<script src="assets/genser.js?v=20261203g"></script>
 <style>
 /* ── logged in ── */
 .pf-hero { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
@@ -60,7 +61,9 @@
 .pcard .strip { height: 30px; border-bottom: 1px solid var(--strek); background-position: center; }
 .pcard .strip.plain { background: var(--ull-3); display: flex; align-items: center; padding-left: 14px; }
 .pcard .strip.plain svg { width: 22px; height: 22px; }
-.pcard > :not(.strip) { margin-inline: 16px; }
+.pcard > :not(.strip):not(.thumb) { margin-inline: 16px; }
+.pcard .thumb { height: 168px; padding: 10px 10px 4px; border-bottom: 1px solid var(--strek); display: grid; place-items: center; }
+.pcard .thumb canvas { display: block; max-width: 100%; height: auto !important; }
 .pcard .st { font: 700 11.5px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; margin-top: 6px; }
 .st.aktiv { color: var(--kofte-ink); } .st.ferdig { color: var(--mose); } .st.planlagt { color: var(--fjord); } .st.pause { color: var(--torv-3); }
 .pcard b { font: 600 20px/1.2 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 36; }
@@ -185,10 +188,7 @@ function whereOf(p) {
 // Stitches knitted: every round and row behind the knitter, counted the way the engine counts them.
 function knitted(p) {
   const pl = planOf(p);
-  if (!pl || !pl.plan) return 0;
-  let n = 0;
-  for (let i = 0; i < Math.min(p.pos || 0, pl.plan.length); i++) { const t = pl.plan[i]; if (t.kind === 'round' || t.kind === 'row') n += t.sts || 0; }
-  return n;
+  return pl && pl.plan ? window.TellaGenser.stats(p, pl.plan, pl.pattern).done : 0;    // the same count as the log's board
 }
 function colorsOf(cw) {
   const colors = { '.': cw.palette[cw.main].hex };
@@ -264,7 +264,7 @@ function renderIn(u) {
     ${projects.length ? `<div class="pgrid">${projects.map(p => {
       const pr = progressOf(p), pl = planOf(p);
       return `<a class="pcard card" href="logg.html#${encodeURIComponent(p.id)}">
-        <div class="strip${pl && pl.pattern && pl.pattern.colorwork ? '" data-strip="' + T.esc(p.id) + '"' : ' plain"'}>${pl && pl.pattern && pl.pattern.colorwork ? '' : T.ball({ needles: false })}</div>
+        ${pl && pl.plan ? `<div class="thumb grid-paper"><canvas data-thumb="${T.esc(p.id)}" role="img" aria-label="Genseren slik den ser ut nå"></canvas></div>` : `<div class="strip plain">${T.ball({ needles: false })}</div>`}
         <span class="st ${p.status}">${STATUS[p.status] || ''}</span><b>${T.esc(p.name)}</b>
         ${pr != null ? `<span class="pbar"><i style="width:${Math.round(pr * 100)}%"></i></span>` : ''}
         <span class="meta"><span>${T.esc(whereOf(p))}</span><span>${date(p.updated, { day: 'numeric', month: 'short' })}</span></span></a>`;
@@ -310,6 +310,15 @@ function renderIn(u) {
     </div>
   </section>`;
   $$('[data-strip]', main).forEach(el => { const p = projects.find(q => q.id === el.dataset.strip); if (p) strip(el, p); });
+  // Each project's sweater as it stands, the same drawing as in the log (assets/genser.js).
+  $$('[data-thumb]', main).forEach(cv => {
+    const p = projects.find(q => q.id === cv.dataset.thumb), pl = p && planOf(p);
+    if (!pl || !pl.plan) return;
+    try {
+      const mdl = window.TellaGenser.model(pl.pattern, pl.plan, { color: p.yarnColor });
+      window.TellaGenser.still(cv, mdl, Math.min(p.pos || 0, pl.plan.length), cv.parentNode.clientWidth - 20, 150);
+    } catch (e) { cv.remove(); }
+  });
   drawSyncNote(T.sync.state);
   bindIn();
   if (!scrolled && designs && location.hash.length > 1) {

@@ -271,6 +271,25 @@ input[type="range"] { width: 100%; accent-color: var(--kofte); }
 .toast a { color: #f3cf86; margin-left: 6px; }
 :root[data-theme="dark"] .toast a { color: #9a2f24; }
 
+/* The sweater on the needles (genser.js): the round being knitted, the tap popover, the confetti layer. */
+.g-fx { position: absolute; left: 0; top: 0; pointer-events: none; }
+.g-here { position: absolute; transform-origin: 0 0; box-sizing: content-box; margin: -2px 0 0 -2px; border: 2px solid var(--ringblom); border-radius: 3px;
+  pointer-events: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ringblom) 35%, transparent); animation: g-pulse 1.6s ease-in-out infinite; }
+.g-here::before { content: ''; position: absolute; left: -13px; top: 50%; transform: translateY(-50%); border: 5px solid transparent; border-left: 7px solid var(--ringblom); }
+.g-here.edge { height: 0 !important; border-width: 3px 0 0; margin-top: -1.5px; }
+.g-here.back, .g-here.measure { border-style: dashed; }
+.g-here.all { border-style: dashed; border-radius: 12px; padding: 4px; margin: -6px 0 0 -6px; }
+.g-here.all::before { display: none; }
+@keyframes g-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ringblom) 10%, transparent); } }
+.g-tip { position: absolute; z-index: 3; width: 180px; display: grid; gap: 2px; background: var(--torv); color: var(--ull); border-radius: 12px; padding: 10px 12px;
+  font: 500 13.5px/1.35 var(--ui); box-shadow: var(--shadow-lift); }
+.g-tip[hidden] { display: none; }
+.g-tip b { font-weight: 700; }
+.g-tip em { font-style: normal; font-weight: 700; color: #f3cf86; }
+:root[data-theme="dark"] .g-tip em { color: #9a2f24; }
+.g-tip button { margin-top: 6px; justify-self: start; font: 700 13px/1 var(--ui); padding: 8px 11px; border-radius: 999px; border: 0; background: #f3cf86; color: #1f3b5c; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .g-here { animation: none; } }
+
 /* Sections. */
 .section { padding: clamp(56px, 8vw, 104px) 0 0; }
 .section-head { display: grid; gap: 14px; margin-bottom: clamp(26px, 4vw, 44px); max-width: 760px; }

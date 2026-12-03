@@ -11,9 +11,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tella.css?v=20261203c">
+<link rel="stylesheet" href="assets/tella.css?v=20261203d">
 <script src="assets/tella.js?v=20261203f"></script>
 <script src="assets/motor.js?v=20261203f"></script>
+<script src="assets/genser.js?v=20261203g"></script>
 <style>
 .lh { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: end; padding-top: clamp(28px, 5vw, 60px); }
 .lh h1 { font-size: clamp(38px, 5.2vw, 64px); margin: 14px 0 14px; }
@@ -28,8 +29,9 @@
 .sync button { padding: 0 2px; }
 @keyframes pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .sync i { animation: none !important; } }
-.lg { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; margin-top: clamp(26px, 4vw, 40px); align-items: start; }
-.plist { display: grid; gap: 10px; position: sticky; top: 84px; }
+.lg { display: grid; gap: 18px; margin-top: clamp(26px, 4vw, 40px); }
+.plist { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 260px); gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.pitem { scroll-snap-align: start; }
 .pitem { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--strek); background: var(--ull-2); cursor: pointer; display: grid; gap: 6px; color: var(--torv); font: inherit; box-shadow: var(--shadow); }
 .pitem:hover { border-color: var(--strek-2); }
 .pitem[aria-current="true"] { border-color: var(--torv); box-shadow: 0 3px 0 var(--torv); }
@@ -41,6 +43,43 @@
 .st.aktiv { color: var(--kofte-ink); } .st.ferdig { color: var(--mose); } .st.planlagt { color: var(--fjord); } .st.pause { color: var(--torv-3); }
 
 .proj { display: grid; gap: 18px; }
+.proj .main { display: grid; gap: 18px; min-width: 0; }
+.proj.has-board { grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+
+/* The board: the sweater as it grows, the merker on the way, the knitting stats, and Tella. */
+.board { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 16px 16px 18px; display: grid; gap: 14px; overscroll-behavior: contain; }
+.board .bh { display: flex; align-items: baseline; gap: 10px; }
+.board .bh .pct { margin-left: auto; font: 600 30px/1 var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 96; font-variant-numeric: tabular-nums lining-nums; color: var(--torv); }
+.board .bh .pct small { font: 600 13px/1 var(--ui); color: var(--torv-3); margin-left: 3px; }
+.board .bmin { display: none; font: 600 13px/1 var(--ui); color: var(--torv-2); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px; }
+.board { min-width: 0; }
+.gwrap { position: relative; border-radius: 14px; margin: 0 -4px; min-width: 0; }
+/* The canvas never sets the width: after a resize it scales until the view re-lays itself out at the new width. */
+.gwrap .g-cv { display: block; margin: 0 auto; cursor: pointer; max-width: 100%; height: auto !important; }
+.bprog .pbar { height: 8px; }
+.binfo { display: grid; gap: 12px; }
+.bprog p { margin-top: 6px; font-size: 13.5px; color: var(--torv-2); font-variant-numeric: tabular-nums; }
+.merker { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; align-items: center; position: relative; }
+.merker::before { content: ''; position: absolute; left: 10px; right: 10px; top: 50%; height: 2px; background: var(--strek-2); border-radius: 2px; }
+.merker li { position: relative; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--strek-2); background: var(--ull-2); display: grid; place-items: center; color: var(--on-kofte); }
+.merker li svg { width: 12px; height: 12px; stroke-width: 3.4; }
+.merker li.got { background: var(--mose); border-color: var(--mose); color: var(--ull-2); }
+.merker li.next { border-color: var(--ringblom); box-shadow: 0 0 0 4px var(--ringblom-wash); animation: mk 1.8s ease-in-out infinite; }
+@keyframes mk { 50% { box-shadow: 0 0 0 7px var(--ringblom-wash); } }
+.nextm { font-size: 14.5px; color: var(--torv-2); display: flex; justify-content: space-between; gap: 2px 8px; flex-wrap: wrap; margin-top: -4px; }
+.nextm b { color: var(--torv); }
+.bstats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.bstats div { background: var(--ull-3); border-radius: 12px; padding: 9px 10px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 9px; align-items: center; min-width: 0; }
+.bstats b { grid-row: span 2; font: 600 24px/1 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 48; font-variant-numeric: tabular-nums lining-nums; color: var(--torv); white-space: nowrap; }
+.bstats span { font: 700 12.5px/1.2 var(--ui); color: var(--torv-2); }
+.bstats small { font-size: 12px; color: var(--torv-3); line-height: 1.2; }
+.btella { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; align-items: center; }
+.btella .who { width: 58px; }
+.btella .bubble { font-size: 18.5px; padding: 9px 12px; }
+.yarnpick { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font: 700 12.5px/1 var(--ui); color: var(--torv-3); letter-spacing: .06em; text-transform: uppercase; }
+.yarnpick span { margin-right: 4px; }
+.yarnpick button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ull-2); background: var(--c); box-shadow: 0 0 0 1.5px var(--strek-2); cursor: pointer; padding: 0; }
+.yarnpick button[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--torv); }
 .proj-head { padding: 20px 22px; display: grid; gap: 12px; }
 .proj-head .name { font: 600 clamp(26px, 3vw, 36px)/1.1 var(--display); font-variation-settings: 'SOFT' 100, 'opsz' 96; border: 0; background: transparent; padding: 0; min-height: 0; color: var(--torv); border-bottom: 2px dashed transparent; border-radius: 0; }
 .proj-head .name:hover, .proj-head .name:focus { border-bottom-color: var(--strek-2); box-shadow: none; }
@@ -91,6 +130,7 @@
 :root[data-theme="dark"] .guide { background: #18283a; }
 .guide .where { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font: 700 13px/1.3 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: #f3cf86; }
 .guide .where span { color: #c9d3de; letter-spacing: .04em; text-transform: none; font-weight: 600; }
+.guide .where .of { margin-left: auto; color: #aab8c6; font-variant-numeric: tabular-nums; }
 .guide .overall { display: grid; gap: 6px; font-size: 13.5px; color: #c9d3de; }
 .guide .overall .pbar { background: rgba(255, 255, 255, .15); height: 8px; }
 .guide .overall .pbar i { background: #f3cf86; }
@@ -138,9 +178,15 @@ details.extra summary { cursor: pointer; font: 700 15px/1.3 var(--ui); color: va
 @media (max-width: 920px) {
   /* On a phone the band round is long: keep «Ferdig» under the thumb. */
   .guide .nav { position: sticky; bottom: 0; z-index: 5; background: inherit; padding: 8px 0 12px; margin-bottom: -12px; }
-  .lg { grid-template-columns: minmax(0, 1fr); }
-  .plist { position: static; grid-auto-flow: column; grid-auto-columns: minmax(220px, 72%); overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
-  .pitem { scroll-snap-align: start; }
+  .plist { grid-auto-columns: minmax(220px, 72%); scroll-snap-type: x mandatory; }
+  /* The board comes right after the project's name, then the round to knit. */
+  .proj.has-board { display: flex; flex-direction: column; gap: 18px; }
+  .proj.has-board .main { display: contents; }
+  .proj.has-board .proj-head { order: 0; }
+  .proj.has-board .board { order: 1; position: static; max-height: none; overflow: visible; }
+  .proj.has-board .main > :not(.proj-head) { order: 2; }
+  .board .bmin { display: inline; }
+  .board.min > :not(.bh):not(.bprog) { display: none; }
   .counter { grid-template-columns: minmax(0, 1fr); }
   .details .grid3 { grid-template-columns: minmax(0, 1fr); }
   .lh { grid-template-columns: minmax(0, 1fr); }
@@ -167,7 +213,7 @@ details.extra summary { cursor: pointer; font: 700 15px/1.3 var(--ui); color: va
 <script>
 (function () {
 'use strict';
-const T = window.Tella, M = window.TellaMotor, $ = T.$, $$ = T.$$;
+const T = window.Tella, M = window.TellaMotor, G = window.TellaGenser, $ = T.$, $$ = T.$$;
 const KEY = 'tella.logg.v1';
 const STATUS = { planlagt: 'Planlagt', aktiv: 'På pinnene', pause: 'I dvale', ferdig: 'Ferdig' };
 let log = T.store.get(KEY, { version: 1, projects: [] });
@@ -192,7 +238,7 @@ function planOf(p) {
   if (!plans[p.id]) {
     try {
       const pattern = M.raglan(p.design.input), plan = M.roundPlan(pattern);
-      plans[p.id] = { pattern, plan, changed: p.design.engine !== M.ENGINE || (p.design.tasks && p.design.tasks !== plan.length) };
+      plans[p.id] = { pattern, plan, ms: G.milestones(pattern, plan), changed: p.design.engine !== M.ENGINE || (p.design.tasks && p.design.tasks !== plan.length) };
     } catch (e) { plans[p.id] = { error: String(e && e.message || e) }; }
   }
   return plans[p.id];
@@ -243,8 +289,7 @@ function guided(p, pl) {
   }
   return `<section class="guide card" aria-label="Nå strikker du">
     ${pl.changed ? '<p class="notice">Regnemotoren er oppdatert siden du begynte. Sjekk at omgangen under stemmer med strikketøyet ditt.</p>' : ''}
-    <div class="where">${where}</div>
-    <div class="overall"><span>${pos} av ${plan.length} omganger og trinn strikket · ${Math.round(pos / plan.length * 100)} %</span><div class="pbar"><i style="width:${pos / plan.length * 100}%"></i></div></div>
+    <div class="where">${where}<span class="of">${pos + 1} av ${plan.length}</span></div>
     <h2>${T.esc(t.title)}${cyc ? `<small>${T.esc(cyc)}</small>` : ''}</h2>
     <p class="instr">${T.rich(t.text)}</p>
     <div class="facts">${facts.join('')}</div>
@@ -340,7 +385,7 @@ function render() {
       <label class="srow${p.done[x.id] ? ' done' : ''}${cur && cur.id === x.id ? ' cur' : ''}"><input type="checkbox" data-step="${x.id}"${p.done[x.id] ? ' checked' : ''}><span class="idx">${x.idx}</span><span class="tx">${x.sub ? `<b>${x.sub}:</b> ` : ''}${T.rich(x.text)}${cur && cur.id === x.id ? '<span class="here">← her er du</span>' : ''}</span></label>`).join('')}`).join('')}</section>`;
   }
   app.innerHTML = `<div class="lg"><nav class="plist" aria-label="Prosjekter">${list}</nav>
-    <div class="proj">
+    <div class="proj${pl && pl.plan ? ' has-board' : ''}"><div class="main">
       <div class="proj-head card">
         <input class="name" id="pName" value="${T.esc(p.name)}" aria-label="Navn på prosjektet">
         <div class="row"><select id="pStatus" aria-label="Status">${Object.keys(STATUS).map(k => `<option value="${k}"${k === p.status ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>
@@ -371,7 +416,8 @@ function render() {
         <label class="field"><span>Notater</span><textarea data-f="notes" rows="3" placeholder="Endringer, hvem den er til, hva du vil huske neste gang">${T.esc(p.notes)}</textarea></label>
         <div class="danger"><button class="btn ghost small" type="button" id="pDel">${T.icon('trash')}Slett prosjektet</button></div>
       </section>
-    </div></div>`;
+    </div>${pl && pl.plan ? '<div id="boardSlot"></div>' : ''}</div></div>`;
+  if (pl && pl.plan) mountBoard(p, pl);
   bind(p);
 }
 
@@ -399,11 +445,109 @@ function go(p, d) {
   p.pos = Math.max(0, Math.min(pl.plan.length, before + d));
   if (p.pos === before) return;
   p.updated = now();
+  G.track(p, pl.plan, before, p.pos);
+  // A merke is celebrated once, the first time the knitter gets past it.
+  let cheer = null;
+  if (p.pos > before) {
+    const fresh = pl.ms.filter(m => m.at >= before && m.at < p.pos && !(p.badges && p.badges[m.id]));
+    if (fresh.length) { p.badges = p.badges || {}; fresh.forEach(m => { p.badges[m.id] = now(); }); cheer = fresh[fresh.length - 1]; }
+  }
   if (p.status === 'planlagt' && p.pos > 0) p.status = 'aktiv';
-  if (p.pos >= pl.plan.length) { p.status = 'ferdig'; toast('Ferdig strikket! Tella er stolt av deg.'); }
-  else if (d > 0 && pl.plan[before].step !== pl.plan[p.pos].step) toast(`Trinn ${pl.plan[before].idx} er ferdig. Videre til trinn ${pl.plan[p.pos].idx}.`);
-  if (d > 0 && navigator.vibrate) navigator.vibrate(8);
+  if (p.pos >= pl.plan.length) p.status = 'ferdig';
+  if (cheer) toast(cheer.cheer);
+  else if (d > 0 && p.pos < pl.plan.length && pl.plan[before].step !== pl.plan[p.pos].step) toast(`Trinn ${pl.plan[before].idx} er ferdig. Videre til trinn ${pl.plan[p.pos].idx}.`);
+  if (d > 0 && navigator.vibrate) navigator.vibrate(cheer ? [20, 60, 40] : 8);
+  boardFx = { from: before, to: p.pos, cheer };
   save(); render();
+}
+
+// ── the board: the sweater as it grows, the merker, the stats and Tella (assets/genser.js draws the sweater) ──
+let board = null, gview = null, boardFx = null;
+function mountBoard(p, pl) {
+  const slot = $('#boardSlot');
+  if (!slot) return;
+  if (!board || board.dataset.pid !== p.id) {
+    if (gview) gview.destroy();
+    board = document.createElement('aside');
+    board.className = 'board card grid-paper';
+    board.dataset.pid = p.id;
+    board.setAttribute('aria-label', 'Genseren din');
+    const min = !!T.store.get('tella.board.min', false);
+    board.classList.toggle('min', min);
+    board.innerHTML = `<div class="bh"><span class="kicker">Genseren din</span><span class="pct"></span><button class="bmin" type="button" aria-expanded="${!min}">${min ? 'Vis' : 'Skjul'}</button></div>
+      <div class="gwrap"></div><div class="bprog"></div><div class="binfo"></div>`;
+    gview = G.view($('.gwrap', board), { maxHeight: matchMedia('(max-width: 920px)').matches ? 300 : 330, onJump: jumpTo, describe: describeTask });
+    board.addEventListener('click', boardClick);
+  }
+  slot.replaceWith(board);
+  updateBoard(p, pl);
+}
+const q = l => /^«/.test(l) ? l : `«${l}»`;            // a merke's name in quotes, once
+const fmtLeft = m => m < 60 ? `${Math.max(1, Math.round(m))} min` : m < 600 ? `${M.num(Math.round(m / 6) / 10, 1)} t` : `${Math.round(m / 60)} t`;
+function tellaLine(p, pl, st, next, n, cheer) {
+  const plan = pl.plan, pos = p.pos || 0;
+  if (cheer) return ['fornoyd', cheer.cheer];
+  if (pos >= plan.length) return ['fornoyd', 'Ferdig strikket! Vask den, legg den flat til tørk, og vis den fram.'];
+  if (pos === 0) return ['glad', 'Klar? Legg opp, så teller jeg maskene for deg.'];
+  if (next && n === 0) return ['teller', `${q(next.label)} er det neste du gjør!`];
+  if (next && n <= 12) return ['teller', n === 1 ? `Én omgang til ${q(next.label)}!` : `${n} omganger til ${q(next.label)}!`];
+  if (st.idleDays != null && st.idleDays >= 3) return ['sover', `Genseren har ventet på deg i ${st.idleDays} dager. Én omgang i kveld?`];
+  if (st.streak >= 3) return ['fornoyd', `${st.streak} dager på rad! Nå er du i flytsonen.`];
+  if (st.today.sts > 0) return ['glad', `${M.num(st.today.sts)} masker i dag. Godt jobbet!`];
+  if (st.pct >= 0.5) return ['glad', 'Over halvveis! Nå er det mindre igjen enn det du har strikket.'];
+  return ['glad', next ? `Neste merke er ${q(next.label)}, om ${n} omganger.` : 'Én omgang om gangen.'];
+}
+function updateBoard(p, pl) {
+  const plan = pl.plan, pos = Math.min(p.pos || 0, plan.length), fx = boardFx;
+  boardFx = null;
+  const color = pl.pattern.colorwork ? null : (p.yarnColor || G.PLAIN[0][1]);
+  if (!pl.model || pl.modelColor !== color) { pl.model = G.model(pl.pattern, plan, { color }); pl.modelColor = color; }
+  const st = G.stats(p, plan, pl.pattern), next = pl.ms.find(m => m.at >= pos) || null;
+  const n = next ? G.roundsBetween(plan, pos, next.at) : 0, got = pl.ms.filter(m => pos > m.at).length;
+  const [mood, line] = tellaLine(p, pl, st, next, n, fx && fx.cheer);
+  $('.bh .pct', board).innerHTML = `${Math.floor(st.pct * 100)}<small>%</small>`;
+  $('.bprog', board).innerHTML = `<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(st.pct * 100)}" aria-label="Masker strikket"><i style="width:${st.pct * 100}%"></i></div>
+    <p>${M.num(st.done)} av ${M.num(st.total)} masker${st.yarn != null ? ` · ca. ${M.num(st.yarn)} av ${M.num(st.yarnTotal)} m garn` : ''}</p>`;
+  const tile = (v, k, sub) => `<div><b>${v}</b><span>${k}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  $('.binfo', board).innerHTML = `
+    <ol class="merker" aria-label="Merker, ${got} av ${pl.ms.length}">${pl.ms.map(m => {
+      const has = pos > m.at, isNext = m === next;
+      return `<li class="${has ? 'got' : isNext ? 'next' : ''}" title="${T.esc(m.label)}${has ? ' ✓' : isNext ? ' (neste)' : ''}"><span class="sr">${T.esc(m.label)}: ${has ? 'tatt' : isNext ? 'neste' : 'senere'}</span>${has ? T.icon('check') : ''}</li>`;
+    }).join('')}</ol>
+    <p class="nextm"><span>${next ? `Neste merke: <b>${T.esc(next.label)}</b>` : '<b>Alle merkene er dine!</b>'}</span><span>${next ? (n ? `om ${n} ${n === 1 ? 'omgang' : 'omganger'}` : 'nå') : ''} · ${got} av ${pl.ms.length}</span></p>
+    <div class="bstats">
+      ${tile(M.num(st.today.sts), 'masker i dag', st.today.rounds ? `${st.today.rounds} ${st.today.rounds === 1 ? 'omgang' : 'omganger'}` : 'ingen ennå')}
+      ${tile(st.streak, st.streak === 1 ? 'dag på rad' : 'dager på rad', st.streak ? '' : 'strikk i dag!')}
+      ${tile(st.pace ? Math.round(st.pace) : '–', 'masker i minuttet', st.pace ? 'ditt tempo' : 'måles mens du strikker')}
+      ${tile(pos >= plan.length ? '0' : '≈ ' + fmtLeft(st.minutesLeft), 'igjen', st.estimated ? 'anslått' : 'med ditt tempo')}
+    </div>
+    <div class="btella"><div class="who">${T.face({ mood, mini: true, animate: false, title: 'Tella' })}</div><div class="bubble left">${T.esc(line)}</div></div>
+    ${pl.pattern.colorwork ? '' : `<div class="yarnpick"><span>Garnfarge</span>${G.PLAIN.map(([nm, hex]) => `<button type="button" data-yarn="${hex}" aria-pressed="${hex === color}" title="${nm}" style="--c:${hex}"><span class="sr">${nm}</span></button>`).join('')}</div>`}`;
+  gview.set(pl.model, plan, pos, !!(fx && fx.to === fx.from + 1));
+  if (fx && fx.cheer) gview.celebrate(fx.cheer.at);
+}
+function describeTask(i) {
+  const p = active(), pl = planOf(p), t = pl && pl.plan && pl.plan[i];
+  if (!t) return '';
+  const pos = p.pos || 0, n = G.roundsBetween(pl.plan, pos, i);
+  const state = i < pos ? 'Strikket ✓' : i === pos ? 'Her er du nå' : `Om ${n} ${n === 1 ? 'omgang' : 'omganger'}`;
+  return `<b>${T.esc(t.part)}${t.n ? `, omgang ${t.n}` : ''}</b><span>${T.esc(t.title)}</span><em>${state}</em>`;
+}
+function jumpTo(i) {
+  const p = active(), pl = planOf(p), t = pl && pl.plan && pl.plan[i];
+  if (!t || !confirm(`Hoppe til ${t.part.toLowerCase()}${t.n ? ', omgang ' + t.n : ''}? Du kan alltid gå tilbake.`)) return;
+  p.pos = i; p.updated = now(); save(); render();
+}
+function boardClick(e) {
+  const y = e.target.closest('[data-yarn]');
+  if (y) { const p = active(); p.yarnColor = y.dataset.yarn; p.updated = now(); save(); render(); return; }
+  const b = e.target.closest('.bmin');
+  if (b) {
+    const min = board.classList.toggle('min');
+    T.store.set('tella.board.min', min);
+    b.textContent = min ? 'Vis' : 'Skjul'; b.setAttribute('aria-expanded', String(!min));
+    if (!min) render();
+  }
 }
 function bind(p) {
   const gn = $('#gNext'), gb = $('#gBack');

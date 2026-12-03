@@ -274,8 +274,28 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     multi-page, two-device check needs one Chrome profile per device and a clean `Browser.close` (Chrome writes cookies to
     disk late, so a killed browser can come back logged out). Delete QA accounts afterwards (`delete from tella.users where
     email like 'qa+%@example.com'`).
+  - **The board, «Genseren din»** (2026-12-03, `assets/genser.js`, `window.TellaGenser`): the sweater on the needles,
+    drawn from the round plan with one drawn stitch per real stitch, in the design's colours with the band and name. Knitted
+    rounds are in full colour, the rest is a faint ghost of the finished sweater, and the current task is marked by an
+    overlay (a round, an edge for cast-on / division / pick-up / bind-off, the back neck for short rows). «Ferdig» fills the
+    round in right to left. Front view of a top-down raglan laid flat: a yoke round shows the front and half of each sleeve
+    (width `sts/2`), the body hangs from the division (`B/2`), and each sleeve hangs from the yoke's outer corner, turned 10°
+    out. The wearer's left sleeve (ermeV) is on the viewer's right. Rounds are `st/rd` of a stitch tall, so proportions follow
+    the gauge. The full-colour picture and its silhouette are painted once per size and theme (sprites, or flat runs below
+    ~2.6 device px a stitch), and each state is composed by clipping. `G.model` builds the geometry, `G.view` is the live
+    canvas (tap a round → popover with «Hopp hit»; confetti), `G.still` draws a thumbnail (Min side's project cards).
+    `G.milestones` gives the merker (laid on, neck band, first increase, half the yoke, division, band, the name, band done,
+    half the body, body, each sleeve, done); each is celebrated once, then kept in `p.badges`. `G.track` keeps
+    `p.track.d['YYYY-MM-DD'] = [rounds, stitches, timed s, timed stitches]`. A step counts toward the pace when it comes
+    15 s – 25 min after the last. `G.stats` gives stitch-weighted %, today, days in a row, stitches a minute, time left
+    (25 m/min until the knitter's own pace is known) and yarn used. Both travel with the project, so they sync. Plain
+    designs get a yarn-colour picker (`p.yarnColor`). In the log the board is a sticky right column on desktop (the
+    project list is a strip on top) and sits between the project's name and the guide on phones, with «Skjul»
+    (`tella.board.min`). The board element survives `render()` (moved in and out of `#boardSlot`), so a step only
+    recomposes. Tests: `test/genser-test.js`.
   - Tests: `cd strikk && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -e "load('assets/motor.js')"
-    test/motor-test.js`, `… test/colorwork-test.js` and `… test/plan-test.js`. The plan test runs every variant and checks that
+    test/motor-test.js`, `… test/colorwork-test.js` and `… test/plan-test.js`; the board's sums: `$JSC -e "var window = this;
+    this.Tella = {}; load('assets/motor.js'); window.TellaMotor = this.TellaMotor" assets/genser.js test/genser-test.js`. The plan test runs every variant and checks that
     each part's rounds match the simulator, each step ends on its promised count, and band segments cover each round exactly. Every size × fit × yarn × rib × short rows must pass every check, every AI
     draft must fail, the even-spread instructions are re-counted by a small reader of the Norwegian text (~20k assertions), and
     the colourwork suite plants three-colour rounds, long floats and a name colour carried round the body.
