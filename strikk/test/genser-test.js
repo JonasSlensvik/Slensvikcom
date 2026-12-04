@@ -71,6 +71,27 @@ const hatSpec = { garment: 'lue', size: 'M', fit: 'normal', yarn: 'dk', rib: '2x
   palette: spec.palette, main_color: 'a', band: { motif: spec.band.motif, sleeves: false, name: { text: 'JONAS', color: 'b', technique: 'innstrikket' } } };
 n++; checkHat(M.fromSpec(hatSpec).input, 'lue cw');
 
+// Mittens: a row for every round of both hands and thumbs, merker in order, the stats add up.
+function checkMittens(input, label) {
+  const p = M.build(input), plan = M.roundPlan(p), k = p.counts, mdl = G.model(p, plan, {});
+  ['H', 'V'].forEach(f => ok(mdl.rows.filter(r => r.fr === f).length === k.cuffRows + k.handRows + k.topRows, `${label}: mitten ${f} rows`));
+  ['TH', 'TV'].forEach(f => ok(mdl.rows.filter(r => r.fr === f).length === k.thumbRows, `${label}: thumb ${f} rows`));
+  ok(mdl.frames.H.x < 0 && mdl.frames.V.x > 0 && mdl.frames.TH.a < 0 && mdl.frames.TV.a > 0 && mdl.frames.TH.x < mdl.frames.H.x, `${label}: backs to the viewer: right mitten on the left, thumbs pointing out`);
+  ok(plan.every((t, i) => mdl.marks[i] && mdl.marks[i].type), `${label}: every task has a mark`);
+  ok(mdl.rows.every(r => !r.chars || r.chars.length === r.w), `${label}: band rows as wide as the back of the hand`);
+  const ms = G.milestones(p, plan);
+  ok(ms.length >= 7 && ms.every((m, i) => i === 0 || m.at > ms[i - 1].at) && ms[ms.length - 1].at === plan.length - 1, `${label}: merker in order`);
+  const proj = { pos: 0 };
+  for (let i = 0; i < plan.length; i++) { G.track(proj, plan, i, i + 1); proj.pos = i + 1; }
+  ok(G.stats(proj, plan, p).pct === 1, `${label}: stats at the end`);
+}
+M.MITT_SIZE_ORDER.forEach(size => M.YARN_ORDER.forEach(yarn => ['kort', 'lang'].forEach(cuff => {
+  n++; checkMittens({ garment: 'votter', size, yarn, cuff }, `votter ${size}/${yarn}/${cuff}`);
+})));
+const mittSpec = { garment: 'votter', size: 'M', fit: 'normal', yarn: 'tynt', rib: '2x2', cuff: 'kort', palette: spec.palette, main_color: 'a',
+  band: { motif: ['c.c.c.', '......', '.b..b.', 'bb..bb', '.b..b.', 'b.bb.b', '.b..b.', 'bb..bb', '.b..b.', '......', 'c.c.c.'], sleeves: false, name: { text: 'JS', color: 'b', technique: 'innstrikket' } } };
+n++; checkMittens(M.fromSpec(mittSpec).input, 'votter cw');
+
 // The pace: rounds 15 s – 25 min apart are timed; a long break isn't.
 const p = M.raglan(M.fromSpec(spec).input), plan = M.roundPlan(p), proj = { pos: 20 };
 const realNow = Date.now;

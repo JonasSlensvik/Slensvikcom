@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tella.css?v=20261204a">
-<script src="assets/tella.js?v=20261204a"></script>
-<script src="assets/motor.js?v=20261204a"></script>
-<script src="assets/genser.js?v=20261204a"></script>
+<script src="assets/tella.js?v=20261204b"></script>
+<script src="assets/motor.js?v=20261204b"></script>
+<script src="assets/genser.js?v=20261204b"></script>
 <style>
 .lh { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: end; padding-top: clamp(28px, 5vw, 60px); }
 .lh h1 { font-size: clamp(38px, 5.2vw, 64px); margin: 14px 0 14px; }
@@ -471,7 +471,7 @@ function mountBoard(p, pl) {
     board = document.createElement('aside');
     board.className = 'board card grid-paper';
     board.dataset.pid = p.id;
-    const what = pl.pattern.kind === 'lue' ? 'Luen din' : 'Genseren din';
+    const what = pl.pattern.kind === 'lue' ? 'Luen din' : pl.pattern.kind === 'votter' ? 'Vottene dine' : 'Genseren din';
     board.setAttribute('aria-label', what);
     const min = !!T.store.get('tella.board.min', false);
     board.classList.toggle('min', min);
@@ -486,13 +486,14 @@ function mountBoard(p, pl) {
 const q = l => /^«/.test(l) ? l : `«${l}»`;            // a merke's name in quotes, once
 const fmtLeft = m => m < 60 ? `${Math.max(1, Math.round(m))} min` : m < 600 ? `${M.num(Math.round(m / 6) / 10, 1)} t` : `${Math.round(m / 60)} t`;
 function tellaLine(p, pl, st, next, n, cheer) {
-  const plan = pl.plan, pos = p.pos || 0;
+  const plan = pl.plan, pos = p.pos || 0, kind = pl.pattern.kind;
+  const it = kind === 'votter' ? 'dem' : 'den', thing = kind === 'lue' ? 'Luen' : kind === 'votter' ? 'Vottene' : 'Genseren';
   if (cheer) return ['fornoyd', cheer.cheer];
-  if (pos >= plan.length) return ['fornoyd', 'Ferdig strikket! Vask den, legg den flat til tørk, og vis den fram.'];
+  if (pos >= plan.length) return ['fornoyd', `Ferdig strikket! Vask ${it}, legg ${it} flat${kind === 'votter' ? 'e' : ''} til tørk, og vis ${it} fram.`];
   if (pos === 0) return ['glad', 'Klar? Legg opp, så teller jeg maskene for deg.'];
   if (next && n === 0) return ['teller', `${q(next.label)} er det neste du gjør!`];
   if (next && n <= 12) return ['teller', n === 1 ? `Én omgang til ${q(next.label)}!` : `${n} omganger til ${q(next.label)}!`];
-  if (st.idleDays != null && st.idleDays >= 3) return ['sover', `Genseren har ventet på deg i ${st.idleDays} dager. Én omgang i kveld?`];
+  if (st.idleDays != null && st.idleDays >= 3) return ['sover', `${thing} har ventet på deg i ${st.idleDays} dager. Én omgang i kveld?`];
   if (st.streak >= 3) return ['fornoyd', `${st.streak} dager på rad! Nå er du i flytsonen.`];
   if (st.today.sts > 0) return ['glad', `${M.num(st.today.sts)} masker i dag. Godt jobbet!`];
   if (st.pct >= 0.5) return ['glad', 'Over halvveis! Nå er det mindre igjen enn det du har strikket.'];

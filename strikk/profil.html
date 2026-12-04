@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tella.css?v=20261204a">
-<script src="assets/tella.js?v=20261204a"></script>
-<script src="assets/motor.js?v=20261204a"></script>
-<script src="assets/genser.js?v=20261204a"></script>
+<script src="assets/tella.js?v=20261204b"></script>
+<script src="assets/motor.js?v=20261204b"></script>
+<script src="assets/genser.js?v=20261204b"></script>
 <style>
 /* ── logged in ── */
 .pf-hero { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
@@ -276,10 +276,10 @@ function renderIn(u) {
     <header><h2 id="de-title">Mine design</h2><p>Hvert design Tella tegner mens du er logget inn, lagres her. Åpne et i verkstedet for å justere det eller begynne å strikke.</p></header>
     ${!designs ? `<p class="muted">${designsFailed ? 'Fikk ikke hentet designene akkurat nå. <button class="linkish" type="button" data-retry>Prøv igjen</button>' : 'Henter designene …'}</p>`
       : dList.length ? `<div class="dgrid">${dList.map(d => `<article class="dcard card">
-        <div class="pv">${d.spec.garment === 'lue' ? `<canvas class="hatpv" data-hatpv="${T.esc(d.id)}" role="img" aria-label="Luen ferdig strikket"></canvas>` : preview(d)}${d.ok ? '<span class="stamp">Talt over<small>Tella</small></span>' : '<span class="stamp bad">Ikke godkjent</span>'}</div>
+        <div class="pv">${d.spec.garment === 'lue' || d.spec.garment === 'votter' ? `<canvas class="hatpv" data-hatpv="${T.esc(d.id)}" role="img" aria-label="${d.spec.garment === 'lue' ? 'Luen' : 'Vottene'} ferdig strikket"></canvas>` : preview(d)}${d.ok ? '<span class="stamp">Talt over<small>Tella</small></span>' : '<span class="stamp bad">Ikke godkjent</span>'}</div>
         <div class="bd"><h3>${T.esc(d.title || 'Uten navn')}</h3>
           <p class="ord">«${T.esc(d.order)}»</p>
-          <p class="meta">${date(d.created)} · ${d.spec.garment === 'lue' ? 'lue' : 'genser'}, str. ${T.esc(d.spec.garment === 'lue' && M.HAT_SIZES[d.spec.size] ? M.HAT_SIZES[d.spec.size].label : d.spec.size)} · ${T.esc((M.YARNS[d.spec.yarn] || { label: d.spec.yarn }).label.toLowerCase())} · ${T.esc(T.modelName(d.model))}</p>
+          <p class="meta">${date(d.created)} · ${{ lue: 'lue', votter: 'votter' }[d.spec.garment] || 'genser'}, str. ${T.esc(d.spec.garment === 'lue' && M.HAT_SIZES[d.spec.size] ? M.HAT_SIZES[d.spec.size].label : d.spec.garment === 'votter' && M.MITT_SIZES[d.spec.size] ? M.MITT_SIZES[d.spec.size].label : d.spec.size)} · ${T.esc((M.YARNS[d.spec.yarn] || { label: d.spec.yarn }).label.toLowerCase())} · ${T.esc(T.modelName(d.model))}</p>
           <div class="acts"><a class="btn small" href="design.html?design=${encodeURIComponent(d.id)}">${T.icon('arrow')}Åpne i verkstedet</a>
             <button class="btn ghost small" type="button" data-del="${T.esc(d.id)}">${T.icon('trash')}Slett</button></div></div></article>`).join('')}</div>`
       : `<div class="empty-row card"><div class="who">${T.face({ mood: 'teller', scarf: false, animate: false })}</div><p>Ingen design ennå. Beskriv en genser i <a href="design.html">verkstedet</a>, så tegner Tella den og legger den her.</p></div>`}

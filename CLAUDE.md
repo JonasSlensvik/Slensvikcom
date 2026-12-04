@@ -270,6 +270,28 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (`genser.js` `hatModel`) the hat grows upwards, and the pompom (`circle` row) is drawn when «Dusken» is done. The
     hat has its own merker (brim, band, name, half, first decrease, gathered, pompom). Tests: `test/hat-test.js` (720
     variants pass all 12 checks, the draft fails, plan = simulator, orders and specs read right).
+  - **Mittens, «votter»** (2026-12-04, the third garment, `votter()`, `VOTT_ENGINE`): a pair, each knitted in the round
+    from the cuff up, the round starting at a side, back of the hand first (`half = n/2`), then the palm.
+    - Opening and thumb: the thumb opening is knitted with waste yarn on the palm side: `op: 'waste'` at
+      `half + 1` on the right mitten and `n − 1 − T` on the left, mirrored, and it holds the thumb's piece. The top is
+      decreased at both sides (`sides`: 4 a round, a third of them every other round) to 8 stitches and gathered. The
+      thumb comes last: `op: 'thumb'` + `pickUp` 2T + 2, so there is a corner stitch each side. It is halved once or twice
+      (`halve`) and gathered.
+    - Engine changes for it: pieces have names (`castOn` takes `piece`: vottH, tommelH, vottV, tommelV), so the
+      simulator and the round plan knit two mittens. Parts read «Høyre vott, handen». `n` is a multiple of 4,
+      T ≈ 40 % of the hand.
+    - Band: the band (above the opening, on both mittens) is composeBand's round turned a quarter, so it is centred on
+      the back of the hand and on the palm. `frontPreview` (unturned) is the back of the hand. The name sits mid back;
+      initials only.
+    - Sizes, checks and draft: sizes `MITT_SIZES` barn2…XL (hand, hand length, thumb, cuff); fits `MITT_FITS` add
+      0.5 / 1.5 / 3 cm, and 1 cm more with a band. `cuff: 'kort' | 'lang'` (+3 cm). 13 checks (`MITT_CHECKS`): width,
+      rib, band ×4, the thumb in the palm at about 40 %, hand and thumb lengths, the top neither flat nor pointed, `par`
+      (equal mittens, thumbs mirrored), gathers. `mittenDraft` plants two right mittens, a thumb without corner
+      stitches, and hands 3 cm short. Spec fields: `garment: 'votter'`, `hand_adj_cm`, `length_adj_cm` (hand length),
+      `cuff`.
+    - Board: the pair is shown as hands held up with their backs to you: the right mitten on the left with its thumb out
+      to the left (`mittenModel`, frames H/V/TH/TV, drawn thumbs first). Tests: `test/mitten-test.js` (360 variants, 8
+      colourwork pairs).
   - **Accounts and Min side** (2026-12-03): e-mail + password accounts on the Tella service (ENEXT `tella/accounts.py`, Postgres
     schema `tella`, runbook ENEXT `docs/tella.md` → Accounts). The session is an HttpOnly cookie (`tella_session`, `Path=/tella`)
     on api.slensvik.com, which is same-site with slensvik.com, so every call to the service goes with `credentials: 'include'`.
@@ -317,7 +339,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (`tella.board.min`). The board element survives `render()` (moved in and out of `#boardSlot`), so a step only
     recomposes. Tests: `test/genser-test.js`.
   - Tests: `cd strikk && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -e "load('assets/motor.js')"
-    test/motor-test.js`, `… test/colorwork-test.js`, `… test/plan-test.js` and `… test/hat-test.js`; the board's sums: `$JSC -e "var window = this;
+    test/motor-test.js`, `… test/colorwork-test.js`, `… test/plan-test.js`, `… test/hat-test.js` and `… test/mitten-test.js`; the board's sums: `$JSC -e "var window = this;
     this.Tella = {}; load('assets/motor.js'); window.TellaMotor = this.TellaMotor" assets/genser.js test/genser-test.js`. The plan test runs every variant and checks that
     each part's rounds match the simulator, each step ends on its promised count, and band segments cover each round exactly. Every size × fit × yarn × rib × short rows must pass every check, every AI
     draft must fail, the even-spread instructions are re-counted by a small reader of the Norwegian text (~20k assertions), and

@@ -9,7 +9,9 @@
  * yoke's outer corner, turned 10° out. Units are stitch widths and a round is st/rd of a stitch tall, so the
  * proportions follow the knitter's gauge. The wearer's left sleeve (ermeV) is on the viewer's right.
  * A hat (pattern.kind 'lue') is drawn from the brim up: each round half its stitches wide, the crown narrowing to the
- * gathered top, and the pompom on top once it is made.
+ * gathered top, and the pompom on top once it is made. Mittens (kind 'votter') are seen as two hands held up with their
+ * backs to you, so the band and the name read right: the right mitten on the left with its thumb out to the left, the
+ * left mitten on the right. Each grows from its cuff, and the thumbs come last.
  */
 (function () {
 'use strict';
@@ -33,7 +35,7 @@ function toG(fr, x, y) {
 
 /* The garment as rows of stitches in frames, plus where each task of the plan sits. */
 function model(pattern, plan, opts) {
-  return pattern.kind === 'lue' ? hatModel(pattern, plan, opts) : sweaterModel(pattern, plan, opts);
+  return pattern.kind === 'lue' ? hatModel(pattern, plan, opts) : pattern.kind === 'votter' ? mittenModel(pattern, plan, opts) : sweaterModel(pattern, plan, opts);
 }
 function colorsOf(pattern, o) {
   const cw = pattern.colorwork, main = cw ? cw.palette[cw.main].hex : (o.color || PLAIN[0][1]);
@@ -78,6 +80,35 @@ function hatModel(pattern, plan, opts) {
   }
   return { rows, marks, frames, rho, R: pattern.order.R || 4, colors, main, plain: !cw, bbox: bounds(rows, frames, rho),
     key: ['lue', plan.length, rows.length, main, JSON.stringify(colors), k.N, sp.st, sp.rd].join('|') };
+}
+
+function mittenModel(pattern, plan, opts) {
+  const o = opts || {}, k = pattern.counts, sp = pattern.spec, cw = pattern.colorwork;
+  const rho = sp.st / sp.rd, { main, colors } = colorsOf(pattern, o);
+  const front = cw ? M.frontPreview(pattern, { sewn: true }) : null;
+  const w = k.n / 2, gap = Math.max(4, w * 0.18), cx = w / 2 + gap / 2;
+  const base = -(k.cuffRows + k.thumbRow + 0.5) * rho, tilt = 30 * Math.PI / 180, inset = (k.thumbSts / 2) * 0.35;
+  const frames = {
+    H: { x: -cx, y: 0, a: 0 }, V: { x: cx, y: 0, a: 0 },
+    TH: { x: -cx - w / 2 + inset, y: base, a: -tilt }, TV: { x: cx + w / 2 - inset, y: base, a: tilt },     // thumbs point outwards
+  };
+  const FR = { vottH: 'H', vottV: 'V', tommelH: 'TH', tommelV: 'TV' };
+  const rows = [], marks = new Array(plan.length), count = { H: 0, V: 0, TH: 0, TV: 0 }, last = { H: -1, V: -1, TH: -1, TV: -1 };
+  plan.forEach((t, i) => {
+    const fr = FR[t.piece];
+    if (!fr) { marks[i] = { type: 'all' }; return; }
+    if (t.kind === 'round') {
+      const wd = t.sts / 2, y = -(count[fr] + 1) * rho;
+      rows.push({ i, fr, x0: -wd / 2, y, w: wd, rib: t.title === 'Vrangbord', chars: t.cw && front ? front[t.cw.d] : null, rag: null });
+      marks[i] = { type: 'row', fr, x0: -wd / 2, y, w: wd, h: rho };
+      last[fr] = rows.length - 1; count[fr]++;
+    } else if (t.title === 'Legg opp') marks[i] = { type: 'edge', fr, x0: -t.sts / 4, y: 0, w: t.sts / 2 };
+    else if (t.title === 'Tommelen på pinnene') marks[i] = { type: 'edge', fr, x0: -t.sts / 4, y: 0, w: t.sts / 2 };
+    else if (t.off && last[fr] >= 0) marks[i] = { type: 'edge', fr, x0: rows[last[fr]].x0, y: rows[last[fr]].y, w: rows[last[fr]].w };
+    else marks[i] = { type: 'all' };
+  });
+  return { rows, marks, frames, order: ['TH', 'TV', 'H', 'V'], rho, R: pattern.order.R || 4, colors, main, plain: !cw, bbox: bounds(rows, frames, rho),
+    key: ['votter', plan.length, rows.length, main, JSON.stringify(colors), k.n, sp.st, sp.rd].join('|') };
 }
 
 function sweaterModel(pattern, plan, opts) {
@@ -154,7 +185,7 @@ function paint(mdl, L) {
   const cache = {};
   const spr = (hex, purl) => cache[hex + purl] || (cache[hex + purl] = sprite(hex, sw, sh, purl));
   const purlAt = (r, j) => r.rib && (mdl.R === 4 ? j % 4 >= 2 : j % 2 === 1);
-  ['V', 'H', 'body'].filter(name => mdl.frames[name]).forEach(name => {   // the sleeves first: the body lies over their tops
+  (mdl.order || ['V', 'H', 'body']).filter(name => mdl.frames[name]).forEach(name => {   // behind first: sleeves under the body, thumbs under the hands
     const fr = mdl.frames[name], c = Math.cos(fr.a), s = Math.sin(fr.a);
     const ox = L.ox * L.dpr + fr.x * kd, oy = L.oy * L.dpr + fr.y * kd;
     const set = g => g.setTransform(kd * c, kd * s, -kd * s, kd * c, ox, oy);
@@ -285,7 +316,7 @@ function view(wrap, opts) {
   // Tap or click a round to see what it is, and jump to it.
   function hit(X, Y) {
     const gx = (X - L.ox) / L.scale, gy = (Y - L.oy) / L.scale;
-    for (const name of ['body', 'V', 'H'].filter(n => mdl.frames[n])) {
+    for (const name of (mdl.order ? mdl.order.slice().reverse() : ['body', 'V', 'H']).filter(n => mdl.frames[n])) {
       const fr = mdl.frames[name], c = Math.cos(fr.a), s = Math.sin(fr.a), dx = gx - fr.x, dy = gy - fr.y;
       const lx = dx * c + dy * s, ly = -dx * s + dy * c;
       const r = mdl.rows.find(rr => rr.fr === name && (rr.circle ? Math.hypot(lx - rr.circle.cx, ly - rr.circle.cy) <= rr.circle.r
@@ -379,7 +410,23 @@ function still(canvas, mdl, pos, cssW, maxH) {
 
 /* The merker on the way, each reached when task `at` is done. */
 function milestones(pattern, plan) {
-  return pattern.kind === 'lue' ? hatMilestones(pattern, plan) : sweaterMilestones(pattern, plan);
+  return pattern.kind === 'lue' ? hatMilestones(pattern, plan) : pattern.kind === 'votter' ? mittenMilestones(pattern, plan) : sweaterMilestones(pattern, plan);
+}
+function mittenMilestones(pattern, plan) {
+  const out = [], cw = pattern.colorwork;
+  const first = pred => plan.findIndex(pred);
+  const last = pred => { for (let i = plan.length - 1; i >= 0; i--) if (pred(plan[i])) return i; return -1; };
+  const add = (id, label, cheer, at) => { if (at >= 0 && !out.some(m => m.at === at)) out.push({ id, label, cheer, at }); };
+  add('opp', 'Lagt opp', 'Lagt opp! Den første votten er i gang.', first(t => t.title === 'Legg opp'));
+  add('mansjett', 'Mansjetten', 'Mansjetten er ferdig. Nå kommer handen.', last(t => t.piece === 'vottH' && t.phase === 'mansjett'));
+  add('aapning', 'Tommelåpningen', 'Tommelåpningen er strikket. Hjelpetråden holder plassen til tommelen.', first(t => t.title === 'Tommelåpning'));
+  if (cw && cw.name) add('navn', `«${cw.name.text}»`, `«${cw.name.text}» er strikket inn!`, last(t => t.cw && t.cw.nRow != null && t.piece === 'vottH'));
+  add('topp', 'Toppen', 'Toppen er trukket sammen. Nå bare tommelen!', first(t => t.off && t.piece === 'vottH'));
+  add('vott1', 'Høyre vott', 'Høyre vott er ferdig! Nå den andre.', first(t => t.off && t.piece === 'tommelH'));
+  add('aapning2', 'Andre tommelåpning', 'Tommelåpningen på venstre vott, speilvendt. Godt jobbet!', last(t => t.title === 'Tommelåpning'));
+  add('vott2', 'Venstre vott', 'Venstre vott er ferdig. Et helt par!', first(t => t.off && t.piece === 'tommelV'));
+  add('ferdig', 'Ferdig', 'Ferdig! Nå blir det varme hender.', plan.length - 1);
+  return out.sort((a, b) => a.at - b.at);
 }
 function hatMilestones(pattern, plan) {
   const out = [], cw = pattern.colorwork;

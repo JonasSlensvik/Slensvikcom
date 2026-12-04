@@ -104,7 +104,7 @@ ok(r3.spec.size === 'baby', 'order 3: ' + JSON.stringify(r3));
 const r4 = T.readOrder('En genser og en lue');
 ok(r4.spec.garment === 'lue', 'a hat in the order wins over the sweater for now');
 const r5 = T.readOrder('Votter til meg');
-ok(!r5.spec.garment && r5.unsupported.indexOf('votter') >= 0, 'mittens are not yet');
+ok(r5.spec.garment === 'votter', 'mittens since 2026-12-04');
 
 print(`hats: ${combos} variants + 18 colourwork hats`);
 print(`${passes} passed, ${fails} failed`);
