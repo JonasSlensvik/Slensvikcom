@@ -10,7 +10,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
 ## Pages
 
 - `index.html` — landing: live pulse strip (World regime + OSEBX/USDNOK/Brent/VIX/S&P), rotating brief line,
-  bento gateway grid (World feature card with sparklines, Radar earnings risk, Portfolio ex-dates, Galton,
+  **What changed** (2026-12-05: the newest AI brief from `api.market_brief`, written weekdays 06:45 and 17:45 by ENEXT
+  World Intel source `whatchanged` from our own data; tickers link to the dossier via `api.instruments`; hidden until a
+  brief exists), bento gateway grid (World feature card with sparklines, Radar earnings risk, Portfolio ex-dates, Galton,
   Dossier, Market Maker, Fastrente with live Norges Bank/NGB rates), data-health footer. Counts use
   `HEAD` + `Prefer: count=exact` — never download a table just to count it (the old Galton KPI pulled all
   ~20k `daily_close` rows on every load).

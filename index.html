@@ -213,6 +213,35 @@
   .brief-line:hover .bl-a { color: var(--amber); transform: translateX(3px); }
   @media (prefers-reduced-motion: no-preference) { .bl-h { transition: opacity .45s; } .bl-h.fade { opacity: 0; } }
 
+  /* ─── What changed: an AI-written brief from one slot to the next (ENEXT whatchanged.py → api.market_brief) ─── */
+  .wc { max-width: 880px; width: 100%; margin: -24px 0 40px; padding: 15px 18px 11px; border: 1px solid var(--border);
+        border-top: 2px solid var(--amber); background: rgba(5,8,16,0.62); backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px); font-family: var(--mono); }
+  .wc[hidden] { display: none; }
+  .wc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; }
+  .wc-k { font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: var(--amber); white-space: nowrap; }
+  .wc-when { font-size: 10px; color: var(--text3); letter-spacing: .04em; }
+  .wc-head { margin: 8px 0 8px; font-family: var(--mono); font-size: 15px; font-weight: 500; line-height: 1.45; color: var(--text1); }
+  .wc-items { list-style: none; margin: 0; padding: 0; }
+  .wc-it { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .wc-tag { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; padding-top: 3px; color: var(--text2); }
+  .wc-tag.cb { color: var(--amber); } .wc-tag.os, .wc-tag.no { color: var(--ice); } .wc-tag.rs { color: var(--green); }
+  .wc-tag.mk { color: var(--purple); }
+  .wc-t { font-size: 12.5px; font-weight: 600; color: var(--text1); line-height: 1.45; }
+  .wc-x { font-size: 11.5px; color: var(--text2); line-height: 1.6; margin-top: 3px; }
+  .wc-y { font-size: 11px; color: var(--text3); line-height: 1.55; margin-top: 4px; }
+  .wc-y::before { content: '→ '; color: var(--amber); }
+  .wc-tk { display: inline-flex; flex-wrap: wrap; gap: 5px; margin-left: 8px; vertical-align: 1px; }
+  .wc-tk a { font-size: 9.5px; font-weight: 500; letter-spacing: .06em; color: var(--ice); border: 1px solid rgba(79,195,247,.28);
+             padding: 0 5px; border-radius: 3px; text-decoration: none; }
+  .wc-tk a[href]:hover { border-color: var(--ice); }
+  .wc-foot { margin-top: 2px; padding-top: 9px; border-top: 1px solid var(--border); font-size: 9.5px; color: var(--text3); line-height: 1.55; }
+  @media (max-width: 720px) {
+    .wc { margin-top: -16px; padding: 13px 14px 10px; }
+    .wc-it { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .wc-tag { padding-top: 0; }
+  }
+
   /* ─── Bento layout: World is the feature card ─────────────────────────── */
   .gateways.bento { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1180px; }
   .gw.span2 { grid-column: span 2; }
@@ -340,6 +369,13 @@
     <a class="brief-line" id="briefLine" href="world.html#brief" aria-label="Today's top intel brief item">
       <span class="bl-k">◉ Brief</span><span class="bl-h" id="briefHead">Loading the daily brief …</span><span class="bl-a">→</span>
     </a>
+    <section class="wc" id="whatChanged" hidden aria-labelledby="wcHead">
+      <div class="wc-top"><span class="wc-k">◆ What changed</span><span class="wc-when" id="wcWhen"></span></div>
+      <h2 class="wc-head" id="wcHead"></h2>
+      <ol class="wc-items" id="wcItems"></ol>
+      <div class="wc-foot">Written by an AI model (DeepSeek) twice each weekday, from this site's own data only: prices, central
+        banks, filings and news headlines. It can be wrong. Not investment advice.</div>
+    </section>
 
     <nav class="gateways bento">
 
@@ -696,6 +732,25 @@
 
   set('heroEyebrow', 'Live terminal · ' + new Intl.DateTimeFormat('en-GB',
     { timeZone: 'Europe/Oslo', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()));
+
+  /* ── What changed: the newest AI brief, morning or evening (api.market_brief; ENEXT worldintel/sources/whatchanged.py) ── */
+  (async () => {
+    const rows = await G('market_brief?order=period_end.desc&limit=1&select=period_start,period_end,headline,items');
+    const b = rows && rows[0];
+    if (!b || !Array.isArray(b.items) || !b.items.length) return;
+    const at = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    const TAG = { 'Central banks': 'cb', Oslo: 'os', Results: 'rs', Markets: 'mk', Norway: 'no', World: 'wd' };
+    const tick = [...new Set(b.items.flatMap(i => i.tickers || []))].filter(t => /^[A-Z0-9.]+$/.test(t));
+    const ins = tick.length ? await G(`instruments?ticker=in.(${tick.join(',')})&select=ticker,isin`) : [];
+    const ISIN = Object.fromEntries((ins || []).map(r => [r.ticker, r.isin]));
+    const chip = t => ISIN[t] ? `<a href="dossier.html?isin=${encodeURIComponent(ISIN[t])}">${esc(t)}</a>` : `<a>${esc(t)}</a>`;
+    $('wcWhen').textContent = `${at.format(new Date(b.period_start))} → ${at.format(new Date(b.period_end))} Oslo`;
+    $('wcHead').textContent = b.headline;
+    $('wcItems').innerHTML = b.items.map(i => `<li class="wc-it"><span class="wc-tag ${TAG[i.tag] || 'wd'}">${esc(i.tag)}</span>
+      <div><div class="wc-t">${esc(i.title)}${(i.tickers || []).length ? `<span class="wc-tk">${i.tickers.map(chip).join('')}</span>` : ''}</div>
+      <div class="wc-x">${esc(i.text)}</div>${i.why ? `<div class="wc-y">${esc(i.why)}</div>` : ''}</div></li>`).join('');
+    $('whatChanged').hidden = false;
+  })();
 
   /* ── World: board, regime, brief, source health ── */
   const IDS = ['eq.osebx', 'fx.usdnok', 'cmd.brent', 'vol.vix', 'eq.spx', 'yc.no.3y', 'yc.no.10y', 'pol.no'];
