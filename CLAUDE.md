@@ -374,7 +374,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   `api.report_radar_graded` (every report since 2026-06-15: the radar two sessions before + `reaction` = pe1,
   `reaction_5d` = pe5, and v2's `x_1d` / `x_5d`), `api.report_radar_forward` (the frozen snapshots graded — the honest record),
   `api.report_calendar` / `api.report_events` / `api.report_event_sessions`. Landing card reads `api.report_radar`.
-- `api.catalyst_radar` — legacy (off the page since 2026-09-29); ENEXT `sql/catalyst_radar.sql`.
+- `api.catalyst_radar` — dropped 2026-12-10 (off the page since 2026-09-29; ENEXT `sql/cleanup_2026-12.sql`). `intel.js`'s
+  `catalystBreakdown` is the last trace and has no caller.
 
 ## Working agreements
 
