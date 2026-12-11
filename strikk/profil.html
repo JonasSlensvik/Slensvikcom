@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tella.css?v=20261204a">
-<script src="assets/tella.js?v=20261204b"></script>
+<script src="assets/tella.js?v=20261211a"></script>
 <script src="assets/motor.js?v=20261204b"></script>
 <script src="assets/genser.js?v=20261204b"></script>
 <style>
@@ -82,6 +82,8 @@
 .dcard .bd { padding: 16px 16px 16px; display: grid; gap: 8px; align-content: start; }
 .dcard h3 { font-size: 23px; padding-right: 70px; }
 .dcard .ord { font: 600 20px/1.2 var(--hand); color: var(--graphite); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dcard .from-photo { font: 700 12px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--fjord); display: inline-flex; gap: 5px; align-items: center; margin-right: 8px; vertical-align: 3px; }
+.dcard .from-photo svg { width: 14px; height: 14px; }
 .dcard .meta { font-size: 13.5px; color: var(--torv-3); }
 .dcard .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; align-items: center; }
 .empty-row { padding: 22px; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: center; color: var(--torv-2); }
@@ -278,7 +280,7 @@ function renderIn(u) {
       : dList.length ? `<div class="dgrid">${dList.map(d => `<article class="dcard card">
         <div class="pv">${d.spec.garment === 'lue' || d.spec.garment === 'votter' ? `<canvas class="hatpv" data-hatpv="${T.esc(d.id)}" role="img" aria-label="${d.spec.garment === 'lue' ? 'Luen' : 'Vottene'} ferdig strikket"></canvas>` : preview(d)}${d.ok ? '<span class="stamp">Talt over<small>Tella</small></span>' : '<span class="stamp bad">Ikke godkjent</span>'}</div>
         <div class="bd"><h3>${T.esc(d.title || 'Uten navn')}</h3>
-          <p class="ord">«${T.esc(d.order)}»</p>
+          <p class="ord">${d.seen ? `<span class="from-photo">${T.icon('camera')}fra bilde</span>` : ''}${d.order ? `«${T.esc(d.order)}»` : d.seen ? T.esc(d.seen.garment || '') : '«»'}</p>
           <p class="meta">${date(d.created)} · ${{ lue: 'lue', votter: 'votter' }[d.spec.garment] || 'genser'}, str. ${T.esc(d.spec.garment === 'lue' && M.HAT_SIZES[d.spec.size] ? M.HAT_SIZES[d.spec.size].label : d.spec.garment === 'votter' && M.MITT_SIZES[d.spec.size] ? M.MITT_SIZES[d.spec.size].label : d.spec.size)} · ${T.esc((M.YARNS[d.spec.yarn] || { label: d.spec.yarn }).label.toLowerCase())} · ${T.esc(T.modelName(d.model))}</p>
           <div class="acts"><a class="btn small" href="design.html?design=${encodeURIComponent(d.id)}">${T.icon('arrow')}Åpne i verkstedet</a>
             <button class="btn ghost small" type="button" data-del="${T.esc(d.id)}">${T.icon('trash')}Slett</button></div></div></article>`).join('')}</div>`

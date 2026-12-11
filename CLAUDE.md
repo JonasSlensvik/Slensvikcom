@@ -294,6 +294,18 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     - Board: the pair is shown as hands held up with their backs to you: the right mitten on the left with its thumb out
       to the left (`mittenModel`, frames H/V/TH/TV, drawn thumbs first). Tests: `test/mitten-test.js` (360 variants, 8
       colourwork pairs).
+  - **«Fra bilde»** (2026-12-11): a design from a photo of a garment. In `design.html` the «Fra bilde» button (`#photoFile`),
+    drag and drop on the order box, or paste attaches a photo; the text becomes optional. `readPhoto` shrinks it in a canvas to
+    ≤ 2576 px / 3.7 MP and re-encodes it as JPEG (no EXIF), plus a 560 px copy for this browser only; `askTella` sends
+    `{order, photo}` to the same endpoint (status `looking` first). The answer carries `job.seen` (`found`, `garment`, `details`,
+    `chart` talt | tolket | nytt | ingen, `same`, `differences`), kept as `ai.seen` with `ai.photo` (the small copy) in
+    `tella.design.ai` (`keepAI` drops the copy if storage is full). `drawFromPhoto` shows section `#fraBilde`: the photo as a
+    snapshot, «Tellas versjon» drawn by `TellaGenser.still` (the finished garment, so genser.js loads on this page; plain
+    designs in the palette's main colour, `mainColor`), and three columns: Tella så, Likt som på bildet, Annerledes. A saved
+    design opened on another device has no photo and shows an empty frame. «Begynn å strikke» gives a plain AI design its
+    `yarnColor`. On Min side a photo design is marked «fra bilde». The service never stores the photo (ENEXT `tella/photo.py`,
+    runbook `docs/tella.md` → «Fra bilde»). A photo order that fails keeps the photo attached and doesn't fall back to
+    `readOrder`.
   - **Accounts and Min side** (2026-12-03): e-mail + password accounts on the Tella service (ENEXT `tella/accounts.py`, Postgres
     schema `tella`, runbook ENEXT `docs/tella.md` → Accounts). The session is an HttpOnly cookie (`tella_session`, `Path=/tella`)
     on api.slensvik.com, which is same-site with slensvik.com, so every call to the service goes with `credentials: 'include'`.

@@ -12,8 +12,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tella.css?v=20261204a">
-<script src="assets/tella.js?v=20261204b"></script>
+<script src="assets/tella.js?v=20261211a"></script>
 <script src="assets/motor.js?v=20261204b"></script>
+<script src="assets/genser.js?v=20261204b"></script>
 <style>
 .ws-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
 .ws-hero h1 { font-size: clamp(40px, 5.6vw, 68px); margin: 14px 0 16px; }
@@ -39,6 +40,76 @@
 @keyframes dot { 0%, 80%, 100% { transform: scale(.55); opacity: .45; } 40% { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
 .order button[disabled] { opacity: .55; cursor: progress; }
+/* «Fra bilde»: the photo sits next to the order like a snapshot clipped to the page. */
+.order { position: relative; }
+.order-in { display: flex; gap: 16px; align-items: center; }
+.order-in textarea { flex: 1; min-width: 0; }
+.photo-slot { position: relative; flex: none; padding: 6px 6px 16px; background: #fbf8f2; border-radius: 3px; transform: rotate(-3deg);
+  box-shadow: 0 1px 0 rgba(43, 36, 31, .08), 0 10px 20px -10px rgba(43, 36, 31, .55); }
+.photo-slot[hidden] { display: none; }
+.photo-slot img { width: 84px; height: 84px; object-fit: cover; border-radius: 1px; }
+.photo-slot .photo-x { position: absolute; top: -10px; right: -10px; width: 28px; height: 28px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 2px solid var(--torv); background: var(--ull-2); color: var(--torv); display: grid; place-items: center; }
+.photo-slot .photo-x svg { width: 14px; height: 14px; }
+.order .photo-btn svg { width: 17px; height: 17px; }
+.order.drop { outline: 2.5px dashed var(--kofte); outline-offset: 5px; }
+.order.drop::after { content: 'Slipp bildet her'; position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; z-index: 2;
+  font: 700 34px/1 var(--hand); color: var(--kofte-ink); background: color-mix(in srgb, var(--ull-2) 88%, transparent); pointer-events: none; }
+
+/* «Fra bildet ditt»: the knitter's photo next to the garment Tella will knit, and what differs. */
+.fra-bilde { margin-top: clamp(28px, 4vw, 44px); }
+.fra-bilde[hidden] { display: none; }
+.fb { padding: clamp(20px, 3.4vw, 40px); display: grid; gap: clamp(22px, 3vw, 36px); }
+.fb-head { display: grid; gap: 10px; }
+.fb-head h2 { font-size: clamp(26px, 3.2vw, 40px); max-width: 32ch; }
+.fb-pair { display: grid; grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr); align-items: center; max-width: 980px; width: 100%; justify-self: center; }
+.fb-pair figure { margin: 0; display: grid; justify-items: center; gap: 14px; }
+.fb-pair figcaption { font: 600 26px/1 var(--hand); color: var(--graphite); }
+.polaroid { position: relative; background: #fbf8f2; padding: 10px 10px 34px; border-radius: 3px; transform: rotate(-2.2deg); max-width: 100%;
+  box-shadow: 0 1px 0 rgba(43, 36, 31, .08), 0 18px 34px -18px rgba(43, 36, 31, .6); }
+.polaroid::before { content: ''; position: absolute; top: -12px; left: 50%; width: 84px; height: 26px; transform: translateX(-50%) rotate(3deg);
+  background: color-mix(in srgb, var(--ringblom) 34%, transparent); border-left: 1px dashed rgba(0, 0, 0, .08); border-right: 1px dashed rgba(0, 0, 0, .08); }
+.polaroid img { display: block; max-width: 100%; max-height: 440px; width: auto; height: auto; border-radius: 1px; }
+.polaroid .gone { width: min(300px, 38vw); aspect-ratio: 4 / 5; display: grid; place-items: center; text-align: center; padding: 18px; color: #6c6158;
+  font: 600 22px/1.2 var(--hand); background: repeating-linear-gradient(-45deg, #f1ebe0 0 10px, #ece4d6 10px 20px); }
+.fb-version { position: relative; transform: rotate(1.4deg); padding: 14px; border-radius: 6px; border: 1px solid var(--strek); box-shadow: var(--shadow); width: 100%;
+  display: grid; place-items: center; min-height: 240px; }
+.fb-version canvas { display: block; max-width: 100%; }
+.fb-version .stamp { position: absolute; right: -10px; bottom: -16px; font-size: 11px; padding: 6px 9px 5px; background: var(--ull-2); transform: rotate(-7deg); }
+.fb-version .stamp small { font-size: 16px; }
+.fb-arrow { display: grid; justify-items: center; gap: 4px; color: var(--kofte-ink); padding-bottom: 40px; }
+.fb-arrow svg { width: 70px; height: 40px; }
+.fb-arrow span { font: 600 20px/1 var(--hand); text-align: center; }
+.fb-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 3vw, 36px); align-items: start;
+  border-top: 1px dashed var(--strek-2); padding-top: clamp(20px, 2.6vw, 30px); }
+.fb-notes h3 { font-size: 21px; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+.fb-notes h3 svg { width: 19px; height: 19px; flex: none; }
+.fb-saw svg { color: var(--fjord); }
+.fb-seen { display: flex; flex-wrap: wrap; gap: 6px; }
+.fb-seen span { font: 600 14px/1.25 var(--ui); padding: 7px 10px; border-radius: 8px; background: var(--ull-3); color: var(--torv-2); }
+.fb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 15.5px; line-height: 1.45; color: var(--torv-2); }
+.fb-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; }
+.fb-list svg { width: 17px; height: 17px; margin-top: 3px; }
+.fb-same svg { color: var(--mose); }
+.fb-diff svg { color: var(--kofte-ink); }
+.fb-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: 14px; color: var(--torv-3); margin: 0; }
+@media (max-width: 980px) {
+  .fb-notes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .order-in { flex-direction: column; align-items: stretch; }
+  .photo-slot { align-self: flex-start; margin: 4px 0 0 6px; }
+  .fb-pair { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); }
+  .fb-arrow { padding-bottom: 30px; }
+  .fb-arrow svg { width: 30px; height: 24px; }
+  .fb-arrow span { display: none; }
+  .fb-pair figcaption { font-size: 21px; }
+  .polaroid { padding: 6px 6px 20px; }
+  .polaroid::before { width: 56px; height: 18px; top: -9px; }
+  .polaroid img { max-height: 280px; }
+  .fb-version { padding: 8px; min-height: 160px; }
+  .fb-version .stamp { transform: rotate(-7deg) scale(.8); right: -14px; }
+}
 .proto-note { font-size: 14px; color: var(--torv-3); display: flex; gap: 8px; align-items: flex-start; }
 .proto-note svg { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--ringblom); }
 
@@ -182,9 +253,17 @@
       <p class="lede">Beskriv genseren, lua eller vottene med egne ord, eller juster detaljene under. Tella regner ut oppskriften etter målene, garnet og strikkefastheten din, og teller over hver maske før du får den.</p>
       <form class="order card" id="order" autocomplete="off">
         <label for="orderText">Bestillingen din</label>
-        <textarea id="orderText" rows="2" placeholder="For eksempel: en romslig genser i str. L, tykt garn og vrangbord med 1 rett, 1 vrang"></textarea>
+        <div class="order-in">
+          <div class="photo-slot" id="photoSlot" hidden>
+            <img id="photoThumb" alt="Bildet du la ved bestillingen">
+            <button class="photo-x" type="button" id="photoX" aria-label="Fjern bildet" data-icon="x"></button>
+          </div>
+          <textarea id="orderText" rows="2" placeholder="For eksempel: en romslig genser i str. L, tykt garn og vrangbord med 1 rett, 1 vrang"></textarea>
+        </div>
         <div class="row">
           <button class="btn primary small" type="submit">Spør Tella</button>
+          <button class="btn small photo-btn" type="button" id="photoBtn" data-icon-left="camera"><span>Fra bilde</span></button>
+          <input type="file" id="photoFile" accept="image/*" hidden>
           <button class="ex" type="button" data-ex="En klassisk raglangenser i str. M i lett garn, ensfarget i naturhvit.">Klassisk str. M</button>
           <button class="ex" type="button" data-ex="Romslig genser til Ola. Han er 188 cm og bruker XL. Gjerne navnet OLA over brystet i en bord med marineblått og grått.">Romslig til Ola</button>
           <button class="ex" type="button" data-ex="Tettsittende genser i tynt garn, str. S, med en enkel bord i blått og hvitt og trekvart ermer.">Tynn og tett</button>
@@ -194,12 +273,27 @@
         </div>
         <p class="progress" id="progress" hidden><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="progressText"></span><span class="secs" id="progressSecs"></span></p>
         <div class="understood" id="understood" aria-live="polite"></div>
-        <p class="proto-note"><span data-icon="sparkle"></span><span>Tella bruker Claude Opus 5.5 fra Anthropic til å lese bestillingen og tegne mønsteret, og teller over alt før du får det. Bestillingen lagres hos oss i 30 dager; har du konto, ligger designet i Mine design til du sletter det. Skriv ikke inn sensitive opplysninger. <a href="modellprove.html">Hvorfor Opus? Se modellprøven →</a></span></p>
+        <p class="proto-note"><span data-icon="sparkle"></span><span>Tella bruker Claude Opus 5.5 fra Anthropic til å lese bestillingen og tegne mønsteret, og teller over alt før du får det. Bestillingen lagres hos oss i 30 dager; har du konto, ligger designet i Mine design til du sletter det. Et bilde går bare til Claude for å lese plagget: stedsdata og annen informasjon i filen fjernes først, og Tella lagrer ikke bildet (en liten kopi blir i nettleseren din). Bruk bilder du har lov til å dele, og skriv ikke inn sensitive opplysninger. <a href="modellprove.html">Hvorfor Opus? Se modellprøven →</a></span></p>
       </form>
     </div>
     <div class="tella-box" aria-live="polite">
       <div class="bubble" id="bubble">Hei! Fortell meg hva du vil strikke.</div>
       <div id="tella"></div>
+    </div>
+  </section>
+
+  <section class="wrap fra-bilde" id="fraBilde" aria-labelledby="fb-title" hidden>
+    <div class="fb card">
+      <div class="fb-head"><div class="kicker">Fra bildet ditt</div><h2 id="fb-title"></h2></div>
+      <div class="fb-pair">
+        <figure><div class="polaroid" id="fbPhoto"></div><figcaption>Bildet ditt</figcaption></figure>
+        <div class="fb-arrow" aria-hidden="true">
+          <svg viewBox="0 0 60 34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c9-9 21-12 33-8 6 2 11 4 17 2"/><path d="M45 8l9 7-10 5"/></svg>
+          <span>strikket om</span>
+        </div>
+        <figure><div class="fb-version grid-paper" id="fbVersion"><canvas id="fbCanvas" role="img" aria-label="Plagget slik Tella strikker det"></canvas><span class="stamp" id="fbStamp"></span></div><figcaption>Tellas versjon</figcaption></figure>
+      </div>
+      <div class="fb-notes" id="fbNotes"></div>
     </div>
   </section>
 
@@ -442,7 +536,7 @@ function bindControls() {
     else if (b.dataset.yarn) { state.yarn = b.dataset.yarn; state.st = state.rd = state.needle = state.ribNeedle = state.m50 = null; }
     else if (b.dataset.rib) state.rib = b.dataset.rib;
     else if (b.dataset.step) { state.chestAdj += +b.dataset.step.split(':')[1]; }
-    else if (b.id === 'reset') { state = Object.assign({}, DEF, { garment: state.garment }); ai = null; T.store.del('tella.design.ai'); $('#understood').innerHTML = ''; const n = $('#order .ai-origin'); if (n) n.remove(); }
+    else if (b.id === 'reset') { state = Object.assign({}, DEF, { garment: state.garment }); ai = null; T.store.del('tella.design.ai'); $('#understood').innerHTML = ''; const n = $('#order .ai-origin'); if (n) n.remove(); drawFromPhoto(); }
     else return;
     update();
   });
@@ -467,6 +561,125 @@ function bindControls() {
 function bindOrder() {
   $('#order').addEventListener('submit', e => { e.preventDefault(); askTella($('#orderText').value); });
   $$('#order .ex').forEach(b => b.addEventListener('click', () => { $('#orderText').value = b.dataset.ex; askTella(b.dataset.ex); }));
+  bindPhoto();
+}
+
+// ── «Fra bilde»: a photo of a garment goes with the order ──
+// The page shrinks the photo to what the model can see (2576 px on the long edge, 3.7 MP) and re-encodes it as JPEG,
+// which drops EXIF (a phone photo's GPS). The service re-encodes it again, shows it to the model once and keeps
+// nothing. A small copy stays in this browser only (tella.design.ai), so the comparison survives a reload.
+const PHOTO_EDGE = 2576, PHOTO_PIXELS = 3.7e6, THUMB_EDGE = 560;
+const PH_TEXT = $('#orderText').placeholder;
+const PH_PHOTO = 'Valgfritt: hvem er den til, og hvilken størrelse? For eksempel «til meg, str. L» eller «som lue».';
+let photo = null;   // { data, thumb } from the moment it is attached until the order is sent
+const friendly = msg => Object.assign(new Error(msg), { friendly: msg });
+function viaImg(file) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { ok(im); URL.revokeObjectURL(url); };
+    im.onerror = () => { URL.revokeObjectURL(url); no(friendly('Nettleseren din kan ikke lese dette bildet. Prøv et JPEG- eller PNG-bilde.')); };
+    im.src = url;
+  });
+}
+function jpegOf(src, w, h, q) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);          // a transparent PNG gets white, not black
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', q);
+}
+async function readPhoto(file) {
+  if (file.type && !/^image\//.test(file.type)) throw friendly('Det ser ikke ut som et bilde. Velg et bilde av plagget.');
+  if (file.size > 40e6) throw friendly('Bildet er for stort. Prøv et mindre bilde.');
+  const src = window.createImageBitmap ? await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => viaImg(file)) : await viaImg(file);
+  const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+  if (Math.min(w, h) < 240) throw friendly('Bildet er for lite til at jeg ser maskene. Prøv et større bilde.');
+  const k = Math.min(1, PHOTO_EDGE / Math.max(w, h), Math.sqrt(PHOTO_PIXELS / (w * h))), t = Math.min(1, THUMB_EDGE / Math.max(w, h));
+  const out = { data: jpegOf(src, Math.floor(w * k), Math.floor(h * k), 0.88), thumb: jpegOf(src, Math.round(w * t), Math.round(h * t), 0.8) };
+  if (src.close) src.close();
+  return out;
+}
+async function attachPhoto(file) {
+  if (!file || asking) return;
+  clearTimeout(moodTimer);
+  try {
+    photo = await readPhoto(file);
+    drawPhotoSlot();
+    setTella('glad', 'Fint bilde! Skriv gjerne hvem den er til og hvilken størrelse, og trykk «Spør Tella».');
+  } catch (e) {
+    setTella('oi', e.friendly || 'Jeg fikk ikke lest bildet. Prøv et JPEG- eller PNG-bilde.');
+  }
+}
+function drawPhotoSlot() {
+  $('#photoSlot').hidden = !photo;
+  if (photo) $('#photoThumb').src = photo.thumb;
+  $('#orderText').placeholder = photo ? PH_PHOTO : PH_TEXT;
+  $('#photoBtn span').textContent = photo ? 'Bytt bilde' : 'Fra bilde';
+}
+function bindPhoto() {
+  const input = $('#photoFile'), form = $('#order');
+  $('#photoBtn').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { attachPhoto(input.files[0]); input.value = ''; });
+  $('#photoX').addEventListener('click', () => { photo = null; drawPhotoSlot(); $('#orderText').focus(); });
+  $('#orderText').addEventListener('paste', e => {
+    const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(x => /^image\//.test(x.type));
+    if (f) { e.preventDefault(); attachPhoto(f); }
+  });
+  // Drop a photo anywhere on the order box.
+  let depth = 0;
+  const files = e => Array.from((e.dataTransfer && e.dataTransfer.types) || []).indexOf('Files') >= 0;
+  form.addEventListener('dragenter', e => { if (!files(e)) return; e.preventDefault(); depth++; form.classList.add('drop'); });
+  form.addEventListener('dragover', e => { if (files(e)) e.preventDefault(); });
+  form.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; form.classList.remove('drop'); } });
+  form.addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); depth = 0; form.classList.remove('drop'); attachPhoto(e.dataTransfer.files[0]); });
+}
+
+// The comparison: the knitter's photo (or where it was), Tella's version drawn stitch by stitch, what she saw, what
+// carried over and what changed. Shown for a design drawn from a photo (ai.seen).
+const CHART_NOTE = {
+  talt: ['Mønsteret er talt fra bildet', 'live'], tolket: ['Mønsteret er tegnet etter bildet', 'proto'],
+  nytt: ['Et nytt mønster i samme stil', 'soon'], ingen: ['Uten mønsterbord', 'soon'],
+};
+function drawFromPhoto() {
+  const sec = $('#fraBilde'), sn = ai && ai.seen;
+  sec.hidden = !(sn && sn.found !== false);
+  if (sec.hidden) return;
+  $('#fb-title').textContent = cap(sn.garment || 'Plagget på bildet');
+  $('#fbPhoto').innerHTML = ai.photo
+    ? `<img src="${T.esc(ai.photo)}" alt="Bildet du sendte Tella">`
+    : '<div class="gone">Bildet ble ikke lagret. Tella husker bare hva hun så.</div>';
+  const li = (items, icon) => items.map(x => `<li>${T.icon(icon)}<span>${T.esc(x)}</span></li>`).join('');
+  const chart = CHART_NOTE[sn.chart] || CHART_NOTE.tolket;
+  $('#fbNotes').innerHTML = `
+    <div class="fb-saw"><h3>${T.icon('camera')}Tella så</h3><div class="fb-seen">${(sn.details || []).map(x => `<span>${T.esc(x)}</span>`).join('')}</div></div>
+    <div class="fb-same"><h3>${T.icon('check')}Likt som på bildet</h3><ul class="fb-list">${li(sn.same || [], 'check')}</ul></div>
+    <div class="fb-diff"><h3>${T.icon('pencil')}Annerledes</h3><ul class="fb-list">${sn.differences && sn.differences.length ? li(sn.differences, 'pencil') : '<li><span></span><span>Ingenting Tella vet om.</span></li>'}</ul></div>
+    <p class="fb-foot"><span class="tag ${chart[1]}"><i></i>${chart[0]}</span><span>Endre størrelse og detaljer under, så teller Tella over igjen.</span></p>`;
+}
+// Tellas versjon: the finished garment as the board in Strikkeloggen draws it, in the design's colours.
+let versionT = null;
+function drawVersion() {
+  clearTimeout(versionT);
+  versionT = setTimeout(() => {
+    if ($('#fraBilde').hidden || !pattern || !window.TellaGenser) return;
+    const G = window.TellaGenser, box = $('#fbVersion'), plan = M.roundPlan(pattern);
+    try {
+      G.still($('#fbCanvas'), G.model(pattern, plan, { color: pattern.colorwork ? null : (mainColor() || {}).hex }), plan.length, Math.max(120, box.clientWidth - 28), 440);
+    } catch (e) { /* the comparison is a picture; the pattern below is what counts */ }
+    $('#fbStamp').className = result && result.ok ? 'stamp' : 'stamp bad';
+    $('#fbStamp').innerHTML = result && result.ok ? 'Talt over<small>Tella</small>' : 'Går ikke opp';
+  }, 60);
+}
+// The AI design's main colour {name, hex}: a plain design has no colourwork to carry it.
+function mainColor() {
+  const sp = ai && ai.spec;
+  return sp && (sp.palette || []).find(x => x.key === sp.main_color) || null;
+}
+// The design in this browser, with the photo's small copy if there is room for it.
+function keepAI(a) {
+  if (!T.store.set('tella.design.ai', a) && a.photo) T.store.set('tella.design.ai', Object.assign({}, a, { photo: null }));
 }
 
 // ── Tella's AI: the order goes to the endpoint (Claude Opus 5.5 + the Maskekontroll on the iMac), the page polls ──
@@ -481,6 +694,7 @@ function progress(text) {
 }
 const STATUS = {
   queued: j => [`Det er kø hos Tella. Du er nummer ${j.position || 1}.`, 'teller'],
+  looking: () => ['Jeg studerer bildet og teller maskene jeg ser …', 'teller'],
   drawing: () => ['Jeg tegner et forslag …', 'teller'],
   checking: () => ['Nå teller jeg over hver maske …', 'teller'],
   repairing: () => ['Oi, jeg fant noe å rette. Prøver igjen …', 'oi'],
@@ -499,25 +713,34 @@ async function poll(id) {
 async function askTella(text) {
   text = String(text || '').trim();
   if (asking) return;
-  if (text.length < 8) { clearTimeout(moodTimer); setTella('teller', 'Fortell litt mer: hva vil du strikke, til hvem, og i hvilket garn?'); return; }
+  const pic = photo;
+  if (!pic && text.length < 8) { clearTimeout(moodTimer); setTella('teller', 'Fortell litt mer: hva vil du strikke, til hvem, og i hvilket garn? Eller vis meg et bilde.'); return; }
   const busy = on => { $$('#order button').forEach(b => { b.disabled = on; }); };
   asking = { t0: Date.now() };
   busy(true); clearTimeout(moodTimer);
-  setTella('teller', 'Jeg leser bestillingen …'); progress('Sender bestillingen …');
+  setTella('teller', pic ? 'Jeg ser på bildet ditt …' : 'Jeg leser bestillingen …'); progress(pic ? 'Sender bildet …' : 'Sender bestillingen …');
   try {
-    const r = await fetch(`${TELLA_API}/design`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order: text }) });
+    const r = await fetch(`${TELLA_API}/design`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pic ? { order: text, photo: pic.data } : { order: text }) });
     const js = await r.json().catch(() => ({}));
     if (r.status !== 202) throw Object.assign(new Error(js.error || `HTTP ${r.status}`), { friendly: js.error });
     const job = await poll(js.job);
+    if (job.seen && !job.seen.found) throw friendly(`Jeg fant ikke noe plagg å strikke på bildet${job.seen.garment ? ` (${job.seen.garment.replace(/\.$/, '')})` : ''}. Prøv et bilde der plagget synes godt.`);
     if (job.status !== 'done' || !job.spec) throw Object.assign(new Error(job.error || 'failed'), { friendly: job.error });
-    const a = { spec: job.spec, order: text, model: 'Claude Opus 5.5', config: 'live', seconds: job.seconds, answers: job.answers, saved: job.saved || null };
+    const a = { spec: job.spec, order: text, model: 'Claude Opus 5.5', config: 'live', seconds: job.seconds, answers: job.answers, saved: job.saved || null,
+      seen: job.seen || null, photo: pic ? pic.thumb : null };
+    if (pic) { photo = null; drawPhotoSlot(); }
     applyAI(a);
-    T.store.set('tella.design.ai', a);
+    keepAI(a);
     update();
   } catch (e) {
-    readOrder(text);                    // the simple keyword reader, so the page still answers
     clearTimeout(moodTimer);
-    setTella('oi', `${e.friendly || 'Tella fikk ikke kontakt med tegneren akkurat nå.'} Jeg leste bestillingen selv så godt jeg kunne.`);
+    if (pic) setTella('oi', e.friendly || 'Tella fikk ikke kontakt med tegneren akkurat nå. Prøv igjen om litt.');   // the photo stays attached
+    else {
+      readOrder(text);                  // the simple keyword reader, so the page still answers
+      clearTimeout(moodTimer);
+      setTella('oi', `${e.friendly || 'Tella fikk ikke kontakt med tegneren akkurat nå.'} Jeg leste bestillingen selv så godt jeg kunne.`);
+    }
   } finally {
     asking = null; busy(false); progress(null);
   }
@@ -539,13 +762,14 @@ function applyAI(a) {
   $('#understood').innerHTML = '<span class="lab">Tella forsto:</span>' + sp.understood.map(x => `<span class="u">${T.esc(x)}</span>`).join('')
     + (sp.unsupported || []).map(x => `<span class="u no">${T.esc(x)}</span>`).join('');
   drawOrigin();
+  drawFromPhoto();
 }
 // Where the design came from, and whether it is in Mine design.
 function drawOrigin() {
   const a = ai;
   if (!a) return;
   const how = a.config === 'live'
-    ? `Tegnet av <b>${T.esc(a.model)}</b>${a.seconds ? ` på ${Math.round(a.seconds)} s` : ''}${a.answers > 1 ? ` (${a.answers} forsøk)` : ''}, talt over av Tella.`
+    ? `Tegnet${a.seen ? ' fra bildet ditt' : ''} av <b>${T.esc(a.model)}</b>${a.seconds ? ` på ${Math.round(a.seconds)} s` : ''}${a.answers > 1 ? ` (${a.answers} forsøk)` : ''}, talt over av Tella.`
     : a.config === 'saved'
       ? `Fra Mine design: tegnet av <b>${T.esc(a.model)}</b>, talt over av Tella.`
       : `Tegnet av <b>${T.esc(a.model)}</b> i modellprøven, talt over av Tella. <a href="modellprove.html">Se alle modellene →</a>`;
@@ -563,9 +787,9 @@ function drawOrigin() {
 async function keepDesign() {
   if (!ai || ai.saved || !T.account.user) return;
   try {
-    const r = await T.account.api('/designs', { method: 'POST', body: { order: ai.order, spec: ai.spec, model: ai.model } });
+    const r = await T.account.api('/designs', { method: 'POST', body: { order: ai.order, spec: ai.spec, model: ai.model, seen: ai.seen || null } });
     if (!r.ok) { toast(T.esc(r.data.error || 'Fikk ikke lagret designet.')); return; }
-    ai.saved = r.data.id; T.store.set('tella.design.ai', ai); drawOrigin();
+    ai.saved = r.data.id; keepAI(ai); drawOrigin();
     toast(r.data.existing ? 'Designet lå allerede i Mine design.' : 'Lagret i Mine design. <a href="profil.html#design">Se Min side</a>');
   } catch (e) { toast('Fikk ikke kontakt med Tella. Prøv igjen om litt.'); }
 }
@@ -579,8 +803,8 @@ async function loadSaved() {
     const r = await T.account.api('/designs/' + encodeURIComponent(id));
     if (!r.ok) { toast(T.esc(r.data.error || 'Fant ikke designet.')); return false; }
     const d = r.data;
-    applyAI({ spec: d.spec, order: d.order, model: T.modelName(d.model), config: 'saved', saved: d.id, seconds: d.seconds });
-    T.store.set('tella.design.ai', ai);
+    applyAI({ spec: d.spec, order: d.order, model: T.modelName(d.model), config: 'saved', saved: d.id, seconds: d.seconds, seen: d.seen || null });
+    keepAI(ai);
     return true;
   } catch (e) { toast('Fikk ikke kontakt med Tella. Prøv igjen om litt.'); return false; }
 }
@@ -590,6 +814,7 @@ function readOrder(text) {
   ai = null;
   T.store.del('tella.design.ai');
   const n0 = $('#order .ai-origin'); if (n0) n0.remove();
+  drawFromPhoto();
   const next = Object.assign({}, DEF, { garment: s.garment === 'lue' || s.garment === 'votter' ? s.garment : 'genser' });
   if (s.garment === 'votter') {
     if (M.MITT_SIZES[s.size]) next.mittSize = s.size;
@@ -913,6 +1138,7 @@ function update(quiet) {
   result = M.maskekontroll(shown);
   syncControls();
   renderDoc(shown, result);
+  drawVersion();
   T.store.set('tella.design', state);
   if (!quiet) react(result); else { clearTimeout(moodTimer); moodTimer = setTimeout(() => react(result), 250); }
 }
@@ -940,7 +1166,9 @@ function saveToLog() {
     // The whole design, so the log can rebuild the round plan and guide the knitting round by round.
     design: { engine: M.engineOf(input), input, title: ai ? ai.spec.title : p.kind === 'lue' ? 'Lue' : p.kind === 'votter' ? 'Votter' : 'Raglangenser ovenfra', tasks: plan.length, saved: ai && ai.saved || null }, pos: 0,
   };
-  if (ai) proj.yarn = p.materials.colors.map(c => `${c.name} ${c.skeins} n.`).join(', ');
+  const main = !p.colorwork && mainColor();     // a plain AI design is knitted in its own colour
+  if (ai) proj.yarn = p.materials.colors.map(c => `${c.name || (main ? main.name : 'garn')} ${c.skeins} n.`).join(', ');
+  if (main) proj.yarnColor = main.hex;
   const log = T.store.get('tella.logg.v1', { version: 1, projects: [] });
   log.projects.unshift(proj); log.active = proj.id;
   if (T.store.set('tella.logg.v1', log)) { toast('Lagt i strikkeloggen. Tella tar deg dit …'); setTimeout(() => { location.href = 'logg.html#' + proj.id; }, 700); }
