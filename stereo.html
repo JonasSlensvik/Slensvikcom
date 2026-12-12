@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Stereo · DNB · Slensvik</title>
+<meta name="description" content="DNB Bank read from both ends: Even's bottom-up Nordic Equity Framework and slensvik's top-down market data, translated into one unit and ending in one call.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/intel.css">
+<script src="assets/intel.js?v=20261123"></script>
+<style>
+/* ═══ STEREO — one company read from both ends ══════════════════════════════
+   Semi-hidden on purpose (2026-12-12): nothing links here (not the nav, not the ⌘K palette, not the landing page) and the
+   page carries noindex, nofollow. Bottom-up = Even's Nordic Equity Framework (NEF v4.100), his DNB lock of 28.09.2026,
+   embedded below as EVEN. Top-down = the live api.slensvik.com tables, with data/stereo/dnb-snapshot.json as the fallback
+   when a request fails. Chart marks use the banks.html palette, validated with the dataviz check (dark, all pairs, on
+   #0b0f17): Even #cb7f00 · slensvik #23a2d5 · stereo (derived) #c14489. Text never wears a series colour. */
+:root {
+  --ev: #cb7f00; --sl: #23a2d5; --st: #c14489;
+  --ev-hi: #f5a623; --sl-hi: #4fc3f7; --st-hi: #e2609f;
+  --grid: rgba(255,255,255,0.055); --axis: rgba(255,255,255,0.16);
+  --panel: rgba(11,15,23,0.72); --rail-h: 48px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--rail-h) + 14px); scrollbar-gutter: stable; }
+body { background: var(--bg0); color: var(--text2); font-family: var(--mono); font-size: 12px; line-height: 1.5;
+       min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(1200px 600px at 78% -10%, rgba(35,162,213,.10), transparent 60%),
+              radial-gradient(900px 520px at 10% 110%, rgba(203,127,0,.08), transparent 60%); }
+a { color: inherit; }
+.page { max-width: 1400px; margin: 0 auto; padding: 0 24px 80px; position: relative; z-index: 1; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--text3); } .faint { color: var(--text4); }
+b, strong { color: var(--text1); font-weight: 500; }
+
+/* ── header + rail (the World shell) ─────────────────────────────────────── */
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 34px 0 20px; }
+.logo-block { display: flex; flex-direction: column; gap: 4px; }
+.logo { font-family: var(--sans); font-weight: 800; font-size: 28px; letter-spacing: -0.5px; color: var(--text1); }
+.logo span { color: var(--amber); }
+.logo-sub { font-size: 10px; letter-spacing: 0.14em; color: var(--text3); text-transform: uppercase; }
+.header-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.meta-pill { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 12px; border-radius: 20px;
+             border: 1px solid var(--border2); color: var(--text3); white-space: nowrap; display: inline-flex; gap: 7px; align-items: center; }
+.meta-pill .led { width: 6px; height: 6px; border-radius: 50%; background: var(--text4); }
+.meta-pill.ok .led { background: var(--green); box-shadow: 0 0 8px rgba(67,224,151,.7); }
+.meta-pill.warn .led { background: var(--amber); box-shadow: 0 0 8px rgba(245,166,35,.7); }
+.meta-pill.bad .led { background: var(--red); box-shadow: 0 0 8px rgba(240,96,96,.7); }
+.meta-pill b { color: var(--text1); font-weight: 600; }
+.meta-pill.ev .led { background: var(--ev-hi); box-shadow: 0 0 8px rgba(245,166,35,.6); }
+.rail { position: sticky; top: 0; z-index: 40; margin: 0 -24px 18px; padding: 0 24px; height: var(--rail-h);
+        display: flex; align-items: center; gap: 14px;
+        background: rgba(5,8,16,0.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.rail-tag { font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: var(--st-hi); border: 1px solid rgba(193,68,137,.45);
+            border-radius: 12px; padding: 4px 10px; white-space: nowrap; flex: 0 0 auto; }
+.rail-links { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1 1 auto; }
+.rail-links::-webkit-scrollbar { display: none; }
+.rail-links a { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text3); text-decoration: none;
+          padding: 5px 9px; border-radius: 3px; white-space: nowrap; transition: color .15s, background .15s; }
+.rail-links a:hover { color: var(--text1); background: var(--bg3); }
+.rail-links a.on { color: var(--amber); background: rgba(245,166,35,0.08); }
+.rail .rail-asof { margin-left: auto; font-size: 9.5px; color: var(--text4); letter-spacing: .08em; white-space: nowrap; padding-left: 6px; flex: 0 0 auto; }
+
+/* ── hero ────────────────────────────────────────────────────────────────── */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; padding: 6px 0 10px; }
+.hero-kicker { font-size: 9px; letter-spacing: .32em; color: var(--st-hi); text-transform: uppercase; }
+.hero-title { font-family: var(--sans); font-weight: 800; font-size: 40px; line-height: 1.02; color: var(--text1); letter-spacing: -0.025em; margin: 12px 0 14px; }
+.hero-title em { font-style: normal; background: linear-gradient(90deg, var(--sl-hi), var(--st-hi) 50%, var(--ev-hi)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero-lede { font-family: var(--sans); font-size: 13.5px; line-height: 1.65; color: var(--text2); max-width: 600px; }
+.hero-lede .who-ev, .hero-lede .who-sl { white-space: nowrap; color: var(--text1); }
+.who-ev::before, .who-sl::before, .who-st::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.who-ev::before { background: var(--ev); } .who-sl::before { background: var(--sl); } .who-st::before { background: var(--st); }
+
+.callcard { margin-top: 22px; border: 1px solid rgba(193,68,137,.35); border-radius: 10px; padding: 18px 20px 16px;
+            background: linear-gradient(135deg, rgba(193,68,137,.10), rgba(11,15,23,.82) 46%); box-shadow: 0 0 40px rgba(193,68,137,.08); }
+.callcard .cc-k { font-size: 9px; letter-spacing: .26em; text-transform: uppercase; color: var(--text3); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.callcard .cc-v { font-family: var(--sans); font-weight: 800; font-size: 25px; line-height: 1.12; color: var(--text1); margin: 9px 0 10px; letter-spacing: -0.01em; }
+.callcard .cc-v span { color: var(--text3); font-weight: 600; }
+.cc-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; font-size: 11.5px; }
+.cc-rows dt { color: var(--text3); white-space: nowrap; }
+.cc-rows dd { color: var(--text2); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.chip { font-size: 10px; letter-spacing: .04em; border: 1px solid var(--border2); border-radius: 14px; padding: 4px 10px; color: var(--text2); white-space: nowrap; }
+.chip b { font-weight: 600; }
+.chip.ev { border-color: rgba(203,127,0,.55); } .chip.sl { border-color: rgba(35,162,213,.55); } .chip.st { border-color: rgba(193,68,137,.6); }
+
+/* the convergence column: the world falls, the documents rise, they meet at the price */
+.conv { position: relative; padding-left: 46px; }
+.conv .spine { position: absolute; left: 19px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px;
+  background: linear-gradient(to bottom, rgba(35,162,213,0) 0%, rgba(35,162,213,.75) 9%, rgba(35,162,213,.75) 43%,
+              rgba(193,68,137,1) 50%, rgba(203,127,0,.75) 57%, rgba(203,127,0,.75) 91%, rgba(203,127,0,0) 100%); }
+.conv .pt { position: absolute; left: 16px; width: 8px; height: 8px; border-radius: 50%; opacity: 0; }
+.conv .pt.dn { background: var(--sl-hi); box-shadow: 0 0 12px var(--sl-hi); animation: stFall 4.2s cubic-bezier(.45,.05,.55,.95) infinite; }
+.conv .pt.up { background: var(--ev-hi); box-shadow: 0 0 12px var(--ev-hi); animation: stRise 4.2s cubic-bezier(.45,.05,.55,.95) infinite; }
+@keyframes stFall { 0% { top: 1%; opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { top: 48%; opacity: 0; } }
+@keyframes stRise { 0% { top: 97%; opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { top: 50%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .conv .pt { display: none; } }
+.stratum { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 12px; align-items: baseline;
+           padding: 9px 13px; border: 1px solid var(--border); border-radius: 7px; background: rgba(11,15,23,.66); margin: 7px 0; }
+.stratum::before { content: ''; position: absolute; left: -27px; top: 50%; width: 22px; height: 1px; opacity: .5; }
+.stratum.top::before { background: var(--sl); } .stratum.bot::before { background: var(--ev); }
+.stratum .lab { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--text3); white-space: nowrap; }
+.stratum .lab i { font-style: normal; margin-right: 6px; font-size: 8px; }
+.stratum.top .lab i { color: var(--sl-hi); } .stratum.bot .lab i { color: var(--ev-hi); }
+.stratum .val { color: var(--text1); font-size: 11.5px; min-width: 0; }
+.stratum .val small { color: var(--text3); font-size: 10.5px; }
+.meetline { position: relative; margin: 12px 0; padding: 13px 15px; border-radius: 8px; border: 1px solid rgba(193,68,137,.55);
+            background: linear-gradient(90deg, rgba(193,68,137,.16), rgba(11,15,23,.7)); box-shadow: 0 0 26px rgba(193,68,137,.14); }
+.meetline::before { content: ''; position: absolute; left: -33px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%;
+                    background: var(--st); box-shadow: 0 0 0 3px var(--bg0), 0 0 18px var(--st-hi); }
+.meetline .lab { font-size: 9px; letter-spacing: .24em; text-transform: uppercase; color: var(--st-hi); }
+.meetline .big { font-family: var(--sans); font-weight: 700; font-size: 15px; color: var(--text1); margin-top: 4px; line-height: 1.35; }
+.meetline .big span { color: var(--text3); font-weight: 600; }
+
+/* ── chapters ────────────────────────────────────────────────────────────── */
+.chapter { margin-top: 78px; }
+.ch-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 18px; align-items: end; margin-bottom: 18px;
+           padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.ch-num { font-family: var(--sans); font-weight: 800; font-size: 46px; line-height: .85; color: transparent;
+          -webkit-text-stroke: 1px rgba(245,166,35,.6); letter-spacing: -0.03em; user-select: none; }
+.ch-num.sl { -webkit-text-stroke-color: rgba(79,195,247,.6); } .ch-num.st { -webkit-text-stroke-color: rgba(226,96,159,.7); }
+.ch-tt h2 { font-family: var(--sans); font-weight: 800; font-size: 26px; line-height: 1.1; color: var(--text1); letter-spacing: -0.015em; }
+.ch-tt p { font-size: 11.5px; color: var(--text3); line-height: 1.7; margin-top: 7px; max-width: 1020px; }
+.ch-tt p b { color: var(--text2); font-weight: 500; }
+.cov { display: inline-flex; gap: 7px; align-items: center; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3);
+       border: 1px solid var(--border2); border-radius: 14px; padding: 5px 11px; white-space: nowrap; align-self: center; }
+.cov i { width: 6px; height: 6px; border-radius: 50%; }
+.cov.ev i { background: var(--ev-hi); box-shadow: 0 0 8px rgba(245,166,35,.6); }
+.cov.sl i { background: var(--sl-hi); box-shadow: 0 0 8px rgba(79,195,247,.6); }
+.cov.st i { background: var(--st-hi); box-shadow: 0 0 8px rgba(226,96,159,.6); }
+.cov b { color: var(--text1); font-weight: 500; }
+
+.grid { display: grid; gap: 14px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g21 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.g12 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.span2 { grid-column: span 2; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px 16px; min-width: 0; position: relative; }
+.card.ev { border-top: 2px solid rgba(203,127,0,.55); } .card.sl { border-top: 2px solid rgba(35,162,213,.55); } .card.st { border-top: 2px solid rgba(193,68,137,.65); }
+.card h3 { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--text3); font-weight: 500; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.card h3 .meta { letter-spacing: .06em; text-transform: none; color: var(--text4); font-size: 10px; }
+.card .lead { font-family: var(--sans); font-size: 15px; font-weight: 700; color: var(--text1); line-height: 1.35; margin: 8px 0 6px; }
+.card .lead span { color: var(--text3); font-weight: 600; }
+.card p.note { font-size: 11px; color: var(--text3); line-height: 1.65; margin-top: 8px; }
+.card p.note b { color: var(--text2); }
+.viz { margin-top: 10px; position: relative; }
+.viz svg { display: block; width: 100%; overflow: visible; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 10px; color: var(--text3); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 2px; border-radius: 1px; display: inline-block; }
+.legend i.dot { width: 8px; height: 8px; border-radius: 50%; }
+.legend i.dash { background: none !important; border-top: 2px dashed; height: 0; }
+.empty { padding: 26px; text-align: center; color: var(--text4); font-size: 10.5px; letter-spacing: .08em; }
+
+/* verdict + big numbers */
+.verdict { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.verdict .v { font-family: var(--sans); font-weight: 800; font-size: 34px; letter-spacing: -0.02em; color: var(--text1); }
+.verdict .s { color: var(--text3); font-size: 11px; }
+.tag { display: inline-block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; padding: 3px 8px; border-radius: 10px; border: 1px solid var(--border2); color: var(--text2); white-space: nowrap; }
+.tag.pass { border-color: rgba(240,96,96,.5); color: #f3a0a0; }
+.tag.watch { border-color: rgba(245,166,35,.5); color: #f7c77a; }
+.tag.buy { border-color: rgba(67,224,151,.5); color: #8eeec1; }
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; margin-top: 10px; font-size: 11px; }
+.kv dt { color: var(--text3); } .kv dd { color: var(--text1); text-align: right; }
+.kv dd small { color: var(--text3); }
+.kv .sep { grid-column: 1 / -1; border-top: 1px solid var(--border); margin: 3px 0; }
+.prof { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 8px; }
+.prof div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+.prof div:last-child { border-bottom: 0; }
+.prof dt { color: var(--text3); } .prof dd { color: var(--text1); }
+.prof dd i { color: var(--text3); font-style: normal; }
+
+/* BQS bars */
+.bqs { margin-top: 12px; display: grid; gap: 9px; }
+.bqs .row { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 54px; gap: 12px; align-items: center; font-size: 11px; }
+.bqs .nm { color: var(--text2); line-height: 1.3; }
+.bqs .nm small { display: block; color: var(--text4); font-size: 9.5px; }
+.bqs .track { position: relative; height: 10px; border-radius: 0 5px 5px 0; background: rgba(255,255,255,.04); }
+.bqs .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--ev); }
+.bqs .tick { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
+.bqs .vl { text-align: right; color: var(--text1); font-variant-numeric: tabular-nums; }
+.bqs .vl small { color: var(--text4); }
+.bqs-total { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); }
+.bqs-total b { font-size: 13px; }
+
+/* the MoS stack */
+.stack { display: flex; height: 26px; margin-top: 14px; gap: 2px; }
+.stack div { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #0b0f17; font-weight: 600; white-space: nowrap; overflow: visible; }
+.stack div:first-child { border-radius: 4px 0 0 4px; } .stack div:last-child { border-radius: 0 4px 4px 0; }
+.stack-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin-top: 10px; font-size: 10.5px; color: var(--text3); }
+.stack-legend > span { display: flex; gap: 7px; align-items: baseline; }
+.stack-legend i { width: 9px; height: 9px; border-radius: 2px; flex: 0 0 9px; transform: translateY(1px); }
+.stack-legend b { color: var(--text1); font-weight: 500; }
+
+/* tiles */
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.tile { border: 1px solid var(--border); border-radius: 7px; padding: 9px 11px; background: rgba(5,8,16,.4); min-width: 0; }
+.tile .tl { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); line-height: 1.35; }
+.tile .tv { font-family: var(--sans); font-weight: 700; font-size: 18px; color: var(--text1); margin-top: 4px; }
+.tile .td { font-size: 10px; color: var(--text3); margin-top: 2px; }
+.st-hot { color: #f3a0a0; } .st-warm { color: #f7c77a; } .st-cool { color: #8eeec1; } .st-flat { color: var(--text3); }
+.sig { display: inline-block; min-width: 46px; text-align: center; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; padding: 2px 6px; border-radius: 8px; border: 1px solid var(--border2); }
+.sig.hot { border-color: rgba(240,96,96,.5); color: #f3a0a0; } .sig.warm { border-color: rgba(245,166,35,.5); color: #f7c77a; }
+.sig.cool { border-color: rgba(67,224,151,.5); color: #8eeec1; } .sig.flat { color: var(--text3); }
+
+/* capital stack */
+.capbar { position: relative; margin: 26px 0 8px; height: 30px; }
+.capbar .seg { position: absolute; top: 0; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 9.5px; color: #e8eef7; white-space: nowrap; }
+.capbar .cet1 { position: absolute; top: -18px; bottom: -6px; width: 2px; background: var(--text1); }
+.capbar .cet1 span { position: absolute; top: -2px; left: 6px; font-size: 10px; color: var(--text1); white-space: nowrap; }
+.capbar .axis { position: absolute; left: 0; right: 0; top: 36px; height: 14px; font-size: 9.5px; color: var(--text4); }
+.capbar .axis span { position: absolute; transform: translateX(-50%); }
+
+/* rec mix */
+.recbar { display: flex; height: 18px; gap: 2px; margin-top: 10px; }
+.recbar div { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 9.5px; color: #0b0f17; font-weight: 600; }
+.recbar div:first-child { border-radius: 4px 0 0 4px; } .recbar div:last-child { border-radius: 0 4px 4px 0; }
+
+/* tables */
+table.t { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+table.t th { text-align: left; font-weight: 500; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text3);
+             padding: 7px 8px; border-bottom: 1px solid var(--border2); white-space: nowrap; }
+table.t td { padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text2); }
+table.t td.r, table.t th.r { text-align: right; font-variant-numeric: tabular-nums; }
+table.t td b { color: var(--text1); }
+table.t tr:hover td { background: rgba(255,255,255,.015); }
+table.t td .src { color: var(--text4); font-size: 10px; }
+table.t a { color: var(--text2); text-decoration: none; border-bottom: 1px dotted var(--text4); }
+table.t a:hover { color: var(--text1); }
+.arrow-up { color: #8eeec1; } .arrow-dn { color: #f3a0a0; } .arrow-fl { color: var(--text3); }
+details.tv { margin-top: 10px; }
+details.tv summary { cursor: pointer; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--text4); list-style: none; }
+details.tv summary::-webkit-details-marker { display: none; }
+details.tv summary::before { content: '▸ '; } details.tv[open] summary::before { content: '▾ '; }
+details.tv summary:hover { color: var(--text2); }
+.scroll-x { overflow-x: auto; }
+
+/* the levers */
+.levers { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; margin-top: 10px; }
+.lever { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 2px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.lever label { font-size: 11px; color: var(--text2); }
+.lever label small { display: block; font-size: 9.5px; color: var(--text4); margin-top: 1px; line-height: 1.4; }
+.lever output { text-align: right; font-size: 11.5px; color: var(--text1); font-variant-numeric: tabular-nums; }
+.lever output small { display: block; font-size: 9.5px; color: var(--text3); }
+.lever input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--sl); margin-top: 4px; }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.presets button { font: inherit; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); background: rgba(5,8,16,.6);
+                  border: 1px solid var(--border2); border-radius: 14px; padding: 5px 11px; cursor: pointer; }
+.presets button:hover, .presets button:focus-visible { color: var(--text1); border-color: var(--border3); outline: none; }
+.presets button.on { color: var(--text1); border-color: rgba(193,68,137,.7); background: rgba(193,68,137,.12); }
+.lv-out { border: 1px solid rgba(193,68,137,.4); border-radius: 9px; padding: 14px 16px; background: rgba(193,68,137,.05); }
+.lv-out .row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 11.5px; }
+.lv-out .row:last-of-type { border-bottom: 0; }
+.lv-out .row span { color: var(--text3); }
+.lv-out .row b { font-variant-numeric: tabular-nums; }
+.lv-out .roe { font-family: var(--sans); font-weight: 800; font-size: 34px; color: var(--text1); letter-spacing: -0.02em; }
+.lv-out .roe small { font-family: var(--mono); font-size: 11px; color: var(--text3); font-weight: 400; letter-spacing: 0; margin-left: 6px; }
+
+/* decision matrix */
+.matrix { display: grid; grid-template-columns: 120px repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.matrix .h { font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--text3); padding: 6px 4px; display: flex; align-items: flex-end; }
+.matrix .rh { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--text2); display: flex; align-items: center; padding: 6px 4px; }
+.matrix .c { border: 1px solid var(--border); border-radius: 7px; padding: 10px 11px; font-size: 10.5px; color: var(--text3); line-height: 1.45; background: rgba(5,8,16,.35); min-height: 64px; }
+.matrix .c b { display: block; color: var(--text2); font-weight: 500; margin-bottom: 2px; }
+.matrix .c.on { border-color: rgba(193,68,137,.85); background: rgba(193,68,137,.13); color: var(--text2); box-shadow: 0 0 22px rgba(193,68,137,.18); }
+.matrix .c.on b { color: var(--text1); }
+.matrix .c.on::after { content: '◉ DNB today'; display: block; margin-top: 6px; font-size: 9px; letter-spacing: .16em; color: var(--st-hi); }
+.drift { display: grid; gap: 0; margin-top: 10px; }
+.drift div { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 11px; align-items: baseline; }
+.drift div:last-child { border-bottom: 0; }
+.drift .s { font-weight: 600; text-align: center; }
+.drift .s.p { color: #8eeec1; } .drift .s.n { color: #f3a0a0; } .drift .s.z { color: var(--text3); }
+.drift .d { color: var(--text3); text-align: right; white-space: nowrap; }
+.triggers { display: grid; gap: 8px; margin-top: 10px; counter-reset: tr; }
+.triggers li { list-style: none; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; font-size: 11.5px; color: var(--text2); line-height: 1.55; }
+.triggers li::before { counter-increment: tr; content: counter(tr, decimal-leading-zero); font-size: 10px; color: var(--st-hi); padding-top: 2px; }
+.triggers li b { color: var(--text1); }
+
+/* method */
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; margin-top: 4px; align-items: stretch; }
+.flow .col { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--panel); }
+.flow .col.sl { border-top: 2px solid rgba(35,162,213,.55); } .flow .col.ev { border-top: 2px solid rgba(203,127,0,.55); }
+.flow .col.st { border: 1px solid rgba(193,68,137,.45); background: linear-gradient(180deg, rgba(193,68,137,.08), var(--panel)); }
+.flow h4 { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--text3); font-weight: 500; margin-bottom: 10px; }
+.flow ol { list-style: none; display: grid; gap: 8px; }
+.flow ol li { font-size: 11px; color: var(--text2); line-height: 1.5; padding-left: 16px; position: relative; }
+.flow ol li::before { content: ''; position: absolute; left: 0; top: 6px; width: 7px; height: 7px; border-radius: 50%; }
+.flow .sl ol li::before { background: var(--sl); } .flow .ev ol li::before { background: var(--ev); }
+.flow .layer { border: 1px solid var(--border2); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: rgba(5,8,16,.45); }
+.flow .layer:last-child { margin-bottom: 0; }
+.flow .layer .ln { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--st-hi); }
+.flow .layer .lt { font-family: var(--sans); font-weight: 700; font-size: 14px; color: var(--text1); margin: 3px 0 4px; }
+.flow .layer .ld { font-size: 10.5px; color: var(--text3); line-height: 1.5; }
+.flow .layer .owner { float: right; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--text4); }
+.qs { display: grid; gap: 10px; margin-top: 8px; counter-reset: q; }
+.qs li { list-style: none; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; font-size: 11.5px; line-height: 1.6; color: var(--text2); }
+.qs li::before { counter-increment: q; content: 'Q' counter(q); font-size: 10px; color: var(--ev-hi); padding-top: 2px; }
+.qs li b { color: var(--text1); }
+.tickers { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.tickers a { font-size: 10px; letter-spacing: .06em; padding: 3px 8px; border: 1px solid var(--border2); border-radius: 10px; text-decoration: none; color: var(--text2); }
+.tickers a:hover { color: var(--text1); border-color: var(--border3); }
+.tickers a.on { border-color: rgba(193,68,137,.8); color: var(--text1); }
+
+/* tooltip */
+.tt { position: fixed; z-index: 80; pointer-events: none; display: none; background: var(--bg2); border: 1px solid var(--border2); border-radius: 6px;
+      padding: 8px 10px; font-size: 10.5px; color: var(--text2); box-shadow: 0 8px 26px rgba(0,0,0,.45); max-width: 300px; line-height: 1.5; }
+.tt b { color: var(--text1); font-weight: 500; }
+.tt .k { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.tt .h { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); margin-bottom: 3px; }
+
+footer { margin-top: 70px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 10.5px; color: var(--text4); line-height: 1.75; }
+footer b { color: var(--text3); font-weight: 500; }
+footer p + p { margin-top: 8px; }
+
+@media (max-width: 1100px) {
+  .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .levers { grid-template-columns: minmax(0, 1fr); }
+  .flow { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 920px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .g2, .g3, .g21, .g12 { grid-template-columns: minmax(0, 1fr); }
+  .span2 { grid-column: auto; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .matrix { grid-template-columns: 74px repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .page { padding: 0 16px 64px; }
+  .rail { margin: 0 -16px 16px; padding: 0 16px; }
+  .rail .rail-asof { display: none; }
+  .hero-title { font-size: 30px; }
+  .ch-head { grid-template-columns: minmax(0, 1fr); }
+  .ch-num { font-size: 34px; }
+  .ch-tt h2 { font-size: 21px; }
+  .cov { justify-self: start; }
+  .stratum { grid-template-columns: minmax(0, 1fr); }
+  .bqs .row { grid-template-columns: minmax(0, 1fr) 46px; }
+  .bqs .track { grid-column: 1 / -1; grid-row: 2; }
+  .prof div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .matrix { grid-template-columns: minmax(0, 1fr); }
+  .matrix .h, .matrix .rh.blank { display: none; }
+  .matrix .rh { padding-top: 12px; }
+  .stack-legend { grid-template-columns: minmax(0, 1fr); }
+  .kv { grid-template-columns: minmax(0, 1fr); gap: 0 14px; }
+  .kv dt { margin-top: 7px; } .kv dd { text-align: left; }
+  .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="logo-block">
+      <div class="logo">Slensvik<span>stereo</span></div>
+      <div class="logo-sub">DNB Bank ASA · bottom-up × top-down · one call</div>
+    </div>
+    <div data-intel-nav></div>
+    <div class="header-meta">
+      <div class="meta-pill" id="pillData"><span class="led"></span><span id="pillDataT">Connecting …</span></div>
+      <div class="meta-pill ev" title="Even's NEF lock: analysis log v44, row DNB_2026-09-28_R91"><span class="led"></span>Even's lock <b>28.09.2026</b></div>
+      <div class="meta-pill" id="pillNext">—</div>
+    </div>
+  </header>
+
+  <nav class="rail" aria-label="Chapters">
+    <span class="rail-tag" title="Not linked from anywhere on the site; noindex">Unlisted · working page</span>
+    <div class="rail-links">
+      <a href="#top">The call</a><a href="#even">01 Bottom-up</a><a href="#world">02 Top-down</a><a href="#meet">03 Where they meet</a>
+      <a href="#call">04 The call</a><a href="#method">05 The method</a>
+    </div>
+    <span class="rail-asof" id="railAsof"></span>
+  </nav>
+
+  <!-- ═══ HERO ═══════════════════════════════════════════════════════════════ -->
+  <section class="hero" id="top" aria-label="The call">
+    <div>
+      <div class="hero-kicker">◉ Stereo · one company, read from both ends</div>
+      <h1 class="hero-title">DNB, seen with <em>two eyes</em>.</h1>
+      <p class="hero-lede">
+        <span class="who-ev">Even</span> reads <b>up</b> from DNB's own documents: business quality, three scenarios, an intrinsic
+        value and a margin of safety, then a verdict by rule. <span class="who-sl">slensvik</span> reads <b>down</b> from the world:
+        rates, Norway's credit cycle, Nordic bank capital, what the market expects and how it trades. Each eye alone sees a flat
+        picture. Put together, they give depth. This page translates each method into the other's units and ends in
+        <span class="who-st" style="white-space:nowrap;color:var(--text1)">one call</span>.
+      </p>
+      <div class="callcard" id="callCard"><div class="empty">Loading …</div></div>
+    </div>
+    <div class="conv" id="conv" aria-label="The world falls, the documents rise, they meet at the price">
+      <div class="spine"></div>
+      <span class="pt dn" style="animation-delay:0s"></span><span class="pt dn" style="animation-delay:1.4s"></span><span class="pt dn" style="animation-delay:2.8s"></span>
+      <span class="pt up" style="animation-delay:.7s"></span><span class="pt up" style="animation-delay:2.1s"></span><span class="pt up" style="animation-delay:3.5s"></span>
+      <div id="convRows"><div class="empty">Loading …</div></div>
+    </div>
+  </section>
+
+  <!-- ═══ 01 BOTTOM-UP: EVEN'S NEF ═══════════════════════════════════════════ -->
+  <section class="chapter" id="even" aria-label="Bottom-up: Even's Nordic Equity Framework">
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">01</span>
+      <div class="ch-tt"><h2>Bottom-up: what DNB is worth</h2>
+        <p>Even's <b>Nordic Equity Framework</b> (NEF v4.100) works one company at a time from the documents up. Five modules score the
+          business (<b>BQS</b>), a forecast-confidence score (<b>FCS</b>) sets how much margin is demanded, three scenarios give an intrinsic
+          value (<b>IV</b>), and a mechanical rule turns the margin of safety (<b>MoS</b>) into a verdict. Everything in this chapter is his
+          lock of 28 September 2026 (data to Q2 2026), as logged. Only the live price is ours.</p></div>
+      <span class="cov ev"><i></i>NEF v4.100 · <b>R91 · 28.09.2026</b></span></div>
+    <div class="grid g3">
+      <div class="card ev" id="evVerdict"></div>
+      <div class="card ev" id="evQuality"></div>
+      <div class="card ev" id="evProfile"></div>
+      <div class="card ev span2" id="evValue"></div>
+      <div class="card ev" id="evMos"></div>
+    </div>
+  </section>
+
+  <!-- ═══ 02 TOP-DOWN: SLENSVIK ══════════════════════════════════════════════ -->
+  <section class="chapter" id="world" aria-label="Top-down: what the world and the market say">
+    <div class="ch-head"><span class="ch-num sl" aria-hidden="true">02</span>
+      <div class="ch-tt"><h2>Top-down: what moves DNB's return on equity</h2>
+        <p>A bank is a leveraged bet on four things: the <b>interest rate</b> (net interest income), the <b>credit cycle</b> (losses), the
+          <b>capital</b> regulators make it hold (what it can pay out), and <b>expectations</b> already in the price. slensvik tracks each
+          daily, point in time: Norges Bank and the NOK swap curve, SSB's credit-stress series, the EBA Pillar 3 hub, Yahoo consensus
+          snapshots, NewsWeb filings and the Oslo tape.</p></div>
+      <span class="cov sl"><i></i>api.slensvik.com · <b id="covAsof">live</b></span></div>
+    <div class="grid g2">
+      <div class="card sl" id="slRates"></div>
+      <div class="card sl" id="slCredit"></div>
+      <div class="card sl" id="slCapital"></div>
+      <div class="card sl" id="slExpect"></div>
+      <div class="card sl" id="slTrack"></div>
+      <div class="card sl" id="slFlow"></div>
+    </div>
+  </section>
+
+  <!-- ═══ 03 WHERE THEY MEET ═════════════════════════════════════════════════ -->
+  <section class="chapter" id="meet" aria-label="Where the two methods meet">
+    <div class="ch-head"><span class="ch-num st" aria-hidden="true">03</span>
+      <div class="ch-tt"><h2>Where they meet: one unit, one argument</h2>
+        <p>A bank's fair price-to-book is <b>(ROE − g) / (CoE − g)</b>. Hold Even's cost of equity (9.1%) and growth (2.0%) fixed, and every
+          price on this page, his and the market's alike, becomes the <b>return on equity DNB would have to earn for ever</b>. The two
+          methods then argue in one unit, and the top-down data says how far each assumption is from what is happening.</p></div>
+      <span class="cov st"><i></i>Stereo · <b>derived</b></span></div>
+    <div class="grid">
+      <div class="card st" id="stRuler"></div>
+      <div class="grid g21">
+        <div class="card st" id="stLand"></div>
+        <div class="card st" id="stCrux"></div>
+      </div>
+      <div class="card st" id="stLevers"></div>
+      <div class="card st" id="stDelta"></div>
+      <div class="card st" id="stPrice"></div>
+    </div>
+  </section>
+
+  <!-- ═══ 04 THE CALL ════════════════════════════════════════════════════════ -->
+  <section class="chapter" id="call" aria-label="The combined call">
+    <div class="ch-head"><span class="ch-num st" aria-hidden="true">04</span>
+      <div class="ch-tt"><h2>The call</h2>
+        <p>Even's rule stays the <b>gate</b>: no buy without his margin of safety, and no top-down signal overrides it. The top-down evidence
+          decides what to do <b>inside</b> the gate: hold or review, re-run the analysis or wait, which alerts to set. The rules below are a
+          proposal (Stereo v0.1), written down so they can be argued with and graded.</p></div>
+      <span class="cov st"><i></i>Stereo rules · <b>v0.1</b></span></div>
+    <div class="grid g2">
+      <div class="card st" id="callMatrix"></div>
+      <div class="card st" id="callDrift"></div>
+      <div class="card st span2" id="callFinal"></div>
+    </div>
+  </section>
+
+  <!-- ═══ 05 THE METHOD ══════════════════════════════════════════════════════ -->
+  <section class="chapter" id="method" aria-label="The method for any company">
+    <div class="ch-head"><span class="ch-num st" aria-hidden="true">05</span>
+      <div class="ch-tt"><h2>The method, for any company</h2>
+        <p>DNB is the worked example. The same four layers run for any name both of us cover. Each side does what it is good at:
+          Even's eye is deep and slow, one document-checked analysis per company. Ours is wide and fast, every company every day,
+          graded point in time. The layers are where the two hand work to each other.</p></div>
+      <span class="cov st"><i></i>For the meeting · <b>12.12.2026</b></span></div>
+    <div class="flow" id="flow"></div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card st" id="feeds"></div>
+      <div class="card ev" id="questions"></div>
+    </div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+'use strict';
+/* ═══ DATA ═══════════════════════════════════════════════════════════════════
+   EVEN = Even's NEF lock for DNB, transcribed from his analysis log v44 (sheet Analyselogg, row "DNB Bank ASA",
+   DNB_2026-09-28_R91). It is his, not ours: we only re-mark it against the live price. The MoS stack is rebuilt from
+   NEF 5I / 3D (base by BQS, FCS add-on interpolated, +2.5 pp for weak variant perception); the 5.5 pp residual is
+   risk + override, which the log row does not split. */
+const EVEN = {
+  company: 'DNB Bank ASA', ticker: 'DNB.OL', date: '2026-09-28', round: 'R91', fw: 'NEF v4.100', lastData: 'Q2 2026',
+  type: 'Finansinstitusjon', archetype: 'Stable Compounder',
+  modules: [
+    { k: 'M1', no: 'Strukturell moat', en: 'structural moat', v: 7.0, w: 0.20 },
+    { k: 'M2', no: 'Empirisk kvalitet', en: 'track record: ROE vs cost of equity', v: 7.5, w: 0.25 },
+    { k: 'M3', no: 'Ledelse & kapitalallokering', en: 'management, capital allocation', v: 7.5, w: 0.20 },
+    { k: 'M4', no: 'Vekst & reinvestering', en: 'growth and reinvestment', v: 7.5, w: 0.15 },
+    { k: 'M5', no: 'Finansiell resiliens', en: 'financial resilience', v: 8.5, w: 0.20 },
+  ],
+  bqs: 7.6, level: 'Høy ★★', fcs: 3.5,
+  mosReq: 36.5, mosStack: [
+    { k: 'BQS base', d: 'BQS 7.6 → band 7.0–8.4 → 21%', v: 21.0 },
+    { k: 'FCS add-on', d: 'FCS 3.5 → interpolated → +7.5 pp', v: 7.5 },
+    { k: 'Risk + override', d: 'residual, not split in the log', v: 5.5 },
+    { k: 'Weak VP', d: 'variant perception Svak → +2.5 pp', v: 2.5 },
+  ], mosCapPp: 16.25,
+  hrr: 8.5, coe: 9.1, g: 2.0, terminalRoe: 11.1, payout: 82, years: 10,
+  scen: [ { k: 'Bear', iv: 247.2, p: 25 }, { k: 'Base', iv: 265.9, p: 55 }, { k: 'Bull', iv: 297.4, p: 20 } ],
+  ivSecondary: 289.9, ivPeer: 292.3, luminorMnok: 3136,
+  priceAtLock: 323.0, verdictAtLock: 'PASS',
+  roeH1: 14.3, payout2025: 86, orgGrowth: 4.3,
+  brokers: [ { k: 'Citi', tp: 261 }, { k: 'Morgan Stanley', tp: 276, r: 'UW' }, { k: 'Pareto', tp: 325 }, { k: 'SEB', tp: 325 } ],
+  brokerMean: 296.75,
+  profile: [
+    ['Type · archetype', 'Finansinstitusjon · Stable Compounder'],
+    ['Holdbarhet', 'Mulig (10–15 år) <i>— the edge may last 10–15 years</i>'],
+    ['Langsiktig potensial', 'Begrenset stabil · 1–3% CAGR <i>— limited, stable</i>'],
+    ['10-bagger · Buffett light', 'Ikke kandidat · Nei'],
+    ['Variant perception', 'Svak <i>— no strong view against the market</i>'],
+    ['Source grade (A–E)', 'D/E <i>— estimates and judgement weigh</i>'],
+    ['Eierkultur', 'Stat ✓ — the state (NFD) 34%'],
+  ],
+  method: '9.2 two-stage fair P/B at CoE 9.1% (binding) · FCFE-DCF at HRR 8.5% secondary (289.9) · terminal ROE 11.1% (CoE + 2 pp) · payout 82% · g 2.0% · 10 years · Luminor add-on NOK 3,136m',
+  nextEvents: 'Q3 report 21.10.2026 · CMD London 10.11.2026',
+};
+// the Oslo names in Even's log (his GJFS.OL is Gjensidige, GJF in Oslo)
+const OVERLAP = 'ABG AKAST APR ARR BONHR BRG CAMBI DFENS DNB DOFG ELO ENVIP EPR GENT GJF GOD KID KIT KMAR KOG MEDI MING MORLD MOWI NAS NKR NOD NORBT NORCO NRC ODF ODL OMDA ORK PEXIP PROT SATS SCATC TGS TOM VEND VISTN XPLRA'.split(' ');
+
+const ISIN = 'NO0010161896', LEI = '549300GKFG0RYRRQ1414';
+const API = 'https://api.slensvik.com/';
+const SNAP_URL = 'data/stereo/dnb-snapshot.json?v=20261212';
+const SHARES = 1448.3e6;   // Even's live sheet, 16.10.2026: MCAP 462.89 bn / 319.6
+const MINORITY = 161.6e6;  // EBA hub, H1 2026
+const TAX = 0.22;          // DNB's effective rate, Q3 2026 (12,530 → 9,844)
+const NIM_PER_PP = 0.12;   // ENEXT nowcast bank recipe: +0.12 pp NIM per pp of policy rate
+const LOCK = '2026-09-28';
+
+/*PATHS*/
+const PATHS = {
+  price: `latest_price?isin=eq.${ISIN}`,
+  cons: `analyst_consensus?isin=eq.${ISIN}`,
+  rec: `analyst_rec_latest?isin=eq.${ISIN}`,
+  tgt: `analyst_target_snapshot?isin=eq.${ISIN}&select=snapshot_date,target_mean,target_median,target_low,target_high,n_analysts,current_price&order=snapshot_date.asc`,
+  eps: `consensus_snapshot?isin=eq.${ISIN}&select=snapshot_date,horizon,period_end,eps_avg,eps_low,eps_high,eps_analysts,eps_30d_ago,eps_90d_ago&order=snapshot_date.desc&limit=12`,
+  eps1y: `consensus_snapshot?isin=eq.${ISIN}&horizon=eq.%2B1y&select=snapshot_date,period_end,eps_avg&order=snapshot_date.asc`,
+  react: `report_reactions?isin=eq.${ISIN}&select=fiscal_year,period,published_at,x_1d,x_5d,eps_actual,eps_estimate,surprise_pct&order=published_at.asc`,
+  cal: `report_calendar?isin=eq.${ISIN}&kind=eq.results&select=fiscal_year,period,planned_date,reported_at&order=planned_date.asc`,
+  now: `nowcast_latest?isin=eq.${ISIN}&select=fiscal_year,period,report_date,eps_low,eps_mid,eps_high,consensus_eps,consensus_n,surprise_pct,drivers,asof_date&order=report_date.asc`,
+  bank: `bank_metrics?ticker=eq.DNB&metric=in.(return_on_equity_pct,cet1_ratio_pct,cost_income_ratio_pct,net_interest_income,net_commission_income,impairment_losses,loans_to_customers,lending_margin_total_pct,deposit_margin_total_pct,total_income,net_profit)&select=period,metric,value&order=period.asc`,
+  cap: `nordic_metrics?lei=eq.${LEI}&metric=in.(cet1_ratio,p2r_cet1,ccb,ccyb,srb,osii,cbr,trea,cet1,tier1,lev_ratio,irrbb_nii_parallel_down)&select=ref_date,metric,value&order=ref_date.asc`,
+  fin: `financials_key?isin=eq.${ISIN}&freq=eq.quarterly&select=period_end,net_income,equity&order=period_end.asc`,
+  hist: `price_history?isin=eq.${ISIN}&trade_date=gte.2023-06-01&select=trade_date,close&order=trade_date.asc`,
+  div: `dividends?isin=eq.${ISIN}&select=ex_date,amount,status&order=ex_date.asc`,
+  ins: `insider_trades?isin=eq.${ISIN}&select=trade_date,side,person_name,person_role,quantity,price,value&order=trade_date.desc&limit=40`,
+  dark: `dark_flow_summary?isin=eq.${ISIN}&select=trade_date,dark_pct&order=trade_date.desc&limit=60`,
+  si: `short_interest?isin=eq.${ISIN}&select=position_date,short_pct&order=position_date.desc&limit=5`,
+  world: `rpc/world_history?ids=%7Bpol.no,sw.nok.1y,sw.nok.2y,sw.nok.3y,sw.nok.4y,sw.nok.5y,sw.nok.6y,sw.nok.7y,sw.nok.8y,sw.nok.9y,sw.nok.10y,eq.osebx%7D&since=2025-06-01`,
+  board: `world_board?series_id=in.(pol.no,cr.no.bankrupt,cr.no.bankrupt_construction,cr.no.unemployment,cr.no.house_prices,cr.no.loss_banks,cr.no.liens,cr.no.gjr_interest,eq.osebx)&select=series_id,name,last_date,last,chg_1m,chg_3m,chg_1y,chg_mode,unit`,
+  inst: `instruments?ticker=in.(ABG,AKAST,APR,ARR,BONHR,BRG,CAMBI,DFENS,DNB,DOFG,ELO,ENVIP,EPR,GENT,GJF,GOD,KID,KIT,KMAR,KOG,MEDI,MING,MORLD,MOWI,NAS,NKR,NOD,NORBT,NORCO,NRC,ODF,ODL,OMDA,ORK,PEXIP,PROT,SATS,SCATC,TGS,TOM,VEND,VISTN,XPLRA)&select=ticker,isin`,
+  news: `company_news?isin=eq.${ISIN}&published_at=gte.2026-09-25&select=published_at,title,source,url&order=published_at.desc&limit=400`,
+};
+/*END PATHS*/
+
+/* ═══ HELPERS ════════════════════════════════════════════════════════════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+function S(tag, attrs, parent) { const e = document.createElementNS(NS, tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const ok = v => v != null && isFinite(v);
+const fmt = (v, d = 1) => ok(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+const sgn = (v, d = 1) => { if (!ok(v)) return '—'; if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0; return (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v), d); };
+const pc = (v, d = 1) => ok(v) ? fmt(v, d) + '%' : '—';
+const spc = (v, d = 1) => ok(v) ? sgn(v, d) + '%' : '—';
+const pp = (v, d = 1) => ok(v) ? sgn(v, d) + ' pp' : '—';
+const bp = v => ok(v) ? sgn(v, 0) + ' bp' : '—';
+const nok = (v, d = 1) => ok(v) ? fmt(v, d) : '—';
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dshort = s => { if (!s) return '—'; const d = new Date(s.length <= 10 ? s + 'T12:00:00Z' : s); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+const dlong = s => { if (!s) return '—'; const d = new Date(s.length <= 10 ? s + 'T12:00:00Z' : s); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const ts = s => Date.parse(s.slice(0, 10) + 'T00:00:00Z');
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+function niceTicks(min, max, n = 5) {
+  const span = max - min || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), e = raw / mag;
+  const step = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * mag, out = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + step * 1e-6; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const TT = document.createElement('div'); TT.className = 'tt'; document.body.appendChild(TT);
+function tip(html, ev) {
+  TT.innerHTML = html; TT.style.display = 'block';
+  const pad = 14, w = TT.offsetWidth, h = TT.offsetHeight;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
+  TT.style.left = Math.max(6, x) + 'px'; TT.style.top = Math.max(6, y) + 'px';
+}
+function untip() { TT.style.display = 'none'; }
+
+/* Greedy label lanes: items {x, w} sorted by x get the first lane where they don't overlap. */
+function lanes(items, gap = 6) {
+  const ends = [];
+  for (const it of items.slice().sort((a, b) => a.x - b.x)) {
+    let l = 0; while (ends[l] != null && it.x - it.w / 2 < ends[l] + gap) l++;
+    it.lane = l; ends[l] = it.x + it.w / 2;
+  }
+  return items;
+}
+const textW = (s, px = 10) => s.length * px * 0.62;
+
+/* A line chart on one y-scale: series [{name, color, pts:[[x,y]], width, dash, dots}], refs [{y, label, color, dash}],
+   bands [{y0, y1, fill}]. x is a timestamp (xType 'date') or a number. Hover = crosshair + every series at the nearest x. */
+function lineChart(host, o) {
+  host.innerHTML = '';
+  const W = Math.max(280, host.clientWidth || 600), H = o.height || 240;
+  const m = { l: o.ml != null ? o.ml : 42, r: o.mr != null ? o.mr : 14, t: o.mt != null ? o.mt : 12, b: 24 };
+  const all = o.series.flatMap(s => s.pts);
+  if (!all.length) { host.innerHTML = '<div class="empty">No data</div>'; return; }
+  let x0 = o.xMin != null ? o.xMin : Math.min(...all.map(p => p[0])), x1 = o.xMax != null ? o.xMax : Math.max(...all.map(p => p[0]));
+  const ys = all.map(p => p[1]).concat((o.refs || []).map(r => r.y)).concat((o.bands || []).flatMap(b => [b.y0, b.y1]));
+  let y0 = o.yMin != null ? o.yMin : Math.min(...ys), y1 = o.yMax != null ? o.yMax : Math.max(...ys);
+  if (o.yMin == null || o.yMax == null) { const pad = (y1 - y0) * 0.08 || 1; if (o.yMin == null) y0 -= pad; if (o.yMax == null) y1 += pad; }
+  const X = lin(x0, x1, m.l, W - m.r), Y = lin(y0, y1, H - m.b, m.t);
+  const svg = S('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': o.aria || '' }, host);
+  for (const t of niceTicks(y0, y1, o.yTicks || 4)) {
+    S('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: 'var(--grid)' }, svg);
+    S('text', { x: m.l - 7, y: Y(t) + 3.5, 'text-anchor': 'end', 'font-size': 9.5, fill: 'var(--text4)' }, svg).textContent = (o.yFmt || (v => fmt(v, 0)))(t);
+  }
+  let xt;
+  if (o.xType === 'date') {
+    const months = (x1 - x0) / 2.63e9, every = months > 30 ? 6 : months > 14 ? 3 : months > 5 ? 1 : 0.5;
+    xt = [];
+    const d = new Date(x0); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0);
+    if (every >= 1) {
+      while (d.getTime() <= x1) { if (d.getTime() >= x0 && d.getUTCMonth() % every === 0) xt.push(d.getTime()); d.setUTCMonth(d.getUTCMonth() + 1); }
+    } else {
+      while (d.getTime() <= x1) { for (const day of [1, 15]) { const t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), day); if (t >= x0 && t <= x1) xt.push(t); } d.setUTCMonth(d.getUTCMonth() + 1); }
+    }
+    const fx = t => { const d2 = new Date(t); return (d2.getUTCMonth() === 0 || every < 1 || xt.length < 8) ? (d2.getUTCDate() !== 1 ? d2.getUTCDate() + ' ' : '') + MON[d2.getUTCMonth()] + (d2.getUTCMonth() === 0 && d2.getUTCDate() === 1 ? ' ' + d2.getUTCFullYear() : '') : MON[d2.getUTCMonth()]; };
+    const maxN = Math.floor((W - m.l - m.r) / 56); const stepN = Math.max(1, Math.ceil(xt.length / maxN));
+    xt.filter((_, i) => i % stepN === 0).forEach(t => S('text', { x: X(t), y: H - 7, 'text-anchor': 'middle', 'font-size': 9.5, fill: 'var(--text4)' }, svg).textContent = (o.xFmt || fx)(t));
+  } else {
+    xt = o.xTicks || niceTicks(x0, x1, 6);
+    xt.forEach(t => S('text', { x: X(t), y: H - 7, 'text-anchor': 'middle', 'font-size': 9.5, fill: 'var(--text4)' }, svg).textContent = (o.xFmt || (v => fmt(v, 0)))(t));
+  }
+  S('line', { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: 'var(--axis)' }, svg);
+  for (const b of (o.bands || [])) S('rect', { x: m.l, width: W - m.l - m.r, y: Y(Math.max(b.y0, b.y1)), height: Math.abs(Y(b.y0) - Y(b.y1)), fill: b.fill }, svg);
+  if (o.range && o.range.pts.length > 1) {
+    const rp = o.range.pts.slice().sort((a, b) => a[0] - b[0]);
+    const up = rp.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[2]).toFixed(1)), dn = rp.slice().reverse().map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1));
+    S('path', { d: 'M' + up.join(' L') + ' L' + dn.join(' L') + ' Z', fill: o.range.fill }, svg);
+  }
+  for (const b of (o.xBands || [])) S('rect', { x: X(b.x0), width: Math.max(1, X(b.x1) - X(b.x0)), y: m.t, height: H - m.b - m.t, fill: b.fill }, svg);
+  // reference lines with right-hand labels, de-collided with leaders
+  const refs = (o.refs || []).filter(r => r.y >= y0 && r.y <= y1).map(r => ({ ...r, py: Y(r.y) })).sort((a, b) => a.py - b.py);
+  for (let i = 1; i < refs.length; i++) refs[i].ly = Math.max(refs[i].py, (refs[i - 1].ly != null ? refs[i - 1].ly : refs[i - 1].py) + 11);
+  if (refs.length) refs[0].ly = refs[0].ly != null ? refs[0].ly : refs[0].py;
+  for (const r of refs) {
+    S('line', { x1: m.l, x2: W - m.r, y1: r.py, y2: r.py, stroke: r.color || 'var(--text3)', 'stroke-width': r.width || 1, 'stroke-dasharray': r.dash || '', opacity: r.opacity || 0.9 }, svg);
+    if (r.label) {
+      const ly = r.ly != null ? r.ly : r.py;
+      if (Math.abs(ly - r.py) > 1) S('path', { d: `M${W - m.r} ${r.py} L${W - m.r + 6} ${ly}`, stroke: 'var(--text4)', fill: 'none' }, svg);
+      S('text', { x: W - m.r + 8, y: ly + 3.5, 'font-size': 9.5, fill: 'var(--text2)' }, svg).textContent = r.label;
+    }
+  }
+  for (const s of o.series) {
+    if (!s.pts.length) continue;
+    const pts = s.pts.slice().sort((a, b) => a[0] - b[0]);
+    let d = ''; let pen = false;
+    for (const p of pts) { if (!ok(p[1])) { pen = false; continue; } d += (pen ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); pen = true; }
+    if (s.step) { d = ''; let prev = null; for (const p of pts) { if (prev) d += 'L' + X(p[0]).toFixed(1) + ' ' + Y(prev[1]).toFixed(1); d += (prev ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); prev = p; } if (prev && o.xMax != null) d += 'L' + X(x1).toFixed(1) + ' ' + Y(prev[1]).toFixed(1); }
+    if (s.area) S('path', { d: d + `L${X(pts[pts.length - 1][0])} ${H - m.b}L${X(pts[0][0])} ${H - m.b}Z`, fill: s.color, opacity: 0.1 }, svg);
+    S('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.width || 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': s.dash || '', opacity: s.opacity || 1 }, svg);
+    if (s.dots) for (const p of pts) if (ok(p[1])) S('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: s.color, stroke: '#0b0f17', 'stroke-width': 2 }, svg);
+    if (s.endLabel) { const p = pts[pts.length - 1]; S('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: s.color, stroke: '#0b0f17', 'stroke-width': 2 }, svg); }
+  }
+  for (const mk of (o.marks || [])) {
+    const g = S('g', {}, svg);
+    S('line', { x1: X(mk.x), x2: X(mk.x), y1: m.t, y2: H - m.b, stroke: mk.color || 'var(--text4)', 'stroke-dasharray': '2 3', opacity: .8 }, g);
+    if (mk.label) S('text', { x: X(mk.x) + 4, y: m.t + 9 + (mk.lane || 0) * 11, 'font-size': 9, fill: 'var(--text3)' }, g).textContent = mk.label;
+  }
+  // hover
+  const xs = [...new Set(o.series.flatMap(s => s.pts.map(p => p[0])))].sort((a, b) => a - b);
+  const cross = S('line', { y1: m.t, y2: H - m.b, stroke: 'var(--text3)', opacity: 0 }, svg);
+  const dots = o.series.map(s => S('circle', { r: 4, fill: s.color, stroke: '#0b0f17', 'stroke-width': 2, opacity: 0 }, svg));
+  const hit = S('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.b - m.t, fill: 'transparent' }, svg);
+  const near = (arr, x) => { let lo = 0, hi = arr.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (arr[mid] < x) lo = mid; else hi = mid; } return Math.abs(arr[lo] - x) <= Math.abs(arr[hi] - x) ? arr[lo] : arr[hi]; };
+  hit.addEventListener('mousemove', ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width), xv = x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0);
+    const xn = near(xs, xv); cross.setAttribute('x1', X(xn)); cross.setAttribute('x2', X(xn)); cross.setAttribute('opacity', .5);
+    let html = `<div class="h">${o.tipX ? o.tipX(xn) : o.xType === 'date' ? dlong(new Date(xn).toISOString().slice(0, 10)) : fmt(xn, 0)}</div>`;
+    o.series.forEach((s, i) => {
+      const p = s.pts.find(q => q[0] === xn) || (s.step ? s.pts.filter(q => q[0] <= xn).slice(-1)[0] : null);
+      if (p && ok(p[1]) && !s.noTip) { dots[i].setAttribute('cx', X(xn)); dots[i].setAttribute('cy', Y(p[1])); dots[i].setAttribute('opacity', 1);
+        html += `<div><span class="k" style="background:${s.color}"></span>${esc(s.name)} <b>${(o.tipFmt || o.yFmt || (v => fmt(v, 1)))(p[1])}</b></div>`; }
+      else dots[i].setAttribute('opacity', 0);
+    });
+    if (o.tipExtra) html += o.tipExtra(xn);
+    tip(html, ev);
+  });
+  hit.addEventListener('mouseleave', () => { cross.setAttribute('opacity', 0); dots.forEach(d => d.setAttribute('opacity', 0)); untip(); });
+  return { svg, X, Y, W, H, m };
+}
+function tableView(title, head, rows) {
+  return `<details class="tv"><summary>${esc(title)}</summary><div class="scroll-x"><table class="t"><thead><tr>${head.map((h, i) => `<th class="${i ? 'r' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'r' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
+
+/* ═══ LOADING: live first, the snapshot per request when the iMac doesn't answer ══════════════ */
+async function getJSON(url, ms) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+const SRC = {};
+async function load() {
+  const snapP = getJSON(SNAP_URL, 10000).catch(() => null);
+  const keys = Object.keys(PATHS), D = {};
+  const forceSnap = /[?&]snapshot=1/.test(location.search);
+  const live = forceSnap ? keys.map(k => ({ k, v: null })) :
+    await Promise.all(keys.map(k => getJSON(API + PATHS[k], 12000).then(v => ({ k, v })).catch(() => ({ k, v: null }))));
+  for (const { k, v } of live) if (v != null) { D[k] = v; SRC[k] = 'live'; }
+  const missing = keys.filter(k => !(k in D));
+  let snap = null;
+  if (missing.length) { snap = await snapP; for (const k of missing) { if (snap && snap.responses && snap.responses[k]) { D[k] = snap.responses[k]; SRC[k] = 'snapshot'; } else { D[k] = []; SRC[k] = 'none'; } } }
+  return { D, snap, missing };
+}
+
+/* ═══ DERIVE: one object everything renders from ═════════════════════════════ */
+function derive(D) {
+  const X = {};
+  const lp = D.price[0] || {};
+  X.price = +lp.price; X.priceAsOf = lp.as_of; X.dayChg = +lp.day_change_pct;
+  X.hist = (D.hist || []).map(r => [ts(r.trade_date), +r.close, r.trade_date]).filter(p => ok(p[1]));
+  const lpDate = (lp.as_of || '').slice(0, 10), lastH = X.hist.length ? X.hist[X.hist.length - 1][2] : '';
+  if (lpDate && lpDate > lastH && ok(X.price)) X.hist.push([ts(lpDate), X.price, lpDate]);
+  if (!ok(X.price) && X.hist.length) X.price = X.hist[X.hist.length - 1][1];
+  X.lastDate = X.hist.length ? X.hist[X.hist.length - 1][2] : lpDate;
+
+  // bank metrics, quarterly
+  X.bm = {};
+  for (const r of D.bank) (X.bm[r.metric] = X.bm[r.metric] || []).push([r.period, +r.value]);
+  for (const k in X.bm) X.bm[k].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const lastBM = k => (X.bm[k] || []).slice(-1)[0] || [null, NaN];
+  const last4 = k => (X.bm[k] || []).slice(-4).map(p => p[1]);
+  X.roeQ = X.bm.return_on_equity_pct || [];
+  X.roeLast = lastBM('return_on_equity_pct');
+  const ytd = X.roeQ.filter(p => p[0].startsWith(X.roeLast[0] ? X.roeLast[0].slice(0, 4) : '2026')).map(p => p[1]);
+  X.roeYTD = ytd.length ? ytd.reduce((a, b) => a + b, 0) / ytd.length : X.roeLast[1];
+  X.roeYear = X.roeLast[0] ? X.roeLast[0].slice(0, 4) : '2026';
+  X.cet1 = lastBM('cet1_ratio_pct'); X.ci = lastBM('cost_income_ratio_pct');
+  X.loans = lastBM('loans_to_customers')[1];
+  X.loansAvg4 = last4('loans_to_customers').reduce((a, b) => a + b, 0) / Math.max(1, last4('loans_to_customers').length);
+  X.loss4 = last4('impairment_losses').reduce((a, b) => a + b, 0);
+  X.lossBp = X.loss4 / X.loansAvg4 * 1e4;
+  X.lossBase = Math.round(X.lossBp);
+  X.lossQ = lastBM('impairment_losses');
+  X.income4 = last4('total_income').reduce((a, b) => a + b, 0);
+  X.fees4 = last4('net_commission_income').reduce((a, b) => a + b, 0);
+  X.nii = lastBM('net_interest_income');
+
+  // capital: latest value per metric (+ by date for AT1)
+  X.capAt = {};
+  for (const r of D.cap) (X.capAt[r.metric] = X.capAt[r.metric] || {})[r.ref_date] = +r.value;
+  X.cap = {};
+  for (const k in X.capAt) { const ds = Object.keys(X.capAt[k]).sort(); X.cap[k] = [ds[ds.length - 1], X.capAt[k][ds[ds.length - 1]]]; }
+  const at1At = d => { const t = (X.capAt.tier1 || {})[d], c = (X.capAt.cet1 || {})[d]; return ok(t) && ok(c) ? t - c : NaN; };
+
+  // book value per share: equity (Yahoo) − AT1 (EBA hub tier 1 − CET1) − minorities, over Even's share count
+  const fin = (D.fin || []).filter(r => r.equity != null).sort((a, b) => a.period_end < b.period_end ? -1 : 1);
+  const lf = fin[fin.length - 1] || { period_end: '2026-09-30', equity: 283214e6 };
+  X.bookDate = lf.period_end;
+  X.at1 = ok(at1At(X.bookDate)) ? at1At(X.bookDate) : 21.62e9;
+  X.equityCommon = +lf.equity - X.at1 - MINORITY;
+  X.bv = X.equityCommon / SHARES;
+  const lockRow = fin.find(r => r.period_end === '2026-06-30');
+  const at1L = ok(at1At('2026-06-30')) ? at1At('2026-06-30') : X.at1;
+  X.bvLock = lockRow ? (+lockRow.equity - at1L - MINORITY) / SHARES : X.bv;
+  X.lum = EVEN.luminorMnok * 1e6 / SHARES;
+  X.pb = (X.price - X.lum) / X.bv;
+
+  // the one translation: value ↔ perpetual ROE at Even's CoE and g
+  const K = EVEN.coe / 100, G = EVEN.g / 100;
+  X.K = K; X.G = G;
+  X.roeEq = (v, bv = X.bv, k = K, g = G) => 100 * (g + ((v - X.lum) / bv) * (k - g));
+  X.fv = (roePct, k = K, g = G, bv = X.bv) => bv * (roePct / 100 - g) / (k - g) + X.lum;
+
+  // Even, re-marked
+  X.iv = EVEN.scen.reduce((a, s) => a + s.iv * s.p / 100, 0);
+  X.mos = p => (X.iv - p) / X.iv * 100;
+  X.mosNow = X.mos(X.price); X.mosLock = X.mos(EVEN.priceAtLock);
+  X.kjor = X.iv * (1 - EVEN.mosReq / 100);
+  X.p2a = X.iv * 1.2;
+  X.eavk = (p, scen = EVEN.scen, n = EVEN.years) => 100 * scen.reduce((a, s) => a + s.p / 100 * ((1 + EVEN.hrr / 100) * Math.pow(s.iv / p, 1 / n) - 1), 0);
+  X.decide = mos => mos >= EVEN.mosReq + 10 ? 'STRONG BUY' : mos >= EVEN.mosReq ? 'BUY' : mos >= EVEN.mosReq - 10 ? 'WATCH' : 'PASS';
+  X.buyAt = iv => iv * (1 - EVEN.mosReq / 100);
+  X.watchAt = iv => iv * (1 - (EVEN.mosReq - 10) / 100);
+
+  // R107: durable ROE above CoE → lock the normalised ROE (here: this year's average), payout 1 − g/ROE, rate max(HRR, CoE)
+  X.roeNorm = X.roeYTD;
+  X.ivR107 = X.fv(X.roeNorm);
+  X.mosR107 = (X.ivR107 - X.price) / X.ivR107 * 100;
+  X.kjorR107 = X.buyAt(X.ivR107);
+  X.p2aR107 = X.ivR107 * 1.2;
+
+  // ROE equivalents
+  X.eq = {
+    kjor: X.roeEq(X.kjor, X.bvLock), bear: X.roeEq(EVEN.scen[0].iv, X.bvLock), base: X.roeEq(EVEN.scen[1].iv, X.bvLock),
+    bull: X.roeEq(EVEN.scen[2].iv, X.bvLock), iv: X.roeEq(X.iv, X.bvLock), price: X.roeEq(X.price),
+  };
+  X.priceCoE = 100 * (G + (X.roeNorm / 100 - G) / X.pb);  // the CoE the price implies if this year's ROE lasts
+  X.priceCoEfade = 100 * (G + (EVEN.terminalRoe / 100 - G) / X.pb);
+
+  // consensus
+  const c = D.cons[0] || {};
+  X.tMean = +c.target_mean; X.tMed = +c.target_median; X.tHi = +c.target_high; X.tLo = +c.target_low; X.nAn = +c.num_analysts; X.recMean = +c.rec_mean;
+  X.eq.target = X.roeEq(X.tMean);
+  X.rec = D.rec[0] || null;
+  X.tgt = (D.tgt || []).map(r => ({ d: r.snapshot_date, mean: +r.target_mean, med: +r.target_median, lo: +r.target_low, hi: +r.target_high, px: +r.current_price }));
+  X.tgtFirst = X.tgt[0] || null;
+  const epsLatest = {}; for (const r of (D.eps || [])) if (!epsLatest[r.horizon]) epsLatest[r.horizon] = r;
+  X.eps = epsLatest;
+  X.eps1y = (D.eps1y || []).map(r => [ts(r.snapshot_date), +r.eps_avg]);
+  const e1 = epsLatest['+1y'];
+  X.eps27 = e1 ? +e1.eps_avg : NaN; X.eps27_90 = e1 ? +e1.eps_90d_ago : NaN; X.eps27Year = e1 ? e1.period_end.slice(0, 4) : '2027';
+  X.epsRev90 = ok(X.eps27) && ok(X.eps27_90) ? (X.eps27 / X.eps27_90 - 1) * 100 : NaN;
+  const e0 = epsLatest['0y'];
+  X.eps26 = e0 ? +e0.eps_avg : NaN;
+  // consensus ROE next year on a book grown by this year's retention
+  X.bvNext = X.bv * Math.pow(1 + X.roeNorm / 100 * (1 - 0.82), 1.25);
+  X.roeCons = X.eps27 / X.bvNext * 100;
+
+  // report reactions / surprises
+  X.react = (D.react || []).map(r => ({ q: r.period + ' ' + String(r.fiscal_year).slice(2), date: r.published_at.slice(0, 10), x1: +r.x_1d * 100, x5: +r.x_5d * 100,
+    sur: r.surprise_pct != null ? +r.surprise_pct * 100 : NaN, act: +r.eps_actual, est: +r.eps_estimate }));
+  const absx = X.react.map(r => Math.abs(r.x1)).filter(ok).sort((a, b) => a - b);
+  X.expMove = absx.length ? (absx.length % 2 ? absx[(absx.length - 1) / 2] : (absx[absx.length / 2 - 1] + absx[absx.length / 2]) / 2) : NaN;
+  X.withSur = X.react.filter(r => ok(r.sur));
+  X.beats = X.withSur.filter(r => r.sur > 0).length;
+  X.beatsUp = X.withSur.filter(r => r.sur > 0 && r.x1 > 0).length;
+  X.lastReact = X.react[X.react.length - 1] || null;
+
+  // calendar + nowcast
+  const today = X.lastDate || new Date().toISOString().slice(0, 10);
+  X.next = (D.cal || []).find(r => !r.reported_at && r.planned_date > today) || null;
+  X.daysToNext = X.next ? Math.round((ts(X.next.planned_date) - ts(today)) / 864e5) : NaN;
+  X.now = (D.now || [])[0] || null;
+  X.now2 = (D.now || [])[1] || null;
+
+  // world
+  X.w = {}; for (const s of (D.world || [])) X.w[s.series_id] = s.dates.map((d, i) => [d, +s.vals[i]]);
+  const at = (id, day) => { const a = X.w[id] || []; let r = null; for (const p of a) { if (p[0] <= day) r = p; else break; } return r; };
+  X.at = at;
+  const sw = id => X.w[id] && X.w[id].length ? X.w[id][X.w[id].length - 1] : null;
+  X.swNow = sw('sw.nok.5y');
+  X.swDate = X.swNow ? X.swNow[0] : null;
+  const curveAt = day => { const out = []; for (let n = 1; n <= 10; n++) { const p = at('sw.nok.' + n + 'y', day); if (p) out.push([n, p[1], p[0]]); } return out; };
+  X.curveNow = X.swDate ? curveAt(X.swDate) : [];
+  const d30 = X.swDate ? new Date(ts(X.swDate) - 30 * 864e5).toISOString().slice(0, 10) : null;
+  X.curve30 = d30 ? curveAt(d30) : [];
+  X.curveLock = curveAt(LOCK);
+  // 1-year forwards from the par curve (annual pay)
+  const fwd = curve => { const s = {}; curve.forEach(p => s[p[0]] = p[1] / 100); const df = {}; const f = []; let sum = 0;
+    for (let n = 1; n <= 10; n++) { if (s[n] == null) break; df[n] = (1 - s[n] * sum) / (1 + s[n]); sum += df[n]; f.push([n, 100 * ((n === 1 ? 1 : df[n - 1]) / df[n] - 1)]); } return f; };
+  X.fwdNow = fwd(X.curveNow);
+  const fAvg = X.fwdNow.filter(p => p[0] >= 2 && p[0] <= 5).map(p => p[1]);
+  X.swapPath = fAvg.length && X.fwdNow.length ? fAvg.reduce((a, b) => a + b, 0) / fAvg.length - X.fwdNow[0][1] : NaN;   // pp
+  X.pol = X.w['pol.no'] || [];
+  X.polNow = X.pol.length ? X.pol[X.pol.length - 1][1] : NaN;
+  X.polChanges = []; let pv = null; for (const p of X.pol) { if (pv !== null && p[1] !== pv) X.polChanges.push(p); pv = p[1]; }
+  X.board = {}; for (const r of (D.board || [])) X.board[r.series_id] = r;
+  X.osebx = X.w['eq.osebx'] || [];
+
+  // ROE levers (per unit), all after tax on common equity
+  const E = X.equityCommon / 1e6; X.E = E;
+  X.lev = {
+    rate: d => d * NIM_PER_PP / 100 * X.loans * (1 - TAX) / E * 100,                 // d in pp of policy rate
+    loss: lvl => -(lvl - X.lossBase) / 1e4 * X.loans * (1 - TAX) / E * 100,            // lvl in bp of loans, from today's run-rate
+    cet1: d => { const dE = d / 100 * (X.cap.trea ? X.cap.trea[1] / 1e6 : 1.19e6); const ni = X.roeNorm / 100 * E; const y = (X.fwdNow[0] ? X.fwdNow[0][1] : 4.5) / 100;
+                 return ((ni + y * (1 - TAX) * dE) / (E + dE) - ni / E) * 100; },
+    ci: d => -d / 100 * X.income4 * (1 - TAX) / E * 100,
+    fees: d => d / 100 * X.fees4 * (1 - TAX) / E * 100,
+  };
+  X.irrbbDown = X.cap.irrbb_nii_parallel_down ? X.cap.irrbb_nii_parallel_down[1] : NaN;
+
+  // price path since the lock
+  const since = X.hist.filter(p => p[2] > LOCK);
+  X.sinceN = since.length;
+  X.aboveP2a = since.filter(p => p[1] > X.p2a).length;
+  const yearAgo = new Date(ts(X.lastDate) - 365 * 864e5).toISOString().slice(0, 10);
+  const yr = X.hist.filter(p => p[2] >= yearAgo);
+  X.low12 = yr.reduce((a, p) => p[1] < a[1] ? p : a, yr[0] || [0, NaN, '']);
+  X.high12 = yr.reduce((a, p) => p[1] > a[1] ? p : a, yr[0] || [0, NaN, '']);
+  X.daysBelowKjor = yr.filter(p => p[1] <= X.kjor).length;
+  const r1 = yr.slice(1).map((p, i) => Math.log(p[1] / yr[i][1]));
+  const mu = r1.reduce((a, b) => a + b, 0) / Math.max(1, r1.length);
+  X.vol = Math.sqrt(r1.reduce((a, b) => a + (b - mu) * (b - mu), 0) / Math.max(1, r1.length - 1)) * Math.sqrt(252) * 100;
+  const osAt = day => { let r = null; for (const p of X.osebx) { if (p[0] <= day) r = p; else break; } return r; };
+  X.osLock = osAt(LOCK); X.osNow = X.osebx.length ? X.osebx[X.osebx.length - 1] : null;
+  X.retSince = (X.price / EVEN.priceAtLock - 1) * 100;
+  X.osRetSince = X.osLock && X.osNow ? (X.osNow[1] / X.osLock[1] - 1) * 100 : NaN;
+
+  // dividends, insiders, dark, shorts, news
+  X.divs = (D.div || []).filter(r => r.amount != null);
+  X.divLast = X.divs[X.divs.length - 1] || null;
+  X.divPrev = X.divs[X.divs.length - 2] || null;
+  X.yield = X.divLast ? +X.divLast.amount / X.price * 100 : NaN;
+  X.ins = D.ins || [];
+  X.dark = (D.dark || []).map(r => +r.dark_pct).filter(ok);
+  X.dark20 = X.dark.slice(0, 20).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(20, X.dark.length));
+  X.si = D.si || [];
+  X.news = D.news || [];
+  X.isinOf = Object.fromEntries((D.inst || []).map(r => [r.ticker, r.isin]));
+  return X;
+}
+
+/* ═══ RENDER ═════════════════════════════════════════════════════════════════ */
+let X = null;
+const C = { ev: '#cb7f00', sl: '#23a2d5', st: '#c14489', g3: '#5a6377', g2: '#a4adbf', g4: '#3a4252' };
+function pillData(missing, snap) {
+  const p = $('#pillData'), t = $('#pillDataT');
+  const n = Object.keys(PATHS).length, live = Object.values(SRC).filter(v => v === 'live').length;
+  if (live === n) { p.className = 'meta-pill ok'; t.innerHTML = 'Live · <b>' + dshort(X.lastDate) + '</b>'; }
+  else if (live > 0) { p.className = 'meta-pill warn'; t.innerHTML = `Live ${live}/${n} · rest snapshot`; }
+  else { p.className = 'meta-pill warn'; t.innerHTML = 'Snapshot · <b>' + (snap && snap.built ? dshort(snap.built) : '—') + '</b>'; }
+  p.title = Object.entries(SRC).map(([k, v]) => k + ': ' + v).join(' · ');
+  $('#pillNext').innerHTML = X.next ? `<span class="led" style="background:var(--sl-hi)"></span>Next report <b>${dlong(X.next.planned_date)}</b>` : 'Next report —';
+  $('#railAsof').textContent = 'close ' + dlong(X.lastDate);
+  $('#covAsof').textContent = dlong(X.lastDate);
+}
+
+function renderHero() {
+  const call = stereoCall();
+  $('#callCard').innerHTML = `
+    <div class="cc-k"><span>Stereo call · ${dlong(X.lastDate)}</span><span>DNB · NOK ${nok(X.price)}</span></div>
+    <div class="cc-v">${call.headline}<br><span>${call.sub}</span></div>
+    <dl class="cc-rows">
+      <dt><span class="who-ev"></span>Even's gate</dt><dd><b>${X.decide(X.mosNow)}</b>: margin of safety ${spc(X.mosNow)} against the ${pc(EVEN.mosReq)} he demands. Even re-run under his newer R107 rule, ${spc(X.mosR107)}.</dd>
+      <dt><span class="who-sl"></span>Our read</dt><dd>${call.driftLine}</dd>
+      <dt><span class="who-st"></span>The crux</dt><dd>The price assumes a <b>${pc(X.eq.price)}</b> return on equity for ever. Even's value assumes <b>${pc(X.eq.iv)}</b>. DNB earned <b>${pc(X.roeNorm)}</b> on average this year.</dd>
+      <dt>Next checkpoint</dt><dd>${X.next ? `${X.next.period} report, ${dlong(X.next.planned_date)} (${X.daysToNext} days). Our nowcast: EPS ${X.now ? fmt(X.now.eps_mid, 2) : '—'} against consensus ${X.now ? fmt(X.now.consensus_eps, 2) : '—'}.` : '—'}</dd>
+    </dl>
+    <div class="chips">
+      <span class="chip ev">Buy only ≤ <b>${nok(X.kjorR107, 0)}</b> (R107) · ≤ <b>${nok(X.kjor, 0)}</b> (as locked)</span>
+      <span class="chip st">Watch zone opens ≤ <b>${nok(X.watchAt(X.ivR107), 0)}</b></span>
+    </div>`;
+  const b = X.board, bk = b['cr.no.bankrupt'], un = b['cr.no.unemployment'];
+  const reqCET1 = capReq();
+  $('#convRows').innerHTML = `
+    <div class="stratum top"><span class="lab"><i>▼</i>The world</span><span class="val">Norges Bank ${pc(X.polNow, 2)} <small>· NOK 5y swap ${X.swNow ? pc(X.swNow[1], 2) : '—'} (${X.curve30.length ? bp((X.swNow[1] - (X.curve30.find(p => p[0] === 5) || [0, X.swNow[1]])[1]) * 100) : '—'} in a month)</small></span></div>
+    <div class="stratum top"><span class="lab"><i>▼</i>Norway</span><span class="val">Bankruptcies ${bk ? spc(bk.chg_1y) : '—'} y/y <small>· jobless ${un ? pc(un.last) : '—'} · house prices ${b['cr.no.house_prices'] ? spc(b['cr.no.house_prices'].chg_1y) : '—'} y/y</small></span></div>
+    <div class="stratum top"><span class="lab"><i>▼</i>Nordic banks</span><span class="val">DNB CET1 ${pc(X.cet1[1])} <small>· required ${pc(reqCET1.total, 2)} · ROE ${pc(X.roeLast[1])} (${X.roeLast[0]})</small></span></div>
+    <div class="stratum top"><span class="lab"><i>▼</i>The market</span><span class="val">NOK ${nok(X.price)} <small>· target ${nok(X.tMean)} (${X.nAn} analysts) · P/B ${fmt(X.pb, 2)}×</small></span></div>
+    <div class="meetline"><div class="lab">The meeting line · the price, in Even's units</div>
+      <div class="big">${nok(X.price)} NOK ≡ ROE ${pc(X.eq.price)} for ever <span>at CoE ${pc(EVEN.coe)}.</span> Even's value ≡ ${pc(X.eq.iv)}.</div></div>
+    <div class="stratum bot"><span class="lab"><i>▲</i>Value</span><span class="val">IV ${nok(X.iv)} <small>· margin of safety ${spc(X.mosNow)} vs ${pc(EVEN.mosReq)} required → ${X.decide(X.mosNow)}</small></span></div>
+    <div class="stratum bot"><span class="lab"><i>▲</i>Scenarios</span><span class="val">${EVEN.scen.map(s => nok(s.iv)).join(' · ')} <small>· weights ${EVEN.scen.map(s => s.p).join(' / ')}%</small></span></div>
+    <div class="stratum bot"><span class="lab"><i>▲</i>Quality</span><span class="val">BQS ${fmt(EVEN.bqs)} ${EVEN.level} <small>· FCS ${fmt(EVEN.fcs)} / 5</small></span></div>
+    <div class="stratum bot"><span class="lab"><i>▲</i>Documents</span><span class="val">Reports to ${EVEN.lastData} <small>· source grade D/E · ${EVEN.fw}, ${EVEN.round}</small></span></div>`;
+}
+
+function capReq() {
+  const g = k => X.cap[k] ? X.cap[k][1] * 100 : NaN;
+  const parts = [ ['Pillar 1', 4.5], ['Pillar 2 (CET1)', g('p2r_cet1')], ['Conservation', g('ccb')], ['Countercyclical', g('ccyb')], ['Systemic risk', g('srb')], ['O-SII', g('osii')] ];
+  return { parts, total: parts.reduce((a, p) => a + (ok(p[1]) ? p[1] : 0), 0) };
+}
+
+/* ── 01 Even ── */
+function renderEven() {
+  // verdict + MoS scale
+  const el = $('#evVerdict');
+  el.innerHTML = `<h3>Verdict <span class="meta">mechanical rule 6C</span></h3>
+    <div class="verdict"><span class="v">${EVEN.verdictAtLock}</span><span class="s">locked ${dlong(EVEN.date)} at NOK ${nok(EVEN.priceAtLock)}</span></div>
+    <div class="viz" id="mosScale"></div>
+    <p class="note">Margin of safety = (IV − price) / IV. The rule: <b>≥ ${pc(EVEN.mosReq + 10)}</b> strong buy · <b>≥ ${pc(EVEN.mosReq)}</b> buy · <b>≥ ${pc(EVEN.mosReq - 10)}</b> watch · below that, pass.
+      At today's NOK ${nok(X.price)} the margin is <b>${spc(X.mosNow)}</b>, so a buy needs NOK <b>${nok(X.kjor)}</b> (<i>kjørskurs</i>), ${pc((X.price - X.kjor) / X.price * 100, 0)} below the price.</p>`;
+  mosScale($('#mosScale'));
+
+  // quality
+  const q = $('#evQuality');
+  const bqsCalc = EVEN.modules.reduce((a, m) => a + m.v * m.w, 0);
+  q.innerHTML = `<h3>Quality <span class="meta">BQS = Σ module × bank weight</span></h3>
+    <div class="bqs">${EVEN.modules.map(m => `<div class="row"><div class="nm">${m.k} ${esc(m.no)}<small>${esc(m.en)} · weight ${Math.round(m.w * 100)}%</small></div>
+      <div class="track"><div class="fill" style="width:${m.v * 10}%"></div><div class="tick" style="left:70%" title="Høy from 7.0"></div><div class="tick" style="left:85%" title="Elite from 8.5"></div></div>
+      <div class="vl">${fmt(m.v)}<small>/10</small></div></div>`).join('')}</div>
+    <div class="bqs-total"><span>BQS <b>${fmt(bqsCalc, 2)}</b> → ${EVEN.level}</span><span>FCS <b>${fmt(EVEN.fcs)}</b> / 5</span><span class="faint">ticks: Høy 7.0 · Elite 8.5</span></div>
+    <p class="note">Financial-institution weights (NEF Vedlegg F). The resilience module scores highest: CET1 and the state as anchor owner. The moat scores lowest.</p>`;
+
+  // profile
+  $('#evProfile').innerHTML = `<h3>Profile <span class="meta">as logged</span></h3>
+    <dl class="prof">${EVEN.profile.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}
+      <div><dt>Expected return <i>(10 y)</i></dt><dd>${pc(X.eavk(EVEN.priceAtLock))} at the lock price · <b>${pc(X.eavk(X.price))}</b> today · ${pc(X.eavk(X.kjor))} if bought at kjørskurs <i>— against his ${pc(EVEN.hrr)} hurdle</i></dd></div></dl>`;
+
+  // value
+  const v = $('#evValue');
+  v.innerHTML = `<h3>Value: three scenarios, one number <span class="meta">NOK per share</span></h3>
+    <div class="lead">Weighted IV ${nok(X.iv)} <span>= ${EVEN.scen.map(s => `${s.p}% × ${nok(s.iv)}`).join(' + ')}</span></div>
+    <div class="viz" id="valLine"></div>
+    <div class="legend"><span><i class="dot" style="background:${C.ev}"></i>Even's scenarios and IV</span><span><i class="dot" style="background:${C.g2}"></i>Even's four broker slots</span>
+      <span><i class="dot" style="background:${C.sl}"></i>the price: at the lock, today</span><span><i class="dot" style="background:${C.st}"></i>derived: R107 variant</span></div>
+    <p class="note"><b>Method:</b> ${esc(EVEN.method)}. The secondary FCFE-DCF (${nok(EVEN.ivSecondary)}) and the peer cross-check (${nok(EVEN.ivPeer)}) carry no weight: the 9.2 bank method binds.
+      His broker slots: ${EVEN.brokers.map(b => `${b.k} ${b.tp}${b.r ? ' (' + b.r + ')' : ''}`).join(', ')}, mean ${nok(EVEN.brokerMean, 2)}. The events his lock waited for, ${EVEN.nextEvents}, have both happened since (chapter 03).</p>`;
+  valueLine($('#valLine'));
+
+  // MoS stack
+  const tot = EVEN.mosStack.reduce((a, s) => a + s.v, 0);
+  const cols = ['#cb7f00', '#a86a06', '#86560c', '#65430f'];
+  $('#evMos').innerHTML = `<h3>The margin he demands <span class="meta">NEF 5I</span></h3>
+    <div class="lead">${pc(tot)} <span>→ buy at IV × (1 − ${pc(tot)}) = NOK ${nok(X.kjor)}</span></div>
+    <div class="stack">${EVEN.mosStack.map((s, i) => `<div style="width:${s.v / tot * 100}%;background:${cols[i]};color:${i ? '#e8eef7' : '#0b0f17'}" title="${esc(s.k)}: ${fmt(s.v)} pp">${s.v >= 5 ? fmt(s.v) : ''}</div>`).join('')}</div>
+    <div class="stack-legend">${EVEN.mosStack.map((s, i) => `<span><i style="background:${cols[i]}"></i><span><b>${fmt(s.v)}</b> ${esc(s.k)} <span class="faint">· ${esc(s.d)}</span></span></span>`).join('')}</div>
+    <p class="note">Add-ons sum to ${fmt(tot - 21)} pp, under the BQS-scaled cap of ${fmt(EVEN.mosCapPp, 2)} pp (R105), so the cap does not bind. Rebuilt from the framework's tables. The log row gives only the total (${pc(EVEN.mosReq)}).</p>`;
+}
+
+function mosScale(host) {
+  host.innerHTML = '';
+  const W = Math.max(260, host.clientWidth), H = 92, l = 8, r = 8, y = 46;
+  const x0 = -35, x1 = 60, X1 = lin(x0, x1, l, W - r);
+  const svg = S('svg', { viewBox: `0 0 ${W} ${H}`, height: H }, host);
+  const req = EVEN.mosReq;
+  const zones = [[x0, req - 10, 'PASS', 'rgba(240,96,96,.16)'], [req - 10, req, 'WATCH', 'rgba(245,166,35,.16)'], [req, req + 10, 'BUY', 'rgba(67,224,151,.14)'], [req + 10, x1, 'STRONG', 'rgba(67,224,151,.24)']];
+  zones.forEach(([a, b, t, f]) => { S('rect', { x: X1(a), y: y - 9, width: X1(b) - X1(a) - 2, height: 18, rx: 3, fill: f }, svg);
+    S('text', { x: (X1(a) + X1(b)) / 2, y: y + 3.5, 'text-anchor': 'middle', 'font-size': 8.5, fill: 'var(--text3)', 'letter-spacing': '.12em' }, svg).textContent = t; });
+  S('line', { x1: X1(0), x2: X1(0), y1: y - 14, y2: y + 14, stroke: 'var(--axis)' }, svg);
+  [-30, -15, 0, 15, 30, 45, 60].forEach(t => S('text', { x: X1(t), y: H - 4, 'text-anchor': 'middle', 'font-size': 9, fill: 'var(--text4)' }, svg).textContent = (t > 0 ? '+' : '') + t + '%');
+  const pts = [
+    { v: X.mosLock, c: C.ev, lab: `lock ${spc(X.mosLock)}`, up: true },
+    { v: X.mosNow, c: C.sl, lab: `today ${spc(X.mosNow)}`, up: false },
+    { v: X.mosR107, c: C.st, lab: `R107 ${spc(X.mosR107)}`, up: true },
+  ];
+  for (const p of pts) {
+    const px = X1(Math.max(x0, Math.min(x1, p.v)));
+    S('circle', { cx: px, cy: y, r: 5, fill: p.c, stroke: '#0b0f17', 'stroke-width': 2 }, svg);
+    S('text', { x: px, y: p.up ? y - 16 : y + 26, 'text-anchor': 'middle', 'font-size': 9.5, fill: 'var(--text2)' }, svg).textContent = p.lab;
+  }
+}
+
+function valueLine(host) {
+  host.innerHTML = '';
+  const W = Math.max(300, host.clientWidth), H = 150, l = 16, r = 16;
+  const vals = [X.kjor, X.kjorR107, ...EVEN.scen.map(s => s.iv), X.iv, EVEN.ivSecondary, X.price, EVEN.priceAtLock, X.ivR107, ...EVEN.brokers.map(b => b.tp)];
+  const x0 = Math.floor((Math.min(...vals) - 10) / 20) * 20, x1 = Math.ceil((Math.max(...vals) + 10) / 20) * 20;
+  const X1 = lin(x0, x1, l, W - r), yA = 74;
+  const svg = S('svg', { viewBox: `0 0 ${W} ${H}`, height: H }, host);
+  S('line', { x1: l, x2: W - r, y1: yA, y2: yA, stroke: 'var(--axis)' }, svg);
+  niceTicks(x0, x1, 8).forEach(t => { S('line', { x1: X1(t), x2: X1(t), y1: yA - 3, y2: yA + 3, stroke: 'var(--axis)' }, svg);
+    S('text', { x: X1(t), y: H - 4, 'text-anchor': 'middle', 'font-size': 9, fill: 'var(--text4)' }, svg).textContent = t; });
+  // scenario span
+  S('rect', { x: X1(EVEN.scen[0].iv), y: yA - 5, width: X1(EVEN.scen[2].iv) - X1(EVEN.scen[0].iv), height: 10, rx: 5, fill: 'rgba(203,127,0,.18)' }, svg);
+  const items = [
+    ...EVEN.scen.map(s => ({ v: s.iv, c: C.ev, r: 3 + s.p / 12, lab: `${s.k} ${nok(s.iv)} · ${s.p}%`, side: -1 })),
+    { v: X.iv, c: C.ev, r: 6, lab: `IV ${nok(X.iv)}`, side: 1, ring: true },
+    { v: X.kjor, c: C.ev, r: 4, lab: `kjørskurs ${nok(X.kjor)}`, side: -1, hollow: true },
+    { v: X.kjorR107, c: C.st, r: 4, lab: `R107 kjørskurs ${nok(X.kjorR107)}`, side: 1, hollow: true },
+    { v: X.ivR107, c: C.st, r: 5, lab: `R107 IV ${nok(X.ivR107)}`, side: 1 },
+    { v: EVEN.priceAtLock, c: C.sl, r: 4, lab: `lock ${nok(EVEN.priceAtLock)}`, side: -1, hollow: true },
+    { v: X.price, c: C.sl, r: 5, lab: `today ${nok(X.price)}`, side: 1 },
+    ...EVEN.brokers.map(b => ({ v: b.tp, c: C.g2, r: 3, lab: `${b.k} ${b.tp}`, side: -1, small: true })),
+  ];
+  for (const side of [-1, 1]) {
+    const its = items.filter(i => i.side === side).map(i => { const w = textW(i.lab, 9.5), px = X1(i.v); return { ...i, px, w, x: Math.min(W - r - w / 2, Math.max(l + w / 2, px)) }; });
+    lanes(its, 8);
+    for (const it of its) {
+      const ly = side < 0 ? yA - 18 - it.lane * 13 : yA + 22 + it.lane * 13;
+      S('line', { x1: it.px, x2: it.px, y1: yA + side * 6, y2: ly - (side < 0 ? -3 : 9), stroke: 'var(--text4)', 'stroke-width': .8 }, svg);
+      S('text', { x: it.x, y: ly, 'text-anchor': 'middle', 'font-size': it.small ? 9 : 9.5, fill: it.small ? 'var(--text3)' : 'var(--text2)' }, svg).textContent = it.lab;
+    }
+  }
+  for (const it of items) {
+    const c = S('circle', { cx: X1(it.v), cy: yA, r: it.r, fill: it.hollow ? '#0b0f17' : it.c, stroke: it.hollow ? it.c : '#0b0f17', 'stroke-width': 2 }, svg);
+    c.addEventListener('mousemove', ev => tip(`<b>${esc(it.lab)}</b><br>≡ ROE ${pc(X.roeEq(it.v, it.c === C.sl || it.c === C.st ? X.bv : X.bvLock))} for ever at CoE ${pc(EVEN.coe)}`, ev));
+    c.addEventListener('mouseleave', untip);
+  }
+  // highest lane decides height
+  const hNeeded = 150; svg.setAttribute('height', hNeeded);
+}
+
+/* ── 02 top-down ── */
+function renderWorld() {
+  // rates
+  const r = $('#slRates');
+  const f = X.fwdNow;
+  r.innerHTML = `<h3>Rates · the NII lever <span class="meta">SEB NOK swaps · Norges Bank</span></h3>
+    <div class="lead">Policy ${pc(X.polNow, 2)} <span>· the curve now prices ${ok(X.swapPath) ? bp(X.swapPath * 100) : '—'} on NIBOR over 2028–31</span></div>
+    <div class="viz" id="swapChart"></div>
+    <div class="legend"><span><i style="background:${C.sl}"></i>${X.curveNow.length ? dlong(X.curveNow[0][2]) : 'today'}</span><span><i style="background:${C.g3}"></i>${X.curve30.length ? dlong(X.curve30[0][2]) : '30 days ago'}</span>
+      <span><i style="background:${C.ev}"></i>${X.curveLock.length ? dlong(X.curveLock[0][2]) : '—'}, the last SEB quote before Even's lock</span></div>
+    <p class="note">Norges Bank hiked to ${pc(X.polNow, 2)} on ${X.polChanges.length ? dlong(X.polChanges[X.polChanges.length - 1][0]) : '—'}, three days before the lock. The swap curve has since fallen and slopes down. The 1-year forwards bootstrapped
+      from it run ${f.slice(0, 5).map(p => pc(p[1], 2)).join(' → ')} for the next five years, so the market expects easing. Our nowcast's elasticity is +${fmt(NIM_PER_PP, 2)} pp NIM per point of policy rate on
+      NOK ${fmt(X.loans / 1e6, 0)} bn of loans: <b>${pp(X.lev.rate(1), 2)} ROE per 100 bp</b>. DNB's own Pillar 3 shock (IRRBB1, parallel down): NII ${ok(X.irrbbDown) ? sgn(X.irrbbDown / 1e9, 1) + ' bn' : '—'} over 12 months.</p>
+    ${tableView('Show the numbers', ['Tenor', 'Today', '30 days', 'Before lock', '1y forward'], X.curveNow.map((p, i) => [p[0] + 'y', pc(p[1], 2), X.curve30[i] ? pc(X.curve30[i][1], 2) : '—', X.curveLock[i] ? pc(X.curveLock[i][1], 2) : '—', f[i] ? pc(f[i][1], 2) : '—']))}`;
+  lineChart($('#swapChart'), {
+    height: 200, xType: 'num', xMin: 1, xMax: 10, xTicks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], xFmt: v => v + 'y', yFmt: v => fmt(v, 2), tipFmt: v => pc(v, 2), tipX: v => v + '-year swap',
+    series: [
+      { name: 'before the lock', color: C.ev, pts: X.curveLock.map(p => [p[0], p[1]]), width: 1.6 },
+      { name: '30 days ago', color: C.g3, pts: X.curve30.map(p => [p[0], p[1]]), width: 1.6 },
+      { name: 'today', color: C.sl, pts: X.curveNow.map(p => [p[0], p[1]]), dots: true },
+    ],
+    refs: [{ y: X.polNow, label: 'policy ' + pc(X.polNow, 2), color: C.g3, dash: '3 3' }], mr: 70,
+  });
+
+  // credit
+  const b = X.board;
+  const cls = (id, invert) => { const s = b[id]; if (!s) return 'flat'; const v = s.chg_1y; if (!ok(v)) return 'flat';
+    if (s.chg_mode === 'pct') { const x = invert ? -v : v; return x >= 15 ? 'hot' : x >= 5 ? 'warm' : x <= -10 ? 'cool' : 'flat'; }
+    if (id === 'cr.no.unemployment') return v >= 0.5 ? 'hot' : v >= 0.2 ? 'warm' : v <= -0.3 ? 'cool' : 'flat';
+    if (id === 'cr.no.loss_banks') return v >= 500 ? 'hot' : v >= 150 ? 'warm' : v <= -300 ? 'cool' : 'flat'; return 'flat'; };
+  const tile = (id, lab, val, d, invert) => { const c = cls(id, invert); return `<div class="tile"><div class="tl">${lab}</div><div class="tv">${val}</div><div class="td"><span class="sig ${c}">${c}</span> ${d}</div></div>`; };
+  const ch = (id, f2 = spc) => b[id] ? f2(b[id].chg_1y) + ' y/y' : '—';
+  const states = ['cr.no.bankrupt', 'cr.no.bankrupt_construction', 'cr.no.unemployment', 'cr.no.liens', 'cr.no.loss_banks'].map(id => cls(id)).concat([cls('cr.no.house_prices', true)]);
+  const hot = states.filter(s => s === 'hot').length, warm = states.filter(s => s === 'warm').length;
+  X.creditRead = hot >= 2 ? 'hot' : hot + warm >= 2 ? 'warm' : 'calm';
+  $('#slCredit').innerHTML = `<h3>Norway's credit cycle · the loss lever <span class="meta">SSB · Brønnøysund · Finanstilsynet</span></h3>
+    <div class="lead">${X.creditRead === 'hot' ? 'Turning: losses ahead' : X.creditRead === 'warm' ? 'Warm, not hot' : 'Calm'} <span>· DNB's losses ${fmt(X.lossBp, 1)} bp of loans (last four quarters)</span></div>
+    <div class="tiles">
+      ${tile('cr.no.bankrupt', 'Enterprise bankruptcies', b['cr.no.bankrupt'] ? fmt(b['cr.no.bankrupt'].last, 0) : '—', ch('cr.no.bankrupt') + ' · ' + (b['cr.no.bankrupt'] ? dshort(b['cr.no.bankrupt'].last_date) : ''))}
+      ${tile('cr.no.bankrupt_construction', 'Construction bankruptcies', b['cr.no.bankrupt_construction'] ? fmt(b['cr.no.bankrupt_construction'].last, 0) : '—', ch('cr.no.bankrupt_construction'))}
+      ${tile('cr.no.unemployment', 'Unemployment (LFS)', b['cr.no.unemployment'] ? pc(b['cr.no.unemployment'].last) : '—', b['cr.no.unemployment'] ? pp(b['cr.no.unemployment'].chg_1y) + ' y/y' : '—')}
+      ${tile('cr.no.house_prices', 'House prices', b['cr.no.house_prices'] ? fmt(b['cr.no.house_prices'].last, 0) : '—', ch('cr.no.house_prices'), true)}
+      ${tile('cr.no.liens', 'Registered liens', b['cr.no.liens'] ? fmt(b['cr.no.liens'].last, 0) : '—', ch('cr.no.liens'))}
+      ${tile('cr.no.loss_banks', 'Banks’ credit losses (Q)', b['cr.no.loss_banks'] ? fmt(b['cr.no.loss_banks'].last, 0) + ' m' : '—', b['cr.no.loss_banks'] ? sgn(b['cr.no.loss_banks'].chg_1y, 0) + ' m y/y' : '—')}
+    </div>
+    <p class="note">The banks page's stress rule: hot ≥ +15% y/y, warm ≥ +5%, cool ≤ −10% (house prices inverted: a fall is stress). DNB booked NOK ${fmt(X.lossQ[1], 0)} m of losses in ${X.lossQ[0]}.
+      Every extra <b>10 bp</b> of losses on its book costs <b>${pp(X.lev.loss(X.lossBase + 10), 2)}</b> of ROE.</p>`;
+
+  // capital
+  const req = capReq();
+  const cet1 = X.cap.cet1_ratio ? X.cap.cet1_ratio[1] * 100 : X.cet1[1];
+  const head = cet1 - req.total, headNok = head / 100 * (X.cap.trea ? X.cap.trea[1] : NaN);
+  const maxX = Math.max(20, Math.ceil(cet1 + 1));
+  const shades = ['#14506b', '#1a6584', '#1f7a9e', '#2390b9', '#4aa7cc', '#77bfdc'];
+  let acc = 0;
+  const segs = req.parts.map((p, i) => { const s = `<div class="seg" style="left:${acc / maxX * 100}%;width:calc(${p[1] / maxX * 100}% - 2px);background:${shades[i]}" title="${esc(p[0])}: ${fmt(p[1], 2)}%">${p[1] >= 1.8 ? fmt(p[1], 1) : ''}</div>`; acc += p[1]; return s; }).join('');
+  $('#slCapital').innerHTML = `<h3>Capital · the payout lever <span class="meta">EBA Pillar 3 hub · ${X.cap.cet1_ratio ? dlong(X.cap.cet1_ratio[0]) : '—'}</span></h3>
+    <div class="lead">CET1 ${pc(cet1, 2)} <span>vs ${pc(req.total, 2)} required: ${pp(head, 2).replace(' pp', '')} pp over, ≈ NOK ${ok(headNok) ? fmt(headNok / 1e9, 0) : '—'} bn</span></div>
+    <div class="capbar">${segs}<div class="cet1" style="left:${cet1 / maxX * 100}%"><span>CET1 ${fmt(cet1, 1)}</span></div>
+      <div class="axis">${[0, 5, 10, 15, 20].filter(t => t <= maxX).map(t => `<span style="left:${t / maxX * 100}%">${t}%</span>`).join('')}</div></div>
+    <div class="legend" style="margin-top:22px">${req.parts.map((p, i) => `<span><i class="dot" style="background:${shades[i]}"></i>${esc(p[0])} ${fmt(p[1], 2)}</span>`).join('')}</div>
+    <p class="note">The headroom above the requirement is what pays the buybacks: NOK 3.79 bn launched with Q3, on top of an ${X.divLast ? fmt(+X.divLast.amount, 2) : '—'} NOK dividend
+      (${X.divPrev ? spc((+X.divLast.amount / +X.divPrev.amount - 1) * 100) : '—'} y/y; ${pc(X.yield)} yield today). Leverage ratio ${X.cap.lev_ratio ? pc(X.cap.lev_ratio[1] * 100) : '—'}.
+      A point more CET1 demanded would cost <b>${pp(X.lev.cet1(1), 2)}</b> of ROE.</p>`;
+
+  // expectations
+  const rec = X.rec;
+  const recCols = [['strong_buy', 'Strong buy', '#2d8f6a'], ['buy', 'Buy', '#3fae83'], ['hold', 'Hold', '#5a6377'], ['sell', 'Sell', '#c06b6b'], ['strong_sell', 'Strong sell', '#a94a4a']];
+  const tot = rec ? recCols.reduce((a, c) => a + (+rec[c[0]] || 0), 0) : 0;
+  $('#slExpect').innerHTML = `<h3>What the market expects <span class="meta">Yahoo consensus, snapshotted daily</span></h3>
+    <div class="lead">Target ${nok(X.tMean)} <span>· median ${nok(X.tMed)} · range ${nok(X.tLo, 0)}–${nok(X.tHi, 0)} · ${X.nAn} analysts</span></div>
+    <div class="viz" id="tgtChart"></div>
+    <div class="legend"><span><i style="background:${C.sl}"></i>price</span><span><i style="background:${C.g2}"></i>mean target</span><span><i style="background:rgba(164,173,191,.18);height:8px"></i>low–high</span><span><i class="dash" style="border-color:${C.ev}"></i>Even's IV</span></div>
+    ${rec ? `<div class="recbar">${recCols.map(c => +rec[c[0]] ? `<div style="width:${rec[c[0]] / tot * 100}%;background:${c[2]};color:#e8eef7" title="${c[1]}: ${rec[c[0]]}">${rec[c[0]]}</div>` : '').join('')}</div>
+      <div class="legend">${recCols.map(c => `<span><i class="dot" style="background:${c[2]}"></i>${c[1]} ${rec[c[0]]}</span>`).join('')}</div>` : ''}
+    <p class="note">EPS consensus ${X.eps27Year}: <b>${fmt(X.eps27, 2)}</b> (${spc(X.epsRev90)} in 90 days), ${X.eps27Year - 1}: ${fmt(X.eps26, 2)}. That is ${fmt(X.price / X.eps27, 1)}× next year's earnings, and an ROE of about
+      <b>${pc(X.roeCons)}</b> on a growing book. The analysts are split: ${rec ? (+rec.strong_buy + +rec.buy) : '—'} buy, ${rec ? rec.hold : '—'} hold, ${rec ? (+rec.sell + +rec.strong_sell) : '—'} sell.</p>`;
+  const tg = X.tgt.filter(t => ok(t.mean));
+  const px = X.hist.filter(p => tg.length && p[2] >= tg[0].d);
+  lineChart($('#tgtChart'), {
+    height: 190, xType: 'date', yFmt: v => fmt(v, 0), tipFmt: v => 'NOK ' + fmt(v, 1),
+    range: { pts: tg.map(t => [ts(t.d), t.lo, t.hi]), fill: 'rgba(164,173,191,.12)' }, series: [
+      { name: 'highest target', color: 'rgba(164,173,191,0)', pts: tg.map(t => [ts(t.d), t.hi]), width: 0.01 },
+      { name: 'lowest target', color: 'rgba(164,173,191,0)', pts: tg.map(t => [ts(t.d), t.lo]), width: 0.01 },
+      { name: 'mean target', color: C.g2, pts: tg.map(t => [ts(t.d), t.mean]), width: 1.6 },
+      { name: 'price', color: C.sl, pts: px.map(p => [p[0], p[1]]), endLabel: true },
+    ],
+    refs: [{ y: X.iv, label: 'Even IV ' + fmt(X.iv, 0), color: C.ev, dash: '4 3' }], mr: 78,
+    yMin: Math.min(X.iv, ...tg.map(t => t.lo)) - 8, yMax: Math.max(...tg.map(t => t.hi)) + 8,
+  });
+
+  // earnings track
+  const tr = $('#slTrack');
+  const rows = X.react.slice(-8);
+  tr.innerHTML = `<h3>Earnings track · beats and reactions <span class="meta">EPS vs consensus · report day vs the market</span></h3>
+    <div class="lead">${X.beats} beats in ${X.withSur.length} <span>· the stock rose on ${X.beatsUp} of them · typical report-day move ±${fmt(X.expMove, 1)}%</span></div>
+    <div class="viz" id="trackChart"></div>
+    <div class="legend"><span><i class="dot" style="background:${C.g2}"></i>EPS surprise vs consensus</span><span><i class="dot" style="background:${C.sl}"></i>report-day move vs the market (x1d)</span></div>
+    <p class="note">${X.lastReact ? `Q3: EPS ${fmt(X.lastReact.act, 2)} against ${fmt(X.lastReact.est, 2)} (${spc(X.lastReact.sur)}), the stock ${spc(X.lastReact.x1)} on the day against the market and ${spc(X.lastReact.x5)} over five.` : ''}
+      DNB beats more often than it rallies: the beats often come from other income, and the market looks through them.</p>
+    ${tableView('Show the numbers', ['Report', 'EPS', 'Consensus', 'Surprise', 'Day', '5 days'], X.react.slice().reverse().map(r => [r.q + ' <span class="src">' + dshort(r.date) + '</span>', ok(r.act) ? fmt(r.act, 2) : '—', ok(r.est) ? fmt(r.est, 2) : '—', spc(r.sur), spc(r.x1), spc(r.x5)]))}`;
+  trackChart($('#trackChart'), rows);
+
+  // flow
+  const ins = X.ins.filter(t => t.side);
+  const lastIns = ins[0];
+  const boardBuys = ins.filter(t => /board|styre/i.test(t.person_role || '') && t.side === 'BUY' && t.price);
+  const seen = new Set(), uniq = boardBuys.filter(t => { const k = t.person_name + t.trade_date; if (seen.has(k)) return false; seen.add(k); return true; });
+  $('#slFlow').innerHTML = `<h3>Flow · who is trading <span class="meta">NewsWeb insiders · Finanstilsynet shorts · the tape</span></h3>
+    <div class="lead">No signal <span>· nothing that leans against the fundamentals</span></div>
+    <dl class="kv">
+      <dt>Insider trades, last 90 days</dt><dd>none <small>· last ${lastIns ? dlong(lastIns.trade_date) : '—'}</small></dd>
+      <dt>Board members' own buys</dt><dd>${uniq.map(t => `${esc(t.person_name.split(' ').slice(-1)[0])} ${fmt(+t.quantity, 0)} @ ${fmt(+t.price, 1)}`).join(' · ') || '—'}</dd>
+      <dt>Disclosed short positions (≥ 0.5%)</dt><dd>${X.si.length ? X.si.map(s => pc(s.short_pct * 100, 2)).join(', ') : 'none'}</dd>
+      <dt>Dark share of volume, 20 sessions</dt><dd>${pc(X.dark20, 2)} <small>· too thin to read</small></dd>
+      <div class="sep"></div>
+      <dt>DNB since the lock</dt><dd>${spc(X.retSince)} <small>· OSEBX ${spc(X.osRetSince)}</small></dd>
+      <dt>Realised volatility, 1 year</dt><dd>${pc(X.vol, 1)}</dd>
+      <dt>${X.next ? X.next.period + ' nowcast (our bank card)' : 'Nowcast'}</dt><dd>${X.now ? `EPS ${fmt(X.now.eps_low, 2)}–${fmt(X.now.eps_high, 2)}, mid ${fmt(X.now.eps_mid, 2)}` : '—'} <small>vs ${X.now ? fmt(X.now.consensus_eps, 2) + ' (' + X.now.consensus_n + ')' : '—'}</small></dd>
+    </dl>
+    <p class="note">The executives' entries on 20 May are DNB's share programme, not open-market buys. The radar scores ${X.next ? 'the ' + X.next.period + ' report' : 'the next report'} for earnings risk in the run-up.
+      The nowcast moves with the policy rate's quarter average (${X.now && X.now.drivers && X.now.drivers.rate ? fmt(X.now.drivers.rate.base, 2) + ' → ' + fmt(X.now.drivers.rate.value, 2) : '—'}).</p>`;
+}
+
+function trackChart(host, rows) {
+  host.innerHTML = '';
+  const W = Math.max(300, host.clientWidth), H = 190, m = { l: 36, r: 8, t: 10, b: 30 };
+  const vals = rows.flatMap(r => [r.sur, r.x1]).filter(ok);
+  const lim = Math.max(4, Math.ceil(Math.max(...vals.map(Math.abs)) / 2) * 2);
+  const Y = lin(-lim, lim, H - m.b, m.t), band = (W - m.l - m.r) / rows.length, bw = Math.min(14, band * 0.28);
+  const svg = S('svg', { viewBox: `0 0 ${W} ${H}`, height: H }, host);
+  niceTicks(-lim, lim, 4).forEach(t => { S('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: t === 0 ? 'var(--axis)' : 'var(--grid)' }, svg);
+    S('text', { x: m.l - 6, y: Y(t) + 3.5, 'text-anchor': 'end', 'font-size': 9.5, fill: 'var(--text4)' }, svg).textContent = (t > 0 ? '+' : '') + t + '%'; });
+  const bar = (cx, v, color) => { if (!ok(v)) return null; const y0 = Y(0), y1 = Y(v), h = Math.max(1, Math.abs(y1 - y0)), top = Math.min(y0, y1), rr = Math.min(4, h / 2);
+    const d = v >= 0 ? `M${cx - bw / 2} ${y0} V${top + rr} Q${cx - bw / 2} ${top} ${cx - bw / 2 + rr} ${top} H${cx + bw / 2 - rr} Q${cx + bw / 2} ${top} ${cx + bw / 2} ${top + rr} V${y0} Z`
+                     : `M${cx - bw / 2} ${y0} V${top + h - rr} Q${cx - bw / 2} ${top + h} ${cx - bw / 2 + rr} ${top + h} H${cx + bw / 2 - rr} Q${cx + bw / 2} ${top + h} ${cx + bw / 2} ${top + h - rr} V${y0} Z`;
+    return S('path', { d, fill: color }, svg); };
+  rows.forEach((r, i) => {
+    const cx = m.l + band * (i + 0.5);
+    bar(cx - bw / 2 - 1, r.sur, C.g2); bar(cx + bw / 2 + 1, r.x1, C.sl);
+    S('text', { x: cx, y: H - 12, 'text-anchor': 'middle', 'font-size': 9.5, fill: 'var(--text3)' }, svg).textContent = r.q;
+    const hit = S('rect', { x: cx - band / 2, y: m.t, width: band, height: H - m.b - m.t, fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', ev => tip(`<div class="h">${r.q} · ${dlong(r.date)}</div>EPS ${ok(r.act) ? fmt(r.act, 2) : '—'} vs ${ok(r.est) ? fmt(r.est, 2) : '—'}: <b>${spc(r.sur)}</b><br>report day vs market <b>${spc(r.x1)}</b> · 5 days ${spc(r.x5)}`, ev));
+    hit.addEventListener('mouseleave', untip);
+  });
+}
+
+/* ── 03 where they meet ── */
+function renderMeet() {
+  // the ROE ruler
+  const ru = $('#stRuler');
+  ru.innerHTML = `<h3>One unit · the ROE each number assumes for ever <span class="meta">fair P/B = (ROE − ${fmt(EVEN.g)}%) / (${fmt(EVEN.coe)}% − ${fmt(EVEN.g)}%) · book NOK ${fmt(X.bv, 1)}</span></h3>
+    <div class="lead">The whole disagreement is <b style="font-weight:700">${fmt(X.eq.price - X.eq.iv, 1)} points of ROE</b>. <span>Even's value assumes DNB settles at ${pc(X.eq.iv)}. The market prices ${pc(X.eq.price)}, about what DNB earns today (${pc(X.roeNorm)}).</span></div>
+    <div class="viz" id="ruler"></div>
+    <div class="legend"><span><i class="dot" style="background:${C.ev}"></i>Even: kjørskurs, bear, base, bull, IV</span><span><i class="dot" style="background:${C.sl}"></i>the market: price, consensus target, consensus EPS</span>
+      <span><i class="dot" style="background:${C.st}"></i>DNB's actual ROE</span><span><i class="dash" style="border-color:${C.g2}"></i>Even's cost of equity</span></div>
+    <p class="note">Even's own numbers are translated on his Q2 book (NOK ${fmt(X.bvLock, 1)}), the market's on the Q3 book. Read this way, his kjørskurs (NOK ${nok(X.kjor)}) asks the market to price DNB
+      at an ROE of <b>${pc(X.eq.kjor)}</b>, <b>below its cost of equity</b>, so a bank that destroys value. A buy at NOK ${nok(X.price)} would need IV ≥ NOK ${nok(X.price / (1 - EVEN.mosReq / 100), 0)}, a <b>${pc(X.roeEq(X.price / (1 - EVEN.mosReq / 100)), 0)}</b> ROE for ever.
+      Only the price can make DNB a buy.</p>`;
+  roeRuler($('#ruler'));
+
+  // the landscape
+  const la = $('#stLand');
+  la.innerHTML = `<h3>The landscape · fair value for every ROE and cost of equity <span class="meta">NOK per share · g <span id="gLab">${fmt(EVEN.g)}</span>%</span></h3>
+    <div class="presets" id="gBtns" style="margin-top:8px">${[1.5, 2.0, 2.5].map(g => `<button type="button" data-g="${g}" class="${g === EVEN.g ? 'on' : ''}">g ${fmt(g)}%</button>`).join('')}</div>
+    <div class="viz" id="land" style="height:330px"></div>
+    <p class="note">Each line is one price. It runs straight because fair P/B is linear in ROE at any given cost of equity. Where the <b>price</b> line crosses DNB's actual ROE, the market's implied cost of equity is
+      <b>${pc(X.priceCoE, 2)}</b>, almost exactly Even's ${pc(EVEN.coe)}. The two methods agree on the discount rate and differ on ROE. If DNB's ROE did fade to the 11.1% in Even's secondary model, the price would imply a
+      ${pc(X.priceCoEfade, 1)} cost of equity, below his ${pc(EVEN.hrr)} hurdle.</p>`;
+  let gNow = EVEN.g;
+  const draw = () => landscape($('#land'), gNow);
+  draw();
+  la.querySelectorAll('#gBtns button').forEach(b => b.addEventListener('click', () => { gNow = +b.dataset.g; la.querySelectorAll('#gBtns button').forEach(x => x.classList.toggle('on', x === b)); $('#gLab').textContent = fmt(gNow); draw(); }));
+
+  // the crux: ROE history
+  const cx = $('#stCrux');
+  cx.innerHTML = `<h3>The crux · does DNB's ROE fade? <span class="meta">quarterly ROE, hand-read</span></h3>
+    <div class="lead">${X.roeQ.filter(p => p[1] >= 14).length} of ${X.roeQ.length} quarters at 14% or more <span>· never below ${fmt(Math.min(...X.roeQ.map(p => p[1])), 1)}%</span></div>
+    <div class="viz" id="roeChart"></div>
+    <p class="note">This is the case for Even's own <b>R107</b> (12 Oct, two weeks after the DNB lock). For a bank whose ROE stays above its cost of equity, the base case should hold that ROE; fading it to CoE + 1–2 pp
+      becomes the bear case. Re-run that way on this year's average (${pc(X.roeNorm)}), DNB is worth about NOK <b>${nok(X.ivR107, 0)}</b>, a margin of ${spc(X.mosR107)}. That is the top of his R111 band: the locked ROE sits between CoE and normalised ROE × a phase cap, and the log doesn't give the cap. Still a pass,
+      but the kjørskurs moves to NOK ${nok(X.kjorR107, 0)} and the exit-review line (P2a, 120% of IV) from ${nok(X.p2a, 0)} to ${nok(X.p2aR107, 0)}.</p>`;
+  const q2t = p => { const y = +p.slice(0, 4), q = +p.slice(5); return Date.UTC(y, q * 3 - 1, 28); };
+  lineChart($('#roeChart'), {
+    height: 210, xType: 'date', yMin: 8, yMax: 20, yFmt: v => v + '%', tipFmt: v => pc(v),
+    series: [{ name: 'ROE', color: C.st, pts: X.roeQ.map(p => [q2t(p[0]), p[1]]), dots: true }],
+    tipX: t => (X.roeQ.find(p => q2t(p[0]) === t) || [''])[0],
+    refs: [
+      { y: X.eq.price, label: 'price ≡ ' + pc(X.eq.price), color: C.sl, dash: '4 3' },
+      { y: X.eq.iv, label: 'Even IV ≡ ' + pc(X.eq.iv), color: C.ev, dash: '4 3' },
+      { y: EVEN.terminalRoe, label: 'fade to ' + pc(EVEN.terminalRoe), color: C.ev, dash: '1 3' },
+      { y: EVEN.coe, label: 'CoE ' + pc(EVEN.coe), color: C.g3, dash: '2 2' },
+    ], mr: 96,
+  });
+
+  renderLevers();
+  renderDelta();
+  renderPrice();
+}
+
+function roeRuler(host) {
+  host.innerHTML = '';
+  const W = Math.max(320, host.clientWidth), H = 150, l = 18, r = 18, yA = 74;
+  const items = [
+    { v: X.eq.kjor, c: C.ev, lab: `kjørskurs ${nok(X.kjor, 0)} ≡ ${pc(X.eq.kjor)}`, side: -1, hollow: true },
+    { v: X.eq.bear, c: C.ev, lab: `bear ≡ ${pc(X.eq.bear)}`, side: -1 },
+    { v: X.eq.base, c: C.ev, lab: `base ≡ ${pc(X.eq.base)}`, side: -1 },
+    { v: X.eq.iv, c: C.ev, lab: `Even IV ≡ ${pc(X.eq.iv)}`, side: 1, big: true },
+    { v: X.eq.bull, c: C.ev, lab: `bull ≡ ${pc(X.eq.bull)}`, side: -1 },
+    { v: X.eq.price, c: C.sl, lab: `price ${nok(X.price, 0)} ≡ ${pc(X.eq.price)}`, side: 1, big: true },
+    { v: X.roeNorm, c: C.st, lab: `DNB ${X.roeYear} ROE ${pc(X.roeNorm)}`, side: -1 },
+    { v: X.eq.target, c: C.sl, lab: `target ${nok(X.tMean, 0)} ≡ ${pc(X.eq.target)}`, side: 1 },
+    { v: X.roeCons, c: C.sl, lab: `consensus EPS ${X.eps27Year} ≈ ${pc(X.roeCons)}`, side: -1, hollow: true },
+  ].filter(i => ok(i.v));
+  const x0 = Math.floor(Math.min(EVEN.coe, ...items.map(i => i.v)) - 0.6), x1 = Math.ceil(Math.max(...items.map(i => i.v)) + 0.6);
+  const X1 = lin(x0, x1, l, W - r);
+  const svg = S('svg', { viewBox: `0 0 ${W} ${H}`, height: H }, host);
+  // value-destroying zone below CoE
+  S('rect', { x: X1(x0), y: yA - 7, width: X1(EVEN.coe) - X1(x0), height: 14, rx: 3, fill: 'rgba(240,96,96,.10)' }, svg);
+  S('text', { x: X1(x0) + 4, y: yA + 3.5, 'font-size': 8.5, fill: 'var(--text4)', 'letter-spacing': '.1em' }, svg).textContent = X1(EVEN.coe) - X1(x0) > 90 ? 'BELOW CoE' : '';
+  S('rect', { x: X1(X.eq.iv), y: yA - 4, width: Math.max(0, X1(X.eq.price) - X1(X.eq.iv)), height: 8, fill: 'rgba(193,68,137,.35)' }, svg);
+  S('line', { x1: l, x2: W - r, y1: yA, y2: yA, stroke: 'var(--axis)' }, svg);
+  S('line', { x1: X1(EVEN.coe), x2: X1(EVEN.coe), y1: yA - 30, y2: yA + 30, stroke: C.g2, 'stroke-dasharray': '3 3' }, svg);
+  for (let t = x0; t <= x1; t++) { S('line', { x1: X1(t), x2: X1(t), y1: yA - 3, y2: yA + 3, stroke: 'var(--axis)' }, svg);
+    S('text', { x: X1(t), y: H - 4, 'text-anchor': 'middle', 'font-size': 9, fill: 'var(--text4)' }, svg).textContent = t + '%'; }
+  for (const side of [-1, 1]) {
+    const its = items.filter(i => i.side === side).map(i => { const w = textW(i.lab, 9.5), px = X1(i.v); return { ...i, px, w, x: Math.min(W - r - w / 2, Math.max(l + w / 2, px)) }; });
+    lanes(its, 10);
+    for (const it of its) {
+      const ly = side < 0 ? yA - 18 - it.lane * 13 : yA + 24 + it.lane * 13;
+      S('line', { x1: it.px, x2: it.px, y1: yA + side * 6, y2: side < 0 ? ly + 3 : ly - 9, stroke: 'var(--text4)', 'stroke-width': .8 }, svg);
+      S('text', { x: it.x, y: ly, 'text-anchor': 'middle', 'font-size': 9.5, fill: it.big ? 'var(--text1)' : 'var(--text2)' }, svg).textContent = it.lab;
+    }
+  }
+  for (const it of items) S('circle', { cx: X1(it.v), cy: yA, r: it.big ? 6 : 4.5, fill: it.hollow ? '#0b0f17' : it.c, stroke: it.hollow ? it.c : '#0b0f17', 'stroke-width': 2 }, svg);
+}
+
+function landscape(host, gPct) {
+  host.innerHTML = '';
+  const W = Math.max(300, host.clientWidth), H = 330, m = { l: 40, r: 14, t: 12, b: 30 };
+  const r0 = 8, r1 = 18, k0 = 7, k1 = 11, g = gPct / 100;
+  const Xr = lin(r0, r1, m.l, W - m.r), Yk = lin(k0, k1, H - m.b, m.t);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cv = document.createElement('canvas'); cv.width = (W - m.l - m.r) * dpr; cv.height = (H - m.t - m.b) * dpr;
+  cv.style.cssText = `position:absolute;left:${m.l}px;top:${m.t}px;width:${W - m.l - m.r}px;height:${H - m.t - m.b}px;border-radius:3px`;
+  host.style.position = 'relative'; host.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  const fv = (roe, k) => X.bv * (roe / 100 - g) / (k / 100 - g) + X.lum;
+  const ramp = [[0, [9, 14, 22]], [0.25, [13, 45, 66]], [0.5, [20, 86, 120]], [0.75, [35, 140, 186]], [1, [150, 214, 240]]];
+  const col = v => { const t = Math.max(0, Math.min(1, (v - 120) / (560 - 120))); let i = 0; while (i < ramp.length - 2 && t > ramp[i + 1][0]) i++;
+    const [a, ca] = ramp[i], [b, cb] = ramp[i + 1], u = (t - a) / (b - a); return ca.map((c, j) => Math.round(c + (cb[j] - c) * u)); };
+  const cw = cv.width, chh = cv.height, img = ctx.createImageData(cw, chh);
+  for (let py = 0; py < chh; py++) { const k = k1 - (py / chh) * (k1 - k0);
+    for (let px = 0; px < cw; px++) { const roe = r0 + (px / cw) * (r1 - r0); const c = col(fv(roe, k)); const o = (py * cw + px) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255; } }
+  ctx.putImageData(img, 0, 0);
+  const svg = S('svg', { viewBox: `0 0 ${W} ${H}`, height: H, style: 'position:relative' }, host);
+  for (let t = r0; t <= r1; t += 2) S('text', { x: Xr(t), y: H - 12, 'text-anchor': 'middle', 'font-size': 9.5, fill: 'var(--text4)' }, svg).textContent = t + '%';
+  S('text', { x: (m.l + W - m.r) / 2, y: H - 1, 'text-anchor': 'middle', 'font-size': 9, fill: 'var(--text3)', 'letter-spacing': '.12em' }, svg).textContent = 'ROE FOR EVER →';
+  for (let t = k0; t <= k1; t += 1) S('text', { x: m.l - 6, y: Yk(t) + 3.5, 'text-anchor': 'end', 'font-size': 9.5, fill: 'var(--text4)' }, svg).textContent = t + '%';
+  S('text', { x: 10, y: (m.t + H - m.b) / 2, 'text-anchor': 'middle', 'font-size': 9, fill: 'var(--text3)', 'letter-spacing': '.12em', transform: `rotate(-90 10 ${(m.t + H - m.b) / 2})` }, svg).textContent = 'COST OF EQUITY →';
+  // clip
+  const clipId = 'lc' + Math.random().toString(36).slice(2, 7);
+  const defs = S('defs', {}, svg); const cp = S('clipPath', { id: clipId }, defs); S('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b }, cp);
+  const gC = S('g', { 'clip-path': `url(#${clipId})` }, svg);
+  // reference lines: Even's CoE, his hurdle
+  S('line', { x1: m.l, x2: W - m.r, y1: Yk(EVEN.coe), y2: Yk(EVEN.coe), stroke: 'rgba(232,238,247,.55)', 'stroke-dasharray': '3 3' }, gC);
+  S('line', { x1: m.l, x2: W - m.r, y1: Yk(EVEN.hrr), y2: Yk(EVEN.hrr), stroke: 'rgba(232,238,247,.25)', 'stroke-dasharray': '1 3' }, gC);
+  S('line', { x1: Xr(X.roeNorm), x2: Xr(X.roeNorm), y1: m.t, y2: H - m.b, stroke: C.st, 'stroke-width': 1.5, opacity: .9 }, gC);
+  // value rays: roe(k) = g + P (k − g)
+  const rays = [
+    { v: X.price, c: '#e8eef7', w: 2, lab: `price ${nok(X.price, 0)}` },
+    { v: X.iv, c: C.ev, w: 2, lab: `Even IV ${nok(X.iv, 0)}` },
+    { v: X.kjor, c: C.ev, w: 1.5, dash: '5 4', lab: `kjørskurs ${nok(X.kjor, 0)}` },
+    { v: X.tMean, c: 'rgba(232,238,247,.6)', w: 1, dash: '2 3', lab: `target ${nok(X.tMean, 0)}` },
+  ];
+  const labs = [];
+  for (const ry of rays) {
+    const P = (ry.v - X.lum) / X.bv, rk = k => 100 * (g + P * (k / 100 - g));
+    S('path', { d: `M${Xr(rk(k0))} ${Yk(k0)} L${Xr(rk(k1))} ${Yk(k1)}`, stroke: '#0b0f17', 'stroke-width': ry.w + 3, opacity: .55, fill: 'none' }, gC);
+    S('path', { d: `M${Xr(rk(k0))} ${Yk(k0)} L${Xr(rk(k1))} ${Yk(k1)}`, stroke: ry.c, 'stroke-width': ry.w, 'stroke-dasharray': ry.dash || '', fill: 'none' }, gC);
+    // label where the ray leaves the top (or the right edge)
+    let lk = k1, lr = rk(k1); if (lr > r1) { lr = r1; lk = 100 * (g + (r1 / 100 - g) / P); }
+    labs.push({ x: Xr(lr), y: Yk(lk), lab: ry.lab, c: ry.c });
+  }
+  labs.sort((a, b) => a.x - b.x).forEach((L, i) => {
+    const ty = Math.max(m.t + 10, L.y + 12) + (i % 2) * 11;
+    const tx = Math.min(W - m.r - 4, Math.max(m.l + 4, L.x - 4));
+    const t = S('text', { x: tx, y: ty, 'text-anchor': 'end', 'font-size': 9.5, fill: '#e8eef7', 'paint-order': 'stroke', stroke: '#0b0f17', 'stroke-width': 3 }, svg); t.textContent = L.lab;
+  });
+  // points
+  const pts = [
+    { r: X.eq.iv, k: EVEN.coe, c: C.ev, lab: 'Even' },
+    { r: X.roeNorm, k: X.priceCoE, c: '#e8eef7', lab: 'market' },
+    { r: X.roeNorm, k: EVEN.coe, c: C.st, lab: 'R107' },
+  ];
+  for (const p of pts) { S('circle', { cx: Xr(p.r), cy: Yk(p.k), r: 5, fill: p.c, stroke: '#0b0f17', 'stroke-width': 2 }, svg); }
+  S('text', { x: Xr(X.roeNorm) + 6, y: H - m.b - 6, 'font-size': 9.5, fill: '#e8eef7', 'paint-order': 'stroke', stroke: '#0b0f17', 'stroke-width': 3 }, svg).textContent = `DNB ${X.roeYear} ${pc(X.roeNorm)}`;
+  S('text', { x: m.l + 6, y: Yk(EVEN.coe) - 5, 'font-size': 9.5, fill: '#e8eef7', 'paint-order': 'stroke', stroke: '#0b0f17', 'stroke-width': 3 }, svg).textContent = `Even's CoE ${pc(EVEN.coe)}`;
+  S('text', { x: m.l + 6, y: Yk(EVEN.hrr) + 12, 'font-size': 9, fill: 'rgba(232,238,247,.7)', 'paint-order': 'stroke', stroke: '#0b0f17', 'stroke-width': 3 }, svg).textContent = `his hurdle ${pc(EVEN.hrr)}`;
+  // hover
+  const hit = S('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+  hit.addEventListener('mousemove', ev => {
+    const b = svg.getBoundingClientRect(), px = (ev.clientX - b.left) * (W / b.width), py = (ev.clientY - b.top) * (H / b.height);
+    const roe = r0 + (px - m.l) / (W - m.l - m.r) * (r1 - r0), k = k1 - (py - m.t) / (H - m.t - m.b) * (k1 - k0), v = fv(roe, k);
+    tip(`<div class="h">ROE ${pc(roe)} · CoE ${pc(k, 2)} · g ${pc(gPct)}</div>fair value <b>NOK ${nok(v, 0)}</b> (P/B ${fmt((v - X.lum) / X.bv, 2)}×)<br>margin vs today's price <b>${spc((v - X.price) / v * 100)}</b> → ${X.decide((v - X.price) / v * 100)}`, ev);
+  });
+  hit.addEventListener('mouseleave', untip);
+}
+
+/* the levers: top-down drivers → sustainable ROE → Even's valuation → his rule */
+function renderLevers() {
+  const el = $('#stLevers');
+  const swapPP = ok(X.swapPath) ? Math.round(X.swapPath * 4) / 4 : -0.75;
+  const L = [
+    { id: 'rate', lab: 'Policy rate, change from today', sub: `the swap curve prices ${bp(X.swapPath * 100)} on NIBOR over 2028–31`, min: -2.5, max: 1, step: 0.25, def: 0, f: v => sgn(v * 100, 0) + ' bp' },
+    { id: 'loss', lab: 'Credit losses, level', sub: `last four quarters ${fmt(X.lossBp, 1)} bp of loans; through a cycle is your assumption`, min: 0, max: 60, step: 1, def: X.lossBase, f: v => fmt(v, 0) + ' bp' },
+    { id: 'cet1', lab: 'CET1 demanded, change', sub: `today ${pc(X.cet1[1])} against ${pc(capReq().total, 2)} required`, min: -1, max: 3, step: 0.25, def: 0, f: v => sgn(v, 2) + ' pp' },
+    { id: 'ci', lab: 'Cost/income, change', sub: `today ${pc(X.ci[1])} · 400 jobs cut with AI, NOK 225 m restructuring`, min: -5, max: 8, step: 0.5, def: 0, f: v => sgn(v, 1) + ' pp' },
+    { id: 'fees', lab: 'Fee income, change', sub: `NOK ${fmt(X.fees4 / 1e3, 1)} bn a year · record fund flows, DNB Carnegie`, min: -30, max: 20, step: 5, def: 0, f: v => sgn(v, 0) + '%' },
+  ];
+  const presets = [
+    { k: 'today', lab: 'Today’s ROE, kept (R107)', v: {} },
+    { k: 'swaps', lab: 'Rates follow the swap curve', v: { rate: swapPP } },
+    { k: 'swaps20', lab: '… and losses at 20 bp', v: { rate: swapPP, loss: 20 } },
+    { k: 'stress', lab: 'Stress', v: { rate: -2, loss: 35, cet1: 1, ci: 3, fees: -15 } },
+  ];
+  el.innerHTML = `<h3>What you have to believe · top-down levers through Even's valuation <span class="meta">after tax ${Math.round(TAX * 100)}%, on common equity NOK ${fmt(X.E / 1e3, 0)} bn</span></h3>
+    <div class="levers">
+      <div>
+        <div class="presets" id="lvPresets">${presets.map(p => `<button type="button" data-k="${p.k}">${p.lab}</button>`).join('')}</div>
+        ${L.map(l => `<div class="lever"><label for="lv_${l.id}">${l.lab}<small>${l.sub}</small></label><output id="lvo_${l.id}"></output>
+          <input type="range" id="lv_${l.id}" min="${l.min}" max="${l.max}" step="${l.step}" value="${l.def}"></div>`).join('')}
+      </div>
+      <div class="lv-out" id="lvOut"></div>
+    </div>
+    <p class="note">Each lever moves DNB's sustainable ROE from this year's ${pc(X.roeNorm)}. The result goes through Even's own bank formula at his cost of equity and growth, then through his rule. Rates use our
+      nowcast's NIM elasticity. Losses act on NOK ${fmt(X.loans / 1e6, 0)} bn of loans. More CET1 means more equity earning the 1-year swap. Costs and fees act on the last four quarters.
+      None of this replaces his scenarios. It shows which macro and sector conditions each of his numbers needs.</p>`;
+  const get = () => Object.fromEntries(L.map(l => [l.id, +$('#lv_' + l.id).value]));
+  const upd = () => {
+    const v = get();
+    const parts = { rate: X.lev.rate(v.rate), loss: X.lev.loss(v.loss), cet1: X.lev.cet1(v.cet1), ci: X.lev.ci(v.ci), fees: X.lev.fees(v.fees) };
+    L.forEach(l => { $('#lvo_' + l.id).innerHTML = `${l.f(v[l.id])}<small>${pp(parts[l.id], 2)}</small>`; });
+    const roe = X.roeNorm + Object.values(parts).reduce((a, b) => a + b, 0);
+    const iv = X.fv(roe), mos = (iv - X.price) / iv * 100, dec = X.decide(mos);
+    const cls = dec === 'PASS' ? 'pass' : dec === 'WATCH' ? 'watch' : 'buy';
+    $('#lvOut').innerHTML = `<div class="roe">${pc(roe, 1)}<small>sustainable ROE</small></div>
+      <div class="viz" id="lvBar"></div>
+      <div class="row"><span>Fair value at CoE ${pc(EVEN.coe)}, g ${pc(EVEN.g)}</span><b>NOK ${nok(iv, 0)}</b></div>
+      <div class="row"><span>Margin of safety at NOK ${nok(X.price)}</span><b>${spc(mos)}</b></div>
+      <div class="row"><span>Even's rule (needs ${pc(EVEN.mosReq)})</span><b><span class="tag ${cls}">${dec}</span></b></div>
+      <div class="row"><span>He would buy at</span><b>NOK ${nok(X.buyAt(iv), 0)}</b></div>
+      <div class="row"><span>Against his locked IV (${nok(X.iv, 0)})</span><b>${spc((iv / X.iv - 1) * 100)}</b></div>`;
+    miniBar($('#lvBar'), roe);
+    presets.forEach(p => { const b = el.querySelector(`[data-k="${p.k}"]`); const pv = { rate: 0, loss: X.lossBase, cet1: 0, ci: 0, fees: 0, ...p.v };
+      b.classList.toggle('on', L.every(l => Math.abs(pv[l.id] - v[l.id]) < 1e-9)); });
+  };
+  L.forEach(l => $('#lv_' + l.id).addEventListener('input', upd));
+  el.querySelectorAll('#lvPresets button').forEach(b => b.addEventListener('click', () => {
+    const p = presets.find(x => x.k === b.dataset.k); const pv = { rate: 0, loss: X.lossBase, cet1: 0, ci: 0, fees: 0, ...p.v };
+    L.forEach(l => { $('#lv_' + l.id).value = pv[l.id]; }); upd();
+  }));
+  upd();
+}
+function miniBar(host, roe) {
+  host.innerHTML = '';
+  const W = Math.max(240, host.clientWidth), H = 58, l = 6, r = 6, y = 26;
+  const x0 = 8, x1 = 18, X1 = lin(x0, x1, l, W - r);
+  const svg = S('svg', { viewBox: `0 0 ${W} ${H}`, height: H }, host);
+  S('rect', { x: X1(x0), y: y - 5, width: X1(EVEN.coe) - X1(x0), height: 10, rx: 3, fill: 'rgba(240,96,96,.12)' }, svg);
+  S('line', { x1: l, x2: W - r, y1: y, y2: y, stroke: 'var(--axis)' }, svg);
+  for (let t = x0; t <= x1; t += 2) S('text', { x: X1(t), y: H - 3, 'text-anchor': 'middle', 'font-size': 9, fill: 'var(--text4)' }, svg).textContent = t + '%';
+  const marks = [[X.eq.iv, C.ev, 'Even'], [X.eq.price, C.sl, 'price']];
+  marks.forEach(([v, c, t], i) => { S('line', { x1: X1(v), x2: X1(v), y1: y - 9, y2: y + 9, stroke: c, 'stroke-width': 2 }, svg);
+    S('text', { x: X1(v), y: y - 12, 'text-anchor': i ? 'start' : 'end', 'font-size': 9, fill: 'var(--text3)' }, svg).textContent = t; });
+  const rv = Math.max(x0, Math.min(x1, roe));
+  S('circle', { cx: X1(rv), cy: y, r: 7, fill: C.st, stroke: '#0b0f17', 'stroke-width': 2 }, svg);
+}
+
+function renderDelta() {
+  const n = X.news;
+  const find = re => n.filter(a => re.test(a.title)).sort((a, b) => a.published_at < b.published_at ? -1 : 1)[0];
+  const link = (a, txt) => a ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(txt || a.title)}</a> <span class="src">${esc(a.source)} · ${dshort(a.published_at)}</span>` : '';
+  const q3 = find(/Quarterly Report DNB Group 3Q26|tjente 12,5/i), bb = find(/Launches NOK3\.79/i), cmd1 = find(/raises profitability target/i), cmd2 = find(/Payout Ratio Above 50/i),
+        cuts = find(/Cut 400 Jobs/i), barc = find(/downgraded to a Sell/i), cmd3 = find(/Key facts: DNB sets 2029/i);
+  const t0 = X.tgtFirst;
+  const rows = [
+    ['Price', `NOK ${nok(EVEN.priceAtLock)}`, `NOK ${nok(X.price)} (${spc(X.retSince)}; OSEBX ${spc(X.osRetSince)})`, 'fl', `margin ${spc(X.mosLock)} → ${spc(X.mosNow)}`],
+    ['ROE', `${pc(EVEN.roeH1)} (H1)`, `${pc(X.roeLast[1])} in ${X.roeLast[0]}; ${X.roeYear} average ${pc(X.roeNorm)}`, 'up', 'holding, not fading'],
+    ['Policy rate', `${pc(X.polNow, 2)} (hiked ${X.polChanges.length ? dshort(X.polChanges[X.polChanges.length - 1][0]) : '—'})`, `${pc(X.polNow, 2)}; 5y swap ${X.curveLock.find(p => p[0] === 5) ? pc(X.curveLock.find(p => p[0] === 5)[1], 2) : '—'} → ${X.swNow ? pc(X.swNow[1], 2) : '—'}`, 'dn', 'cuts priced'],
+    ['Q3 report', 'awaited', q3 ? `EPS ${X.lastReact ? fmt(X.lastReact.act, 2) + ' vs ' + fmt(X.lastReact.est, 2) + ' (' + spc(X.lastReact.sur) + '), ' + spc(X.lastReact.x1) + ' on the day' : ''}<br>${link(q3)}` : '—', 'up', 'beat'],
+    ['Payout', `${EVEN.payout}% in the model`, bb ? `${link(bb, 'NOK 3.79 bn buyback')}` : 'NOK 3.79 bn buyback', 'up', 'capital returned'],
+    ['CMD, London', 'awaited', [cmd1, cmd2, cmd3].filter(Boolean).map(a => link(a)).join('<br>') || '—', 'up', 'targets raised: ROE durability'],
+    ['Costs', '—', cuts ? link(cuts) : '—', 'up', 'C/I lever'],
+    ['Brokers', `mean ${nok(EVEN.brokerMean, 2)} (4 slots)`, `mean ${nok(X.tMean)} (${X.nAn}); ${t0 ? spc((X.tMean / t0.mean - 1) * 100) + ' since ' + dshort(t0.d) : ''}${barc ? '<br>' + link(barc) : ''}`, 'up', 'targets up, opinion split'],
+    [`EPS ${X.eps27Year}e`, '—', `${fmt(X.eps27, 2)} (${spc(X.epsRev90)} in 90 days)`, X.epsRev90 > 1 ? 'up' : X.epsRev90 < -1 ? 'dn' : 'fl', 'revisions'],
+    ['Capital', `CET1 ${X.bm.cet1_ratio_pct ? pc((X.bm.cet1_ratio_pct.find(p => p[0] === '2026Q2') || [0, NaN])[1]) : '—'} (Q2)`, `${pc(X.cet1[1])} (${X.cet1[0]}) vs ${pc(capReq().total, 2)} required`, 'fl', 'headroom ~2 pp'],
+    ['Framework', `${EVEN.fw}, ${EVEN.round}`, 'R112: R107 (durable ROE above CoE → hold it in the base), R111 (rate = max(HRR, CoE))', 'up', 'method change: re-run'],
+  ];
+  $('#stDelta').innerHTML = `<h3>Since the lock · Even's delta protocol, filled by our data <span class="meta">${dlong(EVEN.date)} → ${dlong(X.lastDate)}</span></h3>
+    <div class="scroll-x"><table class="t"><thead><tr><th>Input</th><th>At the lock</th><th>Now</th><th></th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td class="r" style="white-space:nowrap"><span class="arrow-${r[3]}">${r[3] === 'up' ? '▲' : r[3] === 'dn' ? '▼' : '■'}</span> <span class="faint">${r[4]}</span></td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="note">▲ supports a higher value or durable ROE · ▼ argues against it · ■ neutral. The headlines come from our news feed, linked. The figures behind the CMD targets aren't in our data.</p>`;
+}
+
+function renderPrice() {
+  const el = $('#stPrice');
+  el.innerHTML = `<h3>The price against Even's levels <span class="meta">daily close · NOK</span></h3>
+    <div class="lead">${X.aboveP2a} of ${X.sinceN} sessions since the lock closed above his exit-review line <span>(P2a: 120% of IV = ${nok(X.p2a, 0)})</span></div>
+    <div class="viz" id="pxChart"></div>
+    <div class="legend"><span><i style="background:${C.sl}"></i>DNB close</span><span><i class="dash" style="border-color:${C.ev}"></i>Even's levels as locked</span><span><i class="dash" style="border-color:${C.st}"></i>the same levels under R107</span></div>
+    <p class="note">Lowest close in 12 months: NOK ${nok(X.low12[1])} (${dlong(X.low12[2])}), ${pc((X.low12[1] / X.kjor - 1) * 100, 0)} above the kjørskurs. Sessions at or below it: <b>${X.daysBelowKjor}</b>.
+      The exit policy says that for an owner, a close above 120% of IV opens a value-limit review (sell unless IV growth absorbs the premium within 12 months). Under R107 that line moves to NOK ${nok(X.p2aR107, 0)}.</p>`;
+  const h = X.hist.filter(p => p[2] >= '2024-06-01');
+  const q = X.react.filter(r => r.date >= '2024-06-01');
+  lineChart($('#pxChart'), {
+    height: 260, xType: 'date', yFmt: v => fmt(v, 0), tipFmt: v => 'NOK ' + fmt(v, 1),
+    series: [{ name: 'DNB close', color: C.sl, pts: h.map(p => [p[0], p[1]]), endLabel: true }],
+    refs: [
+      { y: X.p2a, label: 'P2a ' + fmt(X.p2a, 0), color: C.ev, dash: '2 3' },
+      { y: X.iv, label: 'IV ' + fmt(X.iv, 0), color: C.ev, dash: '5 3' },
+      { y: EVEN.scen[0].iv, label: 'bear ' + fmt(EVEN.scen[0].iv, 0), color: C.ev, dash: '1 3', opacity: .7 },
+      { y: X.ivR107, label: 'R107 IV ' + fmt(X.ivR107, 0), color: C.st, dash: '5 3' },
+      { y: X.kjorR107, label: 'R107 buy ' + fmt(X.kjorR107, 0), color: C.st, dash: '2 3' },
+      { y: X.kjor, label: 'buy ' + fmt(X.kjor, 0), color: C.ev, dash: '2 3' },
+    ], mr: 82, yMin: X.kjor - 12,
+    xBands: [{ x0: ts(LOCK), x1: h.length ? h[h.length - 1][0] : ts(LOCK), fill: 'rgba(193,68,137,.06)' }],
+    marks: [{ x: ts(LOCK), label: 'lock', color: C.st }],
+    tipExtra: xn => { const r = q.find(z => Math.abs(ts(z.date) - xn) < 864e5 * 1.5); return r ? `<div style="margin-top:4px">${r.q} report: ${spc(r.x1)} vs market</div>` : ''; },
+  });
+}
+
+/* ── 04 the call ── */
+function drift() {
+  const items = [];
+  const add = (s, lab, d) => items.push({ s, lab, d });
+  add(X.epsRev90 > 1 ? 1 : X.epsRev90 < -1 ? -1 : 0, `EPS ${X.eps27Year} revisions`, spc(X.epsRev90) + ' / 90 d');
+  const last4 = X.withSur.slice(-4); const b4 = last4.filter(r => r.sur > 0).length;
+  add(b4 >= 3 ? 1 : b4 <= 1 ? -1 : 0, 'Beats, last four reports', b4 + ' of ' + last4.length);
+  const tchg = X.tgtFirst ? (X.tMean / X.tgtFirst.mean - 1) * 100 : NaN;
+  add(tchg > 2 ? 1 : tchg < -2 ? -1 : 0, 'Consensus target', spc(tchg) + ' since ' + (X.tgtFirst ? dshort(X.tgtFirst.d) : '—'));
+  const nsp = X.now ? +X.now.surprise_pct : NaN;
+  add(nsp > 2 ? 1 : nsp < -2 ? -1 : 0, (X.now ? X.now.period : 'Next') + ' nowcast vs consensus', spc(nsp));
+  const s5l = X.curveLock.find(p => p[0] === 5), dsw = X.swNow && s5l ? (X.swNow[1] - s5l[1]) * 100 : NaN;
+  add(dsw < -15 ? -1 : dsw > 15 ? 1 : 0, 'Rates: 5y swap since the lock', bp(dsw));
+  add(X.creditRead === 'hot' ? -1 : 0, 'Norway’s credit cycle', X.creditRead);
+  const reqT = capReq().total, head = X.cet1[1] - reqT;
+  add(head >= 1.5 ? 1 : head < 0.75 ? -1 : 0, 'Capital headroom over requirement', pp(head, 1));
+  add(0, 'Insiders, shorts, dark flow', 'nothing');
+  const sum = items.reduce((a, i) => a + i.s, 0);
+  const dir = sum >= 2 ? 'bull' : sum <= -2 ? 'bear' : 'mixed';
+  return { items, sum, dir };
+}
+function stereoCall() {
+  const gate = X.decide(X.mosNow), dr = drift();
+  let headline, sub;
+  if (gate === 'PASS') { headline = dr.dir === 'bear' ? 'Avoid' : 'Pass for new money'; sub = dr.dir === 'bear' ? 'review if owned' : dr.dir === 'bull' ? 'hold if owned · re-run under R107' : 'hold if owned'; }
+  else if (gate === 'WATCH') { headline = 'Watch'; sub = dr.dir === 'bull' ? 're-run if the evidence lifts IV ≥ 10%' : 'alert at kjørskurs'; }
+  else { headline = 'Buy'; sub = dr.dir === 'bear' ? 'on confirmation, after the next report' : dr.dir === 'bull' ? 'now, sized by the 6A matrix' : 'sized by the 6A matrix'; }
+  const driftLine = dr.dir === 'bull' ? `Earnings evidence points up (${dr.items.filter(i => i.s > 0).length} of ${dr.items.length} items positive): beats, upward revisions, a buyback. The rate path points down.`
+    : dr.dir === 'bear' ? 'The evidence points down.' : 'The evidence is mixed.';
+  return { gate, drift: dr, headline, sub, driftLine };
+}
+function renderCall() {
+  const call = stereoCall(), dr = call.drift;
+  const rows = ['BUY', 'WATCH', 'PASS'], cols = ['bear', 'mixed', 'bull'];
+  const cell = {
+    'BUY|bear': ['Buy on confirmation', 'wait for the next report'], 'BUY|mixed': ['Buy', 'size by the 6A matrix'], 'BUY|bull': ['Buy now', 'full size in the 6A band'],
+    'WATCH|bear': ['Watch', 'alert at kjørskurs'], 'WATCH|mixed': ['Watch', 'alert at kjørskurs'], 'WATCH|bull': ['Watch · re-run', 'if evidence lifts IV ≥ 10%'],
+    'PASS|bear': ['Avoid', 'owners: exit review (P1/P2)'], 'PASS|mixed': ['Pass', 'hold if owned'], 'PASS|bull': ['Pass for new money', 'hold if owned · re-underwrite'],
+  };
+  const g = call.gate === 'STRONG BUY' ? 'BUY' : call.gate;
+  $('#callMatrix').innerHTML = `<h3>The rule · Even's gate × our evidence <span class="meta">rows: NEF 6C · columns: Stereo drift</span></h3>
+    <div class="matrix"><div class="h"></div>${cols.map(c => `<div class="h">${c === 'mixed' ? 'mixed' : 'toward ' + c}</div>`).join('')}
+      ${rows.map(r => `<div class="rh">${r}</div>${cols.map(c => `<div class="c ${r === g && c === dr.dir ? 'on' : ''}"><b>${cell[r + '|' + c][0]}</b>${cell[r + '|' + c][1]}</div>`).join('')}`).join('')}</div>
+    <p class="note">The gate is his rule as written: a margin of safety of ${pc(EVEN.mosReq)} for a buy. The evidence only chooses the action inside a row. It never moves DNB to another row.</p>`;
+  $('#callDrift').innerHTML = `<h3>The evidence since the lock <span class="meta">+1 / 0 / −1 each · sum ${sgn(dr.sum, 0)} → toward ${dr.dir}</span></h3>
+    <div class="drift">${dr.items.map(i => `<div><span class="s ${i.s > 0 ? 'p' : i.s < 0 ? 'n' : 'z'}">${i.s > 0 ? '+1' : i.s < 0 ? '−1' : '0'}</span><span>${esc(i.lab)}</span><span class="d">${esc(i.d)}</span></div>`).join('')}</div>
+    <p class="note">Thresholds (v0.1, ours): revisions and targets ±1–2%, nowcast ±2%, 5y swap ±15 bp, headroom ≥ 1.5 pp. Sum ≥ +2 is toward bull, ≤ −2 toward bear. Graded later against forward returns from the next close, as the radar is.</p>`;
+  $('#callFinal').innerHTML = `<h3>The call for DNB <span class="meta">${dlong(X.lastDate)} · NOK ${nok(X.price)}</span></h3>
+    <div class="verdict"><span class="v">${call.headline}</span><span class="s" style="font-size:13px;color:var(--text2)">${call.sub}</span></div>
+    <ul class="triggers">
+      <li><span><b>Don't buy at ${nok(X.price, 0)}.</b> Even's gate is ${fmt(EVEN.mosReq - X.mosNow, 0)} points away: a margin of ${spc(X.mosNow)} against the ${pc(EVEN.mosReq)} he demands. Re-run under R107 it is ${spc(X.mosR107)}. No credible ROE opens it: at this price a buy needs ${pc(X.roeEq(X.price / (1 - EVEN.mosReq / 100)), 0)} for ever.</span></li>
+      <li><span><b>Hold if owned.</b> No P1 or P2 trigger. The price is ${pc(X.price / X.iv * 100, 0)} of his locked IV, just under the 120% review line (NOK ${nok(X.p2a, 0)}); it closed above it on ${X.aboveP2a} of ${X.sinceN} sessions since the lock. Under R107 the line is NOK ${nok(X.p2aR107, 0)}, so that review would be a false alarm.</span></li>
+      <li><span><b>Re-run the analysis now, before ${X.next ? dshort(X.next.planned_date) : 'the next report'}.</b> Three things have changed since the lock: the framework (R107, R111), the Q3 report and the CMD. The verdict won't change. The kjørskurs (${nok(X.kjor, 0)} → ${nok(X.kjorR107, 0)}) and the exit line will.</span></li>
+      <li><span><b>Alerts:</b> close ≤ NOK ${nok(X.watchAt(X.ivR107), 0)} (watch zone, R107) · ≤ ${nok(X.kjorR107, 0)} (buy, R107) · ≤ ${nok(X.kjor, 0)} (buy, as locked) · ≥ ${nok(X.p2a, 0)} (owners' review, as locked). Our ntfy alerts can carry them.</span></li>
+      <li><span><b>Watch the two levers that decide the argument:</b> the swap curve (it prices ${bp(X.swapPath * 100)}, about ${pp(X.lev.rate(X.swapPath), 1)} of ROE) and the credit cycle (every 10 bp of losses is ${pp(X.lev.loss(X.lossBase + 10), 1)}). Both together take ROE to about ${pc(X.roeNorm + X.lev.rate(X.swapPath) + X.lev.loss(20), 1)}, between Even's ${pc(X.eq.iv)} and the market's ${pc(X.eq.price)}.</span></li>
+      <li><span><b>Next checkpoint: ${X.next ? X.next.period + ' report, ' + dlong(X.next.planned_date) : '—'}.</b> Our nowcast says EPS ${X.now ? fmt(X.now.eps_mid, 2) : '—'} (${X.now ? fmt(X.now.eps_low, 2) + '–' + fmt(X.now.eps_high, 2) : '—'}) against ${X.now ? fmt(X.now.consensus_eps, 2) : '—'}. A typical report day moves ±${fmt(X.expMove, 1)}%. Both of us grade the call afterwards: Even's T+12 fasit and our forward returns.</span></li>
+    </ul>`;
+}
+
+/* ── 05 the method ── */
+function renderMethod() {
+  $('#flow').innerHTML = `
+    <div class="col sl"><h4><span class="who-sl"></span>Top-down · slensvik · daily</h4><ol>
+      <li><b>The world:</b> policy rates, swap curves, FX, commodities, a risk regime</li>
+      <li><b>The country:</b> SSB's credit ladder: bankruptcies, liens, unemployment, house prices</li>
+      <li><b>The sector:</b> Pillar 3 for every Nordic bank: capital, models, credit quality</li>
+      <li><b>The market:</b> consensus snapshots, targets, insiders, shorts, dark flow, the tape</li>
+      <li><b>The events:</b> report calendar, nowcasts, report reactions, earnings risk</li>
+      <li><b>The grading:</b> forward returns from the next close, against same-size peers</li></ol></div>
+    <div class="col st"><h4><span class="who-st"></span>Stereo · four layers, one call</h4>
+      <div class="layer"><span class="owner">Even</span><div class="ln">1 · Worth</div><div class="lt">What is it worth? Is the price low enough?</div><div class="ld">BQS, FCS, scenarios, IV, margin of safety. The gate. We feed it live price, consensus and capital, so MoS, E[avk] and the distance to kjørskurs are always current.</div></div>
+      <div class="layer"><span class="owner">both</span><div class="ln">2 · Priced</div><div class="lt">What does the price assume?</div><div class="ld">Translate price and IV into one driver: ROE for a bank, NOPAT growth for the rest (his 5B2 implied expectation). The gap between the two is the argument.</div></div>
+      <div class="layer"><span class="owner">slensvik</span><div class="ln">3 · Drivers</div><div class="lt">Is the world moving toward his bear or his bull?</div><div class="ld">Top-down levers on the driver (rates, losses, capital, costs) and the evidence since the lock. A move past ±10% of IV opens his delta protocol.</div></div>
+      <div class="layer"><span class="owner">slensvik</span><div class="ln">4 · Timing</div><div class="lt">When?</div><div class="ld">Next report, nowcast against consensus, earnings risk, flow. Inside the gate only: timing never buys what the gate refuses.</div></div>
+    </div>
+    <div class="col ev"><h4><span class="who-ev"></span>Bottom-up · Even · per report</h4><ol>
+      <li><b>Documents:</b> annual and quarterly reports, CMDs, remuneration reports, debt documents</li>
+      <li><b>Quality:</b> five modules → BQS, by company type</li>
+      <li><b>Confidence:</b> FCS → how much margin to demand</li>
+      <li><b>Value:</b> three scenarios → IV, the sector method (9.2 for banks)</li>
+      <li><b>Rule:</b> MoS against the requirement → verdict, kjørskurs, position size</li>
+      <li><b>Discipline:</b> stop points, lock log, falsifiers, the delta protocol, T+12 fasit</li></ol></div>`;
+  $('#feeds').innerHTML = `<h3>What each side gives the other</h3>
+    <div class="scroll-x"><table class="t"><thead><tr><th>slensvik → Even</th><th>Even → slensvik</th></tr></thead><tbody>
+      <tr><td>The live sheet: price, MoS, E[avk], distance to kjørskurs every day, for every name in his log</td><td>An anchor. We have no intrinsic value, so we can't say "cheap"</td></tr>
+      <tr><td>16-analyst consensus, targets and revisions, snapshotted daily (he logs 4 broker slots by hand)</td><td>The margin-of-safety discipline: a rule that says no</td></tr>
+      <tr><td>Capital stack, credit ladder, swap curve, pricing: the inputs behind his bank scenarios</td><td>Quality (BQS): what the market data can't see</td></tr>
+      <tr><td>Report calendar and nowcasts, so the delta protocol runs on the day, not when he next opens the case</td><td>Falsifiers with thresholds we can monitor and alert on</td></tr>
+      <tr><td>Point-in-time grading: next-close entry, peer-relative, frozen before the event</td><td>Scenario probabilities: a distribution where we have point estimates</td></tr>
+    </tbody></table></div>
+    <p class="note">${OVERLAP.length} of the companies in his log trade in Oslo and run on our pipeline. Stereo can do each of them the way it does DNB:</p>
+    <div class="tickers">${OVERLAP.map(t => X.isinOf[t] ? `<a href="dossier.html?isin=${X.isinOf[t]}" class="${t === 'DNB' ? 'on' : ''}" title="Open the dossier">${t}</a>` : `<a class="${t === 'DNB' ? 'on' : ''}">${t}</a>`).join('')}</div>`;
+  $('#questions').innerHTML = `<h3>Questions for Even</h3>
+    <ol class="qs">
+      <li><span><b>R107 on DNB.</b> ROE has been 14% or more in ${X.roeQ.filter(p => p[1] >= 14).length} of ${X.roeQ.length} quarters. Does DNB qualify as "durably above CoE", and should the base be re-locked (IV ≈ ${nok(X.ivR107, 0)})?</span></li>
+      <li><span><b>Same CoE, different ROE.</b> The market's implied cost of equity at today's ROE is ${pc(X.priceCoE, 2)}, against your ${pc(EVEN.coe)}. Is the real argument the fade, and what evidence would settle it?</span></li>
+      <li><span><b>Is a bank ever a buy?</b> Your kjørskurs is ${pc(X.eq.kjor)} ROE for ever, below CoE. Outside a crisis that never prints (${X.daysBelowKjor} sessions in 12 months). Is 36.5% right for a 1.7× P/B bank, or is this your 8D over-conservatism check firing?</span></li>
+      <li><span><b>Which top-down moves may re-mark a lock between analyses?</b> Price yes. What about the swap curve (rates) and the credit ladder (losses) through the levers, without breaking your stop-point discipline?</span></li>
+      <li><span><b>One track record.</b> Your T+12 fasit and our forward returns, on the same calls, from the same day. Which ${OVERLAP.length - 1} names next?</span></li>
+    </ol>`;
+}
+
+function renderFoot(snap) {
+  $('#foot').innerHTML = `<p><b>Sources.</b> Even's lock: his analysis log v44 (row DNB_2026-09-28_R91) and NEF v4.100 (5I, 3D, 9.2, Vedlegg B), transcribed as logged. Live: api.slensvik.com (latest_price, price_history,
+    analyst_consensus / target_snapshot / rec_latest, consensus_snapshot, report_reactions, report_calendar, nowcast_latest, bank_metrics (hand-read), nordic_metrics (EBA Pillar 3 hub), financials_key,
+    dividends, insider_trades, short_interest, dark_flow_summary, world_history / world_board, company_news). ${snap && snap.built ? 'Fallback snapshot built ' + esc(snap.built) + '.' : ''}</p>
+    <p><b>Ours, not Even's:</b> the ROE translation, R107 re-run, levers, drift score and the call. Book value per share NOK ${fmt(X.bv, 1)} = Q3 equity (Yahoo) − AT1 (hub tier 1 − CET1, NOK ${fmt(X.at1 / 1e9, 1)} bn) − minorities, over
+    ${fmt(SHARES / 1e6, 1)} m shares (Even's live sheet, 16 Oct; buybacks since are small). Luminor add-on as Even logged it. This is a working page for a conversation, not investment advice. Unlisted and noindex.</p>`;
+}
+
+/* ═══ BOOT ═══════════════════════════════════════════════════════════════════ */
+let LOADED = null;
+function renderAll() {
+  renderHero(); renderEven(); renderWorld(); renderMeet(); renderCall(); renderMethod(); renderFoot(LOADED.snap);
+  window.STEREO = { X, EVEN, SRC };
+}
+(async () => {
+  try {
+    LOADED = await load();
+    X = derive(LOADED.D);
+    pillData(LOADED.missing, LOADED.snap);
+    renderAll();
+    document.documentElement.dataset.ready = '1';
+  } catch (e) {
+    console.error(e);
+    $('#callCard').innerHTML = `<div class="empty">Could not load: ${esc(e.message)}</div>`;
+  }
+  // rail scrollspy
+  const links = [...document.querySelectorAll('.rail-links a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  const spy = () => { let i = 0; secs.forEach((s, j) => { if (s && s.getBoundingClientRect().top < 140) i = j; }); links.forEach((a, j) => a.classList.toggle('on', j === i)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+  let rw = innerWidth, rt = null;
+  addEventListener('resize', () => { if (Math.abs(innerWidth - rw) < 30) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if (X) renderAll(); }, 250); });
+})();
+</script>
+</body>
+</html>

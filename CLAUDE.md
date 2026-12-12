@@ -204,6 +204,22 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   scrolling never finishes in headless Chrome, so chapters further down don't initialise — set
   `document.documentElement.style.scrollBehavior = 'auto'` and `scrollIntoView({behavior: 'instant'})` first.
 
+- `stereo.html` — **Stereo** (2026-12-12), DNB read from both ends for Jonas's meeting with his friend Even. **Unlisted on
+  purpose**, like Tella: nothing links to it (not the nav's `NAV_PAGES`, not `K_PAGES` in `intel.js`, not the landing page) and
+  it carries `noindex, nofollow`. Bottom-up = Even's Nordic Equity Framework (NEF v4.100): his DNB lock of 28.09.2026 (R91,
+  analysis log v44) is the `EVEN` object in the page, transcribed by hand. It is his work, so don't change his numbers;
+  re-mark them against live data. Top-down = 21 live API requests (`PATHS`, between `/*PATHS*/` and `/*END PATHS*/`), each
+  falling back to `data/stereo/dnb-snapshot.json`, written by ENEXT `research/stereo/snapshot.py`, which reads the
+  request list out of the page. `?snapshot=1` forces the fallback. The one translation: fair P/B = (ROE − g)/(CoE − g) at
+  Even's CoE 9.1% and g 2.0% turns every price into a perpetual ROE (`X.roeEq`, his numbers on the Q2 book, the market's on
+  Q3). Book value per share = Yahoo equity − AT1 (hub tier 1 − CET1) − minorities over 1,448.3 m shares (his live sheet).
+  Chapters: hero (convergence column + the call) → 01 his NEF lock (verdict, BQS, profile, scenarios, the MoS stack rebuilt
+  from NEF 5I/3D) → 02 top-down (swap curve + 1-year forwards, credit tiles, capital stack, consensus, earnings track,
+  flow) → 03 where they meet (ROE ruler, the ROE × CoE landscape, quarterly ROE vs his R107, the levers that push top-down
+  drivers through his formula and rule, the delta table with headlines, the price against his levels and the P2a line) →
+  04 the call (his 6C gate × our drift score, Stereo rules v0.1) → 05 the method. Colours: banks.html's validated palette,
+  Even `#cb7f00`, slensvik `#23a2d5`, derived `#c14489`. Extending to another of his names means a new `EVEN` lock; the bank
+  maths (9.2, capital, levers) only fits banks.
 - `strikk/` — **Tella** (2026-12-03), a Norwegian knitting workshop: AI-designed patterns that are checked stitch by stitch,
   calculators, a project log, and later yarn. **Semi-hidden on purpose**: nothing on the market site links to it (not the nav,
   not the ⌘K palette in `intel.js`, not the landing page) and every page carries `noindex, nofollow`. Keep it that way until
