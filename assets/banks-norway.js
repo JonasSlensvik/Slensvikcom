@@ -18,7 +18,10 @@
     'cr.no.bankrupt', 'cr.no.bankrupt_primary', 'cr.no.bankrupt_manufacturing', 'cr.no.bankrupt_construction', 'cr.no.bankrupt_trade',
     'cr.no.bankrupt_transport', 'cr.no.bankrupt_hospitality', 'cr.no.bankrupt_ict', 'cr.no.bankrupt_realestate', 'cr.no.bankrupt_professional',
     'cr.no.unemployment', 'cr.no.house_prices', 'cr.no.hh_mortgages', 'cr.no.hh_cards', 'cr.no.hh_unsecured', 'cr.no.rate_new_mortgage',
-    'cr.no.rate_new_other'];
+    'cr.no.rate_new_other',
+    // inside the banks (T-28): savings banks' IFRS 9 allowances by stage over their loans, and the lending survey's loss factors
+    'cr.no.ecl_savings_s2', 'cr.no.ecl_savings_s3', 'cr.no.loans_savings',
+    'cr.no.nbls_corp_f_losses', 'cr.no.nbls_corp_f_losses_next', 'cr.no.nbls_hh_f_losses', 'cr.no.nbls_hh_f_losses_next'];
   const MARKET = ['pol.no', 'nor.salmon', 'cmd.brent', 'pwr.no2', 'sh.bdry'];
   const BANKS = ['DNB', 'SB1NO', 'MING', 'NONG', 'SPOL', 'SBNOR', 'MORG', 'HELG', 'SOAG', 'RING', 'SPOG', 'PARB', 'INSTA', 'KRAB',
                  'JAREN', 'SKUE', 'MELG', 'AURG', 'BIEN', 'GRONG', 'NISB', 'SNOR', 'ROGS', 'SOGN', 'TINDE', 'TRSB', 'VVL', 'HSPG', 'HGSB', 'AASB'];
@@ -176,8 +179,41 @@
       lag: 'Liens lead by <b>~11 months</b> (r 0.33); rates by <b>41</b>. The 2022–23 hikes land around now.' },
     { id: 'cr.no.bankrupt', name: 'Business bankruptcies', sub: 'all enterprises · SSB 07218', kind: 'count',
       lag: 'Rates → peak <b>18 months</b> later: the fastest rung, and it pulls households after it.' },
+    { id: 'cr.no.ecl_savings_s3', name: 'Inside the banks', sub: 'savings banks\' stage 3 per loan · SSB 07880', kind: 'book' },
   ];
-  const LINKS = ['→ defaults start', '~10 months', 'about the same time', 'parallel rung · leads household liens by ~6 months'];
+  const LINKS = ['→ defaults start', '~10 months', 'about the same time', 'parallel rung · leads household liens by ~6 months',
+                 'onto the banks\' books · monthly, before the quarter\'s reports'];
+  // the banks' own books: an allowance over savings banks' loans, bp, 3-month average (bank loans swing with DNB's repos,
+  // so the savings banks, not all banks: ENEXT docs/banks.md → Inside the banks)
+  function perLoan(id) {
+    const a = monthly(id), l = monthly('cr.no.loans_savings'), r = new Map(), out = [];
+    for (const [k, v] of a) { const d = l.get(k); if (d > 0) r.set(k, 1e4 * v / d); }
+    for (const k of r.keys()) {
+      const xs = [0, -1, -2].map((i) => r.get(ymShift(k, i))).filter((v) => v != null);
+      if (xs.length === 3) out.push({ k, t: kToT(k), v: mean(xs) });
+    }
+    return out;
+  }
+  function yoyOf(series) {         // y/y change of a level series, keeping the level as .bp
+    const m = new Map(series.map((p) => [p.k, p.v]));
+    return series.filter((p) => m.get(ymShift(p.k, -12)) > 0).map((p) => ({ ...p, bp: p.v, v: (p.v / m.get(ymShift(p.k, -12)) - 1) * 100 }));
+  }
+  const qName = (k) => k ? `${k.slice(0, 4)}Q${Math.ceil(+k.slice(5, 7) / 3)}` : '—';
+  const net = (v) => v == null || isNaN(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(v % 1 ? 2 : 0);
+  function bookText() {            // stage 2 beside it, the lending survey's loss factors under it
+    const s2 = yoyOf(perLoan('cr.no.ecl_savings_s2')), s2n = last(s2);
+    const f = (id) => last(levels(id));
+    const cl = f('cr.no.nbls_corp_f_losses'), cn = f('cr.no.nbls_corp_f_losses_next');
+    const hl = f('cr.no.nbls_hh_f_losses'), hn = f('cr.no.nbls_hh_f_losses_next');
+    const lo = levels('cr.no.nbls_corp_f_losses').reduce((m, p) => !m || p.v < m.v ? p : m, null);
+    const st = (r) => !r || !r.v ? 'muted' : r.v < 0 ? 'warm' : 'cool';   // ~20–30 banks answer: a regime flag, so only its sign
+    return (s2n ? `Allowances over loans, 3-month average. Stage 2: <b>${s2n.bp.toFixed(1)} bp</b>, <span class="${stress(s2n.v, false)}">${sgn(s2n.v)}</span> y/y.<br>` : '') +
+      (cl || hl ? `Lending survey ${esc(qName((cl || hl).k))}, losses as a reason to tighten: companies <b class="${st(cl)}">${net(cl && cl.v)}</b>` +
+        `${cn ? ` (next <b class="${st(cn)}">${net(cn.v)}</b>)` : ''}, households <b class="${st(hl)}">${net(hl && hl.v)}</b>` +
+        `${hn ? ` (next <b class="${st(hn)}">${net(hn.v)}</b>)` : ''}, below 0 = tightened` +
+        (lo && lo.v < 0 ? `; the most since ${esc(levels('cr.no.nbls_corp_f_losses')[0].k.slice(0, 4))}: ${net(lo.v)} (companies, ${esc(qName(lo.k))})` : '') +
+        '. Lead on reported losses not yet tested.' : '');
+  }
 
   function renderLadder() {
     const box = $('#ladderBox'); const pol = monthly('pol.no'); const polNow = last([...pol.values()]);
@@ -189,14 +225,17 @@
       <div class="lg">Rate rises reach the rungs below <b>18–41 months</b> later; cuts take as long to help.</div></div>`;
     const states = [];
     RUNGS.forEach((g, i) => {
-      const series = g.kind === 'level' ? yoyLevel(g.id) : yoy12(g.id);
+      const book = g.kind === 'book';
+      const series = book ? yoyOf(perLoan(g.id)) : g.kind === 'level' ? yoyLevel(g.id) : yoy12(g.id);
       const now = last(series); const st = g.ended ? 'na' : stress(now && now.v, false);
       if (!g.ended && now) states.push([g, now, st]);
-      const sp = spark(series.slice(g.kind === 'level' ? 0 : -72), g.ended ? 'var(--text4)' : CLR[st], { zero: true });
+      const sp = book ? spark(perLoan(g.id).slice(-60), CLR[st]) : spark(series.slice(g.kind === 'level' ? 0 : -72), g.ended ? 'var(--text4)' : CLR[st], { zero: true });
+      const rd = book ? `${now ? now.bp.toFixed(1) : '—'}<small>bp · ${now ? sgn(now.v) : '—'} y/y · ${monthName(now && now.k)}</small>`
+        : `${now ? sgn(now.v) : '—'}<small>${g.ended ? 'last ' + monthName(now && now.k) : (g.kind === 'level' ? '3m avg y/y · ' : '12m total y/y · ') + monthName(now && now.k)}</small>`;
       html += `<div class="rung${g.ended ? ' ended' : ''}"><div class="bar" style="--rc:${CLR[st]}"></div>
         <div><div class="nm">${esc(g.name)}</div><div class="sb">${esc(g.sub)}</div></div>
-        <div class="rd num ${g.ended ? 'faint' : st}">${now ? sgn(now.v) : '—'}<small>${g.ended ? 'last ' + monthName(now && now.k) : (g.kind === 'level' ? '3m avg y/y · ' : '12m total y/y · ') + monthName(now && now.k)}</small></div>
-        <div class="sp">${sp}</div><div class="lg">${g.lag}</div></div>`;
+        <div class="rd num ${g.ended ? 'faint' : st}">${rd}</div>
+        <div class="sp">${sp}</div><div class="lg">${book ? bookText() : g.lag}</div></div>`;
       if (i < RUNGS.length - 1) html += `<div class="link">${esc(LINKS[i])}</div>`;
     });
     box.innerHTML = html;
@@ -409,6 +448,70 @@
     return `<span title="${esc(tip)}">${(+n.eps_mid).toFixed(2)}${n.consensus_eps != null ? ` <span class="faint">vs ${(+n.consensus_eps).toFixed(2)}</span>` : ''}` +
       `${sp != null && Math.abs(sp) < 200 ? ` <span class="${cls}">${sp >= 0 ? '+' : '−'}${Math.abs(sp).toFixed(0)}%</span>` : ''}</span>`;
   }
+  // ── staff: FTEs, cost and income per FTE (api.bank_fte, ENEXT sql/banks_fte.sql; T-04) ──
+  // structural jumps the view's header names: mergers and sales move the FTE count, they are not hiring or cuts
+  const FTE_JUMPS = { SB1NO: { '2024Q4': 'the merger of SR-Bank and Sørlandet', '2026Q3': 'the sale of 55 % of a subsidiary' },
+                      SKUE: { '2024Q3': 'a merger', '2025Q4': 'a merger' } };
+  let FTE = {}, FTE_NEWEST = null;
+  const qIdx = (p) => +p.slice(0, 4) * 4 + +p.slice(-1);
+  function fteBuild(rows) {
+    FTE = {};
+    for (const r of rows || []) (FTE[r.ticker] ||= []).push({ ...r, fte: r.fte == null ? null : +r.fte });
+    for (const [t, rs] of Object.entries(FTE)) {
+      rs.sort((a, b) => a.period < b.period ? -1 : 1);
+      const at = Object.fromEntries(rs.map((r) => [qIdx(r.period), r]));
+      // implausible: under 5 FTEs (a figure in thousands), cost per FTE outside the reader's NOK 0.5–6 m, or a lone spike
+      for (const r of rs) r.bad = !(r.fte >= 5) || (r.cost_per_fte_mnok != null && (+r.cost_per_fte_mnok < 0.5 || +r.cost_per_fte_mnok > 6));
+      for (const r of rs) {
+        const i = qIdx(r.period), p = at[i - 1], n = at[i + 1];
+        const nb = [p, n].filter((x) => x && !x.bad).map((x) => x.fte);
+        if (!r.bad && nb.length === 2 && (r.fte * 1.25 < Math.min(...nb) || r.fte > 1.25 * Math.max(...nb))) r.bad = true;
+      }
+      for (const r of rs) {
+        const i = qIdx(r.period), p = at[i - 1], y = at[i - 4];
+        r.perOk = !r.bad && !(p && p.bad);              // per FTE uses the mean of this and the last quarter's FTEs
+        r.yoyOk = !r.bad && !!y && !y.bad && r.fte_yoy_pct != null;
+        r.jump = Object.entries(FTE_JUMPS[t] || {}).filter(([q]) => qIdx(q) > i - 4 && qIdx(q) <= i).map(([q, why]) => `${q}: ${why}`).join('; ');
+        if (!FTE_NEWEST || r.period > FTE_NEWEST) FTE_NEWEST = r.period;
+      }
+    }
+  }
+  const fteLast = (t) => { const rs = FTE[String(t || '').toUpperCase()]; return rs && rs.length ? rs[rs.length - 1] : null; };
+  const FTE_BAD = '<span class="mk x" title="implausible: a figure in thousands, a parent-bank count or a lone spike — not used">!</span>';
+  function fteMarks(r) {
+    return (r.fte_flagged && !r.bad ? '<span class="mk q" title="the two readings disagree or the reader flagged the figure">?</span>' : '') +
+      (r.jump ? `<span class="mk q" title="${esc('structural, not hiring or cuts — ' + r.jump)}">‡</span>` : '');
+  }
+  const fteOld = (r) => r.period < FTE_NEWEST ? ` <small class="faint">${esc(r.period)}</small>` : '';
+  function yoyCell(r) {
+    if (!r.yoyOk) return '';
+    const v = +r.fte_yoy_pct, cls = r.jump ? 'faint' : v <= -3 ? 'cool' : v >= 5 ? 'warm' : 'muted';
+    return ` <small class="${cls}">${(v >= 0 ? '+' : '−') + Math.abs(v).toFixed(Math.abs(v) < 10 ? 1 : 0)}%</small>`;
+  }
+  function fteCell(t, k) {
+    const r = fteLast(t); if (!r) return '<span class="faint">—</span>';
+    if (r.bad) return '<span class="faint">?</span>' + FTE_BAD;
+    if (k === 'fte') return fmtN(r.fte) + yoyCell(r) + fteMarks(r) + fteOld(r);
+    const v = r[k]; if (v == null) return '<span class="faint">—</span>';
+    return r.perOk ? (+v).toFixed(2) + fteMarks(r) + fteOld(r) : `<span class="faint" title="last quarter's FTE figure is implausible">?</span>`;
+  }
+  function fteScore(t, k) { const r = fteLast(t); return !r || r.bad || r[k] == null || (k !== 'fte' && !r.perOk) ? null : +r[k]; }
+  function staffPanel(t) {
+    const rs = (FTE[t] || []).slice(-8); if (!rs.length) return '';
+    const per = (r, k) => r[k] == null ? '<span class="faint">—</span>' : r.perOk ? (+r[k]).toFixed(2) : '<span class="faint">?</span>';
+    const row = (lab, f) => `<tr><td class="l">${lab}</td>${rs.map((r) => `<td class="num">${f(r)}</td>`).join('')}</tr>`;
+    const jumps = Object.entries(FTE_JUMPS[t] || {}).map(([q, why]) => `${q}: ${why}`);
+    return `<div class="panel span12"><h3><span><span class="g">☷</span>Staff</span><small>FTEs (årsverk) and what each earns and costs · from the quarterly reports</small></h3>
+      <div class="ut-wrap"><table class="hist"><tr><th class="l"></th>${rs.map((r) => `<th>${esc(r.period)}</th>`).join('')}</tr>` +
+      row('FTEs, quarter end', (r) => r.bad ? `<span class="faint">${fmtN(r.fte, r.fte < 10 ? 3 : 0)}</span>${FTE_BAD}` : fmtN(r.fte) + fteMarks(r)) +
+      row('y/y', (r) => r.yoyOk ? yoyCell(r).replace(/^ /, '') : '<span class="faint">—</span>') +
+      row('Cost per FTE, NOK m a year', (r) => per(r, 'cost_per_fte_mnok')) +
+      row('Income per FTE, NOK m a year', (r) => per(r, 'income_per_fte_mnok')) +
+      row('Cost/income, %', (r) => r.cost_income_ratio_pct == null ? '<span class="faint">—</span>' : (+r.cost_income_ratio_pct).toFixed(1)) +
+      `</table></div><p class="note">The quarter's costs and income × 4 over the mean of this and the last quarter's FTEs. Costs per FTE run NOK 2–3 m a year
+        at almost every bank, the check that these are FTEs, not headcount. <span class="mk q">?</span> the readings disagree,
+        <span class="mk q">‡</span> a structural jump, ${FTE_BAD} implausible and left out.${jumps.length ? ' Structural jumps here: ' + esc(jumps.join('; ')) + '.' : ''}</p></div>`;
+  }
   // a Norwegian listed bank's id in the drawer: its LEI when it files to the EBA hub, else its report key
   let IDS = {};
   const BANKLINK = (t, label) => IDS[t] ? `<span class="blink" data-bank="${esc(IDS[t])}" role="button" tabindex="0">${esc(label)}</span>` : esc(label);
@@ -416,7 +519,7 @@
   function extras(t) {
     t = String(t || '').toUpperCase();
     const per = BYT[t], fsa = FSA[t] || [], n = NC[t], isin = ISIN[t];
-    if (!per && !PRICED[t] && !fsa.length && !n) return '';
+    if (!per && !PRICED[t] && !fsa.length && !n && !FTE[t]) return '';
     const out = [];
     const pers = per ? Object.keys(per).filter((p) => per[p].cet1_ratio_pct || per[p].net_interest_income).sort().slice(-8) : [];
     const lines = [];
@@ -431,6 +534,7 @@
       lines.map(([lab, k, f]) => `<tr><td class="l">${lab}</td>${pers.map((p) => { const c = per[p][k]; return `<td class="num">${c && c.v != null ? f(c, p) + marks(per[p], [k]) : '<span class="faint">—</span>'}</td>`; }).join('')}</tr>`).join('') +
       `</table></div><p class="note">Read twice from each report by DeepSeek. <span class="mk q">?</span> the readings disagree (the careful one is shown),
         <span class="mk x">!</span> a check failed, <span class="mk s">·</span> one reading so far. Margins against 3-month NIBOR as the bank states them; † = year to date.</p></div>`);
+    const staff = staffPanel(t); if (staff) out.push(staff);
     const posted = postedBlock(t);
     if (posted) out.push(`<div class="panel span6"><h3><span><span class="g">⇄</span>What it charges</span><small>Finansportalen, ${esc(PRICE_DATE || '')}</small></h3>${posted}</div>`);
     if (n || isin) out.push(`<div class="panel span6"><h3><span><span class="g">◷</span>The next quarter</span><small>our EPS forecast against consensus</small></h3>
@@ -588,7 +692,7 @@
     const ids = (a) => encodeURIComponent('{' + a.join(',') + '}');
     const pricingP = get('bank_pricing?select=obs_date&order=obs_date.desc&limit=1').then((d) => d && d[0]
       ? get(`bank_pricing?obs_date=eq.${d[0].obs_date}&select=obs_date,ticker,kind,lender,product,category,rate_eff,headline,n_offers`) : []);
-    const [credit, market, board, metrics, loans, inst, nc, fsa, priced, repricing, rbanks] = await Promise.all([
+    const [credit, market, board, metrics, loans, inst, nc, fsa, priced, repricing, rbanks, fte] = await Promise.all([
       get(`rpc/world_history?ids=${ids(CREDIT)}&since=1995-01-01`),
       get(`rpc/world_history?ids=${ids(MARKET)}&since=2014-01-01`),
       get(`world_board?series_id=in.(${[...CREDIT, ...MARKET].join(',')})&select=series_id,short,unit,frequency,last_date,stale`),
@@ -600,7 +704,9 @@
       pricingP,
       get('bank_pricing_events?order=obs_date.desc,ticker&limit=80'),
       get('nordic_report_banks?source=eq.newsweb&select=key,ticker,lei'),
+      get('bank_fte?select=ticker,period,fte,fte_avg,fte_yoy_pct,cost_per_fte_mnok,income_per_fte_mnok,cost_income_ratio_pct,fte_flagged&order=ticker,period'),
     ]);
+    fteBuild(fte);
     for (const r of [...(credit || []), ...(market || [])]) S[r.series_id] = r.dates.map((d, i) => ({ k: d.slice(0, 7), t: Date.parse(d + 'T00:00:00Z'), v: +r.vals[i] })).filter((o) => isFinite(o.v));
     for (const r of board || []) META[r.series_id] = r;
     ISIN = Object.fromEntries((inst || []).map((r) => [r.ticker, r.isin]));
@@ -636,7 +742,7 @@
     document.addEventListener('bk:norway-shown', () => setTimeout(() => drawSized(true), 30));
     let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => drawSized(), 200); });
   }
-  window.BankNorway = { ready, extras, fsaCell, ncCell, fsaScore: (t) => fsaRecent(String(t || '').toUpperCase()).score,
+  window.BankNorway = { ready, extras, fsaCell, ncCell, fteCell, fteScore, fsaScore: (t) => fsaRecent(String(t || '').toUpperCase()).score,
     ncScore: (t) => { const n = NC[String(t || '').toUpperCase()]; return n && n.surprise_pct != null ? +n.surprise_pct : null; },
     has: (t) => !!(BYT[String(t || '').toUpperCase()] || FSA[String(t || '').toUpperCase()]) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
