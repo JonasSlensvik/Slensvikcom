@@ -451,6 +451,7 @@
   // ── staff: FTEs, cost and income per FTE (api.bank_fte, ENEXT sql/banks_fte.sql; T-04) ──
   // structural jumps the view's header names: mergers and sales move the FTE count, they are not hiring or cuts
   const FTE_JUMPS = { SB1NO: { '2024Q4': 'the merger of SR-Bank and Sørlandet', '2026Q3': 'the sale of 55 % of a subsidiary' },
+                      SBNOR: { '2025Q2': 'the merger of Sparebanken Vest and Sparebanken Sør' },
                       SKUE: { '2024Q3': 'a merger', '2025Q4': 'a merger' } };
   let FTE = {}, FTE_NEWEST = null;
   const qIdx = (p) => +p.slice(0, 4) * 4 + +p.slice(-1);
@@ -460,27 +461,33 @@
     for (const [t, rs] of Object.entries(FTE)) {
       rs.sort((a, b) => a.period < b.period ? -1 : 1);
       const at = Object.fromEntries(rs.map((r) => [qIdx(r.period), r]));
-      // implausible: under 5 FTEs (a figure in thousands), cost per FTE outside the reader's NOK 0.5–6 m, or a lone spike
-      for (const r of rs) r.bad = !(r.fte >= 5) || (r.cost_per_fte_mnok != null && (+r.cost_per_fte_mnok < 0.5 || +r.cost_per_fte_mnok > 6));
+      // implausible: under 5 FTEs (a figure in thousands) or a lone spike (a parent-bank count); per FTE also when the cost
+      // per FTE falls outside the reader's NOK 0.5–6 m (a misread cost line)
       for (const r of rs) {
-        const i = qIdx(r.period), p = at[i - 1], n = at[i + 1];
-        const nb = [p, n].filter((x) => x && !x.bad).map((x) => x.fte);
-        if (!r.bad && nb.length === 2 && (r.fte * 1.25 < Math.min(...nb) || r.fte > 1.25 * Math.max(...nb))) r.bad = true;
+        r.bad = !(r.fte >= 5);
+        r.costBad = r.cost_per_fte_mnok != null && (+r.cost_per_fte_mnok < 0.5 || +r.cost_per_fte_mnok > 6);
       }
+      rs.forEach((r, j) => {            // the nearest plausible quarter on each side
+        const p = rs.slice(0, j).reverse().find((x) => !x.bad), n = rs.slice(j + 1).find((x) => !x.bad);
+        const nb = [p, n].filter(Boolean).map((x) => x.fte);
+        if (!r.bad && nb.length === 2 && (r.fte * 1.25 < Math.min(...nb) || r.fte > 1.25 * Math.max(...nb))) r.bad = true;
+      });
       for (const r of rs) {
         const i = qIdx(r.period), p = at[i - 1], y = at[i - 4];
-        r.perOk = !r.bad && !(p && p.bad);              // per FTE uses the mean of this and the last quarter's FTEs
+        r.perOk = !r.bad && !r.costBad && !(p && p.bad);              // per FTE uses the mean of this and the last quarter's FTEs
         r.yoyOk = !r.bad && !!y && !y.bad && r.fte_yoy_pct != null;
         r.jump = Object.entries(FTE_JUMPS[t] || {}).filter(([q]) => qIdx(q) > i - 4 && qIdx(q) <= i).map(([q, why]) => `${q}: ${why}`).join('; ');
+        r.big = r.yoyOk && !r.jump && Math.abs(+r.fte_yoy_pct) >= 15;   // unexplained: often a merger or a sale all the same
         if (!FTE_NEWEST || r.period > FTE_NEWEST) FTE_NEWEST = r.period;
       }
     }
   }
   const fteLast = (t) => { const rs = FTE[String(t || '').toUpperCase()]; return rs && rs.length ? rs[rs.length - 1] : null; };
   const FTE_BAD = '<span class="mk x" title="implausible: a figure in thousands, a parent-bank count or a lone spike — not used">!</span>';
-  function fteMarks(r) {
+  function fteMarks(r, jump = true) {
     return (r.fte_flagged && !r.bad ? '<span class="mk q" title="the two readings disagree or the reader flagged the figure">?</span>' : '') +
-      (r.jump ? `<span class="mk q" title="${esc('structural, not hiring or cuts — ' + r.jump)}">‡</span>` : '');
+      (jump && r.jump ? `<span class="mk q" title="${esc('structural, not hiring or cuts — ' + r.jump)}">‡</span>` : '') +
+      (jump && r.big ? '<span class="mk s" title="a change this size is often a merger or a sale: check the report before reading it as hiring or cuts">*</span>' : '');
   }
   const fteOld = (r) => r.period < FTE_NEWEST ? ` <small class="faint">${esc(r.period)}</small>` : '';
   function yoyCell(r) {
@@ -493,7 +500,7 @@
     if (r.bad) return '<span class="faint">?</span>' + FTE_BAD;
     if (k === 'fte') return fmtN(r.fte) + yoyCell(r) + fteMarks(r) + fteOld(r);
     const v = r[k]; if (v == null) return '<span class="faint">—</span>';
-    return r.perOk ? (+v).toFixed(2) + fteMarks(r) + fteOld(r) : `<span class="faint" title="last quarter's FTE figure is implausible">?</span>`;
+    return r.perOk ? (+v).toFixed(2) + fteMarks(r, false) + fteOld(r) : `<span class="faint" title="${r.costBad ? 'the cost per FTE is implausible: a misread cost line' : 'last quarter\'s FTE figure is implausible'}">?</span>`;
   }
   function fteScore(t, k) { const r = fteLast(t); return !r || r.bad || r[k] == null || (k !== 'fte' && !r.perOk) ? null : +r[k]; }
   function staffPanel(t) {
@@ -510,7 +517,7 @@
       row('Cost/income, %', (r) => r.cost_income_ratio_pct == null ? '<span class="faint">—</span>' : (+r.cost_income_ratio_pct).toFixed(1)) +
       `</table></div><p class="note">The quarter's costs and income × 4 over the mean of this and the last quarter's FTEs. Costs per FTE run NOK 2–3 m a year
         at almost every bank, the check that these are FTEs, not headcount. <span class="mk q">?</span> the readings disagree,
-        <span class="mk q">‡</span> a structural jump, ${FTE_BAD} implausible and left out.${jumps.length ? ' Structural jumps here: ' + esc(jumps.join('; ')) + '.' : ''}</p></div>`;
+        <span class="mk q">‡</span> a merger or a sale, <span class="mk s">*</span> a change of 15 % or more we can't explain, ${FTE_BAD} implausible and left out.${jumps.length ? ' Structural jumps here: ' + esc(jumps.join('; ')) + '.' : ''}</p></div>`;
   }
   // a Norwegian listed bank's id in the drawer: its LEI when it files to the EBA hub, else its report key
   let IDS = {};
