@@ -565,6 +565,12 @@
     ci: { name: 'C/I', title: 'cost/income as the bank states it, latest quarter', v: (r) => r.ci, cell: (r) => ok(r.ci) ? nb(r.ci, 0) + ' %' : '—' },
     fsa: { name: 'FSA, 2 yrs', title: 'Finanstilsynet\'s reports in the last two years: the worst finding (▲ breach, ◆ weakness) and how many', v: (r) => r.ticker && NBN() ? NBN().fsaScore(r.ticker) : null,
       cell: (r) => r.ticker && NBN() ? NBN().fsaCell(r.ticker) : '<span class="faint">—</span>' },
+    fte: { name: 'FTEs', title: 'FTEs (årsverk) at quarter end, from the quarterly report, and the change on a year earlier', v: (r) => r.ticker && NBN() ? NBN().fteScore(r.ticker, 'fte') : null,
+      cell: (r) => r.ticker && NBN() ? NBN().fteCell(r.ticker, 'fte') : '<span class="faint">—</span>' },
+    cpf: { name: 'Cost/FTE', title: 'operating expenses per FTE, NOK m a year (the quarter × 4)', v: (r) => r.ticker && NBN() ? NBN().fteScore(r.ticker, 'cost_per_fte_mnok') : null,
+      cell: (r) => r.ticker && NBN() ? NBN().fteCell(r.ticker, 'cost_per_fte_mnok') : '<span class="faint">—</span>' },
+    ipf: { name: 'Income/FTE', title: 'total income per FTE, NOK m a year (the quarter × 4)', v: (r) => r.ticker && NBN() ? NBN().fteScore(r.ticker, 'income_per_fte_mnok') : null,
+      cell: (r) => r.ticker && NBN() ? NBN().fteCell(r.ticker, 'income_per_fte_mnok') : '<span class="faint">—</span>' },
     nc: { name: 'Next Q EPS vs cons.', title: 'our forecast of the next quarter\'s EPS against analyst consensus (the bridge is in each dossier)', v: (r) => r.ticker && NBN() ? NBN().ncScore(r.ticker) : null,
       cell: (r) => r.ticker && NBN() ? NBN().ncCell(r.ticker) : '<span class="faint">—</span>' },
   };
@@ -582,7 +588,7 @@
     const sc = BK.scope;
     const rows = leagueRows().filter((r) => sc === 'ALL' || r.country === sc);
     const [, vcols] = LVIEWS[LG.view];
-    const cols = [...vcols, ...(LG.view === 'results' && sc === 'NO' ? ['fsa', 'nc'] : [])];
+    const cols = [...vcols, ...(LG.view === 'results' && sc === 'NO' ? ['fte', 'cpf', 'ipf', 'fsa', 'nc'] : [])];
     if (LG.sort !== 'size' && LG.sort !== 'bank' && !cols.includes(LG.sort)) { LG.sort = 'size'; LG.dir = -1; }
     const fv = LG.sort === 'size' ? (r) => r.exp ?? r.loansEur : LG.sort === 'bank' ? null : LC[LG.sort].v;
     rows.sort((a, b) => {
@@ -604,7 +610,7 @@
       <span class="lg-n"><b>${rows.length}</b> banks${sc === 'ALL' ? '' : ' in ' + esc(CNAME[sc])} · ${nHub} in the EBA hub${rows.length > nHub ? `, ${rows.length - nHub} from their reports only` : ''}${LG.sort === 'size' ? ' · largest first' : ''}</span></div>
       <div class="ut-wrap"><table class="ut nm-ut lg-t"><thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length + 1}" class="faint">No bank in this selection</td></tr>`}</tbody></table></div>
       ${rows.length > LSHOW ? `<button type="button" class="rs-more lg-more">${LG.all ? 'Show the first ' + LSHOW : `Show all ${rows.length} banks`}</button>` : ''}
-      <p class="note">${LNOTE[LG.view]}${LG.view === 'results' && sc === 'NO' ? ' Norway: FSA = Finanstilsynet\'s reports in the last two years (▲ a breach, ◆ a weakness, how many, "credit" when a finding bears on credit risk); Next Q = our EPS forecast for the coming quarter against consensus.' : ''}
+      <p class="note">${LNOTE[LG.view]}${LG.view === 'results' && sc === 'NO' ? ' Norway: FSA = Finanstilsynet\'s reports in the last two years (▲ a breach, ◆ a weakness, how many, "credit" when a finding bears on credit risk); Next Q = our EPS forecast for the coming quarter against consensus. FTEs (årsverk) and cost and income per FTE (NOK m a year) from the quarterly reports; <span class="mk q">‡</span> a merger or a sale behind the change, not cuts; <span class="mk s">*</span> a change of 15 % or more we can\'t explain.' : ''}
         <span class="mk q">×</span> rescaled, <span class="mk q">~</span> derived or taken from a fallback row — hover for why. Click a bank for its profile.</p>`;
     box.querySelector('.lg-views').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { LG.view = b.dataset.v; renderLeague(); } };
     box.querySelector('.nc-subs input').onchange = (ev) => { LG.subs = ev.target.checked; renderLeague(); };

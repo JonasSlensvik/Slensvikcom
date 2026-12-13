@@ -169,7 +169,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     IRB entity", `docs/banks.md` → Capital.
   - `assets/banks-norway.js` (the former inline script): **07 Norway in depth**, folded away under SE/DK/FI/IS ("Show it anyway"
     → `#norway.force`): **Ladder** (policy rate → unsecured debt → liens → car loans (SSB stopped the series in 2022, drawn dashed)
-    → mortgages, business bankruptcies as the parallel rung; each rung = y/y change of its 12-month total, stress hot ≥ +15 / warm
+    → mortgages, business bankruptcies as the parallel rung, then **Inside the banks** (T-33: savings banks' stage 3 / stage 2
+    allowances over their loans, bp, 3-month average, `cr.no.ecl_savings_s3`/`_s2` ÷ `cr.no.loans_savings`, coloured by its y/y
+    change; the lending survey's loss factors `cr.no.nbls_{corp,hh}_f_losses[_next]` under it, sign only); each rung = y/y change of its 12-month total, stress hot ≥ +15 / warm
     ≥ +5 / cool ≤ −10, prices inverted) → **History** (rungs since 1995 with episode bands, static lead-lag table from ENEXT
     `research/banks/ladder.py`) → **Sectors** (bankruptcies by industry, salmon / Brent / NO2 power / dry-bulk freight / house
     prices) → **Exposure** (banks × sectors heatmap: share of loans, colour = stage-3 allowance bp; DNB's provision shift) →
@@ -178,7 +180,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     `NOT_HEADLINE` — keep them in step) → **What Finanstilsynet found** (`api.bank_supervision`) → **Households**. Width-sized charts
     are drawn when the chapter shows (`drawSized`). `window.BankNorway` gives the league its FSA / EPS cells and the drawer its
     Norwegian panels (reader markers on stage 3, the loss allowance and the published margins; posted products; the next quarter;
-    Finanstilsynet's reports). Data: `rpc/world_history` (`cr.no.*` = World Intel source `credit`), `api.world_board`,
+    Finanstilsynet's reports; **Staff**). Staff (T-33) = `api.bank_fte`: FTEs with y/y, cost and income per FTE in the league's
+    "Latest quarter" view under Norway and a drawer table. `fteBuild` hides implausible counts (< 5, a lone ±25 % spike) and
+    misread costs (cost/FTE outside NOK 0.5–6 m); `FTE_JUMPS` names the mergers and sales (‡), an unexplained ≥ 15 % y/y gets *. Data: `rpc/world_history` (`cr.no.*` = World Intel source `credit`), `api.world_board`,
     `api.bank_metrics`, `api.bank_sector_loans`, `api.nowcast_latest`. The sector list mirrors ENEXT `research/banks/sectors.py` —
     keep the two in step. Tanker freight (`sh.bwet`) is left out until its ~80× rise in 2025–26 is verified. Runbook:
     `../ENEXT/docs/banks.md`.

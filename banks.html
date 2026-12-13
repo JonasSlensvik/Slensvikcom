@@ -13,9 +13,9 @@
 <script src="assets/banks-core.js?v=20261202b"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/banks-nordic.js?v=20261202b" defer></script>
+<script src="assets/banks-nordic.js?v=20261212a" defer></script>
 <script src="assets/banks-models.js?v=20261202b" defer></script>
-<script src="assets/banks-norway.js?v=20261202b" defer></script>
+<script src="assets/banks-norway.js?v=20261212a" defer></script>
 
 <style>
 /* ═══ BANKS — page-local layer on top of assets/intel.css ═══════════════════
@@ -139,6 +139,8 @@ html[data-scope="IS"] .rail-links a.rl-no { opacity: .45; }
 .rung .sp svg { display: block; width: 100%; height: 34px; }
 .rung .lg { font-size: 9.5px; color: var(--text3); line-height: 1.5; }
 .rung .lg b { color: var(--text2); font-weight: 500; }
+.rung .lg b.hot { color: var(--hot); } .rung .lg b.warm { color: var(--warm); } .rung .lg b.cool { color: var(--cool); }
+.rung .lg span.hot { color: var(--hot); } .rung .lg span.warm { color: var(--warm); } .rung .lg span.cool { color: var(--cool); }
 .link { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text4); padding: 0 0 0 76px; position: relative; }
 .link::before { content: '↓'; position: absolute; left: 39px; top: -3px; color: var(--amber); font-size: 12px; }
 .trigger { border-bottom: 1px dashed var(--border2); margin-bottom: 4px; }
