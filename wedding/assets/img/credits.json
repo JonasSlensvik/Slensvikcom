@@ -1,0 +1,65 @@
+{
+ "buddha": {
+  "title": "20130716 Longmen Grottoes 01.jpg",
+  "artist": "Windmemories",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:20130716_Longmen_Grottoes_01.jpg",
+  "w": 2000,
+  "h": 800
+ },
+ "fengxian": {
+  "title": "20250530 Longmen caves seen from the east.jpg",
+  "artist": "Yumeto",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:20250530_Longmen_caves_seen_from_the_east.jpg",
+  "w": 4096,
+  "h": 3072
+ },
+ "yiriver": {
+  "title": "Ships on the Yi River, Luoyang.jpg",
+  "artist": "Rongcan Lu",
+  "license": "CC0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:Ships_on_the_Yi_River,_Luoyang.jpg",
+  "w": 4096,
+  "h": 3072
+ },
+ "bridge": {
+  "title": "20130716 Longmen Bridge.jpg",
+  "artist": "Windmemories",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:20130716_Longmen_Bridge.jpg",
+  "w": 1800,
+  "h": 1200
+ },
+ "lijing": {
+  "title": "2016-04-16 Lijing Gate, Luoyang.jpg",
+  "artist": "Windmemories",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2016-04-16_Lijing_Gate,_Luoyang.jpg",
+  "w": 1800,
+  "h": 1200
+ },
+ "whitehorse": {
+  "title": "27495-Luoyang, White Horse Temple.jpg",
+  "artist": "xiquinhosilva",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:27495-Luoyang,_White_Horse_Temple.jpg",
+  "w": 3000,
+  "h": 2146
+ },
+ "train": {
+  "title": "20230526 CR400AF-2176 on G857 leaving ZZH.jpg",
+  "artist": "Windmemories",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:20230526_CR400AF-2176_on_G857_leaving_ZZH.jpg",
+  "w": 1800,
+  "h": 1200
+ }
+}

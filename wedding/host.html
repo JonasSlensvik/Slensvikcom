@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Guest book · Jonas &amp; Yifan</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>
+  (function () {
+    var t = null; try { t = localStorage.getItem('wedding.theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="assets/fonts/fonts.css?v=1">
+<link rel="stylesheet" href="assets/wedding.css?v=1">
+<style>
+  body { background: var(--paper); }
+  .h-wrap { max-width: 1180px; margin: 0 auto; padding: 28px var(--gut) 80px; }
+  .h-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; }
+  .h-top h1 { font: italic 500 2.2rem/1 "Cormorant Garamond", serif; }
+  .h-top .sp { flex: 1; }
+  .h-top label { display: inline-flex; gap: 8px; align-items: center; font-size: .9rem; color: var(--ink-2); cursor: pointer; }
+  .h-login { max-width: 420px; margin: 12vh auto; display: grid; gap: 14px; text-align: center; }
+  .h-login .brand-seal { margin: 0 auto; width: 56px; height: 56px; font-size: 2rem; }
+  .h-login input { font: 400 1rem var(--f-text); padding: .7rem .9rem; border-radius: 10px; border: 1px solid var(--rule-2); background: var(--card); color: var(--ink); }
+  .h-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .h-tile { padding: 16px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--rule); }
+  .h-tile b { display: block; font: 600 2.2rem/1 "Cormorant Garamond", serif; color: var(--red); font-variant-numeric: lining-nums; }
+  .h-tile span { font-size: .82rem; color: var(--ink-3); letter-spacing: .04em; }
+  .h-sec { margin-top: 34px; }
+  .h-sec h2 { font-size: 1.7rem; font-weight: 500; margin-bottom: 12px; display: flex; gap: 12px; align-items: baseline; }
+  .h-sec h2 small { font: 400 .9rem var(--f-text); color: var(--ink-3); }
+  .h-scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }
+  table.h-t { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  .h-t th, .h-t td { padding: 9px 12px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+  .h-t thead th { font: 600 .7rem/1.2 var(--f-text); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); background: var(--card-2); white-space: nowrap; position: sticky; top: 0; }
+  .h-t tbody tr:last-child td { border-bottom: 0; }
+  .h-t tr.qa td { opacity: .55; }
+  .h-t tr.hid td { text-decoration: line-through; opacity: .5; }
+  .h-t .n { font-weight: 600; }
+  .h-t .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .h-t .muted { color: var(--ink-3); }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+  .pill.yes { background: var(--red); color: var(--red-ink); }
+  .pill.maybe { background: var(--gold-soft); color: var(--gold); }
+  .pill.no { background: var(--paper-2); color: var(--ink-3); }
+  .pill.none { color: var(--ink-3); border: 1px dashed var(--rule-2); font-weight: 500; }
+  .h-wishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .h-w { padding: 14px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); border-top: 4px solid var(--red); display: grid; gap: 6px; }
+  .h-w.sealed { border-top-color: var(--gold-2); }
+  .h-w.hid { opacity: .5; }
+  .h-w .k { font: 600 .7rem/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; color: var(--red); display: flex; gap: 8px; }
+  .h-w .b { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .h-w .s { font-size: .85rem; color: var(--ink-3); }
+  .h-w .acts { display: flex; gap: 10px; }
+  .h-w .acts button, .h-t button { border: 0; background: none; color: var(--red); cursor: pointer; padding: 0; font-size: .84rem; text-decoration: underline; text-underline-offset: 3px; }
+  .h-visits { display: grid; gap: 4px; font-size: .9rem; }
+  .h-visits div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--rule); }
+  .h-visits time { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .h-err { color: var(--red); min-height: 1.3em; }
+  .h-note { color: var(--ink-3); font-size: .86rem; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="h-wrap">
+  <form class="h-login card" id="login" hidden>
+    <div style="padding:28px 24px;display:grid;gap:14px">
+      <span class="brand-seal" aria-hidden="true">囍</span>
+      <h1 style="font:italic 500 2rem/1.1 'Cormorant Garamond',serif">The guest book</h1>
+      <p style="color:var(--ink-2)">For Jonas and Yifan. Paste the host key.</p>
+      <input id="key" type="password" autocomplete="current-password" placeholder="Host key" required>
+      <button class="btn primary" type="submit">Open</button>
+      <p class="h-err" id="loginErr"></p>
+    </div>
+  </form>
+
+  <div id="app" hidden>
+    <div class="h-top">
+      <span class="brand-seal" aria-hidden="true">囍</span>
+      <h1>The guest book</h1>
+      <span class="sp"></span>
+      <label><input type="checkbox" id="showQa"> Show test rows</label>
+      <button class="btn ghost" type="button" id="csv">Download CSV</button>
+      <button class="btn ghost" type="button" id="refresh">Refresh</button>
+      <button class="btn ghost" type="button" id="logout">Forget key</button>
+    </div>
+    <div class="h-tiles" id="tiles"></div>
+
+    <section class="h-sec"><h2>Guests <small id="gcount"></small></h2>
+      <div class="h-scroll"><table class="h-t"><thead><tr>
+        <th>Name</th><th>RSVP</th><th class="num">Party</th><th>From</th><th>In Luoyang</th><th>Food</th><th>Contact</th><th>Note</th>
+        <th class="num">Visits</th><th>Last seen</th><th>First seen</th><th>Where</th><th>Device</th><th></th>
+      </tr></thead><tbody id="guests"></tbody></table></div>
+      <p class="h-note">A guest is one name on one device: the same person on a phone and a laptop shows twice. "Hide" takes a test or junk name out of the counts and off the wishing tree.</p>
+    </section>
+
+    <section class="h-sec"><h2>Messages <small id="wcount"></small></h2><div class="h-wishes" id="wishes"></div></section>
+
+    <section class="h-sec"><h2>Visits <small>latest 300</small></h2><div class="h-visits" id="visits"></div></section>
+  </div>
+</div>
+<script src="assets/host.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Jonas &amp; Yifan · 18 April 2028</title>
+<meta name="description" content="Jonas and Yifan are getting married on 18 April 2028 in Luoyang, China.">
+<meta name="theme-color" content="#7E1A20">
+<meta property="og:title" content="Jonas & Yifan · 18 April 2028 · Luoyang">
+<meta property="og:description" content="You're invited. The day, the venue, the journey from home, and an RSVP.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>
+  // theme before first paint: the guest's choice, else the system
+  (function () {
+    var t = null; try { t = localStorage.getItem('wedding.theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    var l = null; try { l = JSON.parse(localStorage.getItem('wedding.lang')); } catch (e) {}
+    if (l !== 'en' && l !== 'zh') l = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+    document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-Hans' : 'en');
+    document.documentElement.classList.add('js', 'gate-up');
+  })();
+</script>
+<link rel="stylesheet" href="assets/fonts/fonts.css?v=1">
+<link rel="stylesheet" href="assets/wedding.css?v=1">
+</head>
+<body>
+
+<!-- ═══════════════════════ THE GATE ═══════════════════════ -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateNames">
+  <div class="gate-frame" aria-hidden="true"></div>
+  <canvas class="gate-back" aria-hidden="true"></canvas>
+  <svg class="gate-ring" id="gateRing" viewBox="-300 -300 600 600" aria-hidden="true"></svg>
+  <canvas class="gate-front" aria-hidden="true"></canvas>
+
+  <div class="gate-top">
+    <button class="lang-switch" type="button" data-lang-toggle aria-label="中文 / English"><span>EN</span><i></i><span>中文</span></button>
+  </div>
+
+  <div class="gate-inner" id="gateInner">
+    <p class="gate-kicker" data-t="gate.kicker">You are invited to the wedding of</p>
+    <div class="gate-xi" aria-hidden="true">囍</div>
+    <h1 class="gate-names" id="gateNames">Jonas <span class="amp">&amp;</span> Yifan</h1>
+    <p class="gate-date"><span data-t="gate.date">Tuesday 18 April 2028</span><i aria-hidden="true"></i><span data-t="gate.place">Luoyang, China</span></p>
+  </div>
+
+  <form class="gate-form" id="gateForm" novalidate autocomplete="on">
+    <div class="gate-new">
+      <label for="gateName" data-t="gate.ask">First, tell us who you are</label>
+      <div class="gate-field">
+        <input id="gateName" name="name" type="text" autocomplete="name" maxlength="60" required
+               placeholder="Your name" data-ta="placeholder:gate.placeholder" spellcheck="false">
+        <button type="submit" class="gate-go"><span data-t="gate.open">Open the gate</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <p class="gate-note" data-t="gate.note">So we know who came by. Only Jonas and Yifan see it.</p>
+      <p class="gate-error" id="gateError" role="alert" hidden></p>
+    </div>
+    <div class="gate-back-again" hidden>
+      <p class="gate-welcome"><span data-t="gate.welcome">Welcome back,</span> <b id="gateWho"></b></p>
+      <button type="button" class="gate-go" id="gateEnter"><span data-t="gate.enter">Come in</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="gate-notme" id="gateNotMe" data-t="gate.notme">Not you?</button>
+    </div>
+  </form>
+
+  <p class="gate-motto" aria-hidden="true"><span class="zh">金玉良缘</span><span data-t="gate.motto">a match of gold and jade</span></p>
+</div>
+
+<!-- ═══════════════════════ THE GARDEN ═══════════════════════ -->
+<header class="top" id="top">
+  <a class="brand" href="#home" aria-label="Jonas & Yifan">
+    <span class="brand-seal" aria-hidden="true">囍</span>
+    <span class="brand-name">Jonas <i>&amp;</i> Yifan</span>
+  </a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#day" data-t="nav.day">The day</a>
+    <a href="#venue" data-t="nav.venue">Venue</a>
+    <a href="#journey" data-t="nav.journey">Journey</a>
+    <a href="#luoyang" data-t="nav.luoyang">Luoyang</a>
+    <a href="#know" data-t="nav.know">Good to know</a>
+    <a href="#us" data-t="nav.us">Us</a>
+    <a href="#rsvp" data-t="nav.rsvp">RSVP</a>
+    <a href="#wishes" data-t="nav.wishes">Wishes</a>
+  </nav>
+  <div class="top-tools">
+    <button class="lang-switch small" type="button" data-lang-toggle aria-label="中文 / English"><span>EN</span><i></i><span>中文</span></button>
+    <button class="theme-switch" type="button" id="themeToggle" aria-label="Day or night" data-ta="aria-label:theme.label">
+      <span class="sun" aria-hidden="true">日</span><span class="moon" aria-hidden="true">月</span>
+    </button>
+    <span class="guest-chip" id="guestChip" hidden><span class="guest-seal" id="guestSeal"></span><span id="guestName"></span></span>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <!-- hero -->
+  <section class="hero" id="home" aria-labelledby="heroTitle">
+    <svg class="hero-land" id="heroLand" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div class="hero-peony left" id="peonyLeft" aria-hidden="true"></div>
+    <div class="hero-peony right" id="peonyRight" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <p class="eyebrow"><span>18 · 04 · 2028</span><i aria-hidden="true"></i><span class="zh">洛阳</span></p>
+      <h1 class="hero-title" id="heroTitle"><span>Jonas</span> <em>&amp;</em> <span>Yifan</span></h1>
+      <p class="hero-sub" data-t="hero.sub">are getting married, and we would love you to be there.</p>
+      <p class="hero-hello" id="heroHello" hidden></p>
+      <dl class="hero-facts">
+        <div><dt data-t="hero.when">When</dt><dd data-t="hero.whenv">Tuesday 18 April 2028, during the day</dd></div>
+        <div><dt data-t="hero.where">Where</dt><dd data-t="hero.wherev">Yishui Grand Hotel, Luoyang, China</dd></div>
+        <div><dt data-t="hero.season">Season</dt><dd data-t="hero.seasonv">Peonies in full bloom</dd></div>
+      </dl>
+      <div class="countdown" id="countdown" aria-live="off">
+        <div><b data-cd="d">—</b><span data-t="cd.days">days</span></div>
+        <div><b data-cd="h">—</b><span data-t="cd.hours">hours</span></div>
+        <div><b data-cd="m">—</b><span data-t="cd.minutes">minutes</span></div>
+        <div><b data-cd="s">—</b><span data-t="cd.seconds">seconds</span></div>
+      </div>
+      <div class="hero-cta">
+        <a class="btn primary" href="#rsvp" data-t="hero.rsvp">RSVP</a>
+        <a class="btn" href="#journey" data-t="hero.journey">Plan the journey</a>
+        <button class="btn ghost" type="button" id="icsBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span data-t="hero.cal">Add to calendar</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 壹 the day -->
+  <section class="sec" id="day" aria-labelledby="dayTitle">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">壹</span>
+      <p class="kicker" data-t="day.kicker">The day</p>
+      <h2 id="dayTitle" data-t="day.title">Tuesday, 18 April 2028</h2>
+      <p class="lead" data-t="day.lead">We will marry in the middle of Luoyang's peony season, at a garden resort on the Yi River, a short walk from the Longmen Grottoes.</p>
+    </div>
+    <div class="day-grid">
+      <div class="datecard" aria-label="Tuesday 18 April 2028">
+        <div class="datecard-rings" aria-hidden="true"><i></i><i></i></div>
+        <p class="datecard-wd"><span data-t="day.tuesday">Tuesday</span> · <span class="zh">星期二</span></p>
+        <p class="datecard-d">18</p>
+        <p class="datecard-m"><span data-t="day.april">April</span> 2028</p>
+        <p class="datecard-zh zh">二〇二八年四月十八日</p>
+        <div class="datecard-seal" aria-hidden="true">喜</div>
+      </div>
+      <div class="day-known">
+        <h3 data-t="day.known">What we know so far</h3>
+        <ul class="ticks">
+          <li data-t="day.k1">A daytime celebration: the ceremony and a Chinese wedding banquet.</li>
+          <li data-t="day.k2">Everything happens at the Yishui Grand Hotel, where you can also stay.</li>
+          <li data-t="day.k3">Peony season is Luoyang's busiest week of the year, so we are telling you early.</li>
+        </ul>
+        <p class="soon"><span class="soon-dot" aria-hidden="true"></span><span data-t="day.soon">The programme, the dress code and hotel booking details will appear here as we plan.</span></p>
+      </div>
+    </div>
+
+    <h3 class="sub-h" data-t="day.customs">A Chinese wedding, in brief</h3>
+    <div class="customs">
+      <article class="custom">
+        <span class="custom-glyph" aria-hidden="true">宴</span>
+        <h4 data-t="c1.h">The banquet</h4>
+        <p data-t="c1.p">Round tables of ten and a long parade of dishes, shared family-style. Pace yourself: more keeps coming.</p>
+      </article>
+      <article class="custom">
+        <span class="custom-glyph" aria-hidden="true">杯</span>
+        <h4 data-t="c2.h">The toasts</h4>
+        <p data-t="c2.p">During the banquet the couple go from table to table to toast every guest. Raise your glass and say <em>gānbēi</em> (干杯): bottoms up.</p>
+      </article>
+      <article class="custom">
+        <span class="custom-glyph" aria-hidden="true">封</span>
+        <h4 data-t="c3.h">Red envelopes</h4>
+        <p data-t="c3.p">The custom is a gift of money in a red envelope, a <em>hóngbāo</em> (红包). Even amounts are lucky. Avoid the number 4: it sounds like the word for death.</p>
+      </article>
+      <article class="custom">
+        <span class="custom-glyph" aria-hidden="true">衣</span>
+        <h4 data-t="c4.h">What to wear</h4>
+        <p data-t="c4.p">Something festive. Tradition avoids all-white or all-black outfits, the colours of mourning, and leaves red to the couple.</p>
+      </article>
+      <article class="custom">
+        <span class="custom-glyph xi" aria-hidden="true">囍</span>
+        <h4 data-t="c5.h">Double happiness</h4>
+        <p data-t="c5.p">You will see 囍 everywhere: the character for joy, written twice side by side. It is the sign of a wedding.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 贰 venue -->
+  <section class="sec alt" id="venue" aria-labelledby="venueTitle">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">贰</span>
+      <p class="kicker" data-t="venue.kicker">The venue</p>
+      <h2 id="venueTitle">Yishui Grand Hotel <span class="zh title-zh">洛阳伊水大酒店</span></h2>
+      <p class="lead" data-t="venue.lead">A new five-star garden resort with lakes, lawns and low Tang-style roofs, on the east bank of the Yi River (伊水, the hotel's namesake). The Longmen Grottoes, one of the great Buddhist sites of China, are a few minutes' walk away.</p>
+    </div>
+
+    <div class="venue-grid">
+      <div class="venue-art">
+        <svg class="venue-illu" id="venueIllu" viewBox="0 0 640 400" role="img" aria-label="An illustration of the hotel's garden by the river"></svg>
+        <p class="venue-illu-cap" data-t="venue.illucap">Drawn after the hotel's garden: low grey roofs, a lake and the hills of Longmen behind.</p>
+      </div>
+      <div class="venue-facts">
+        <dl class="facts">
+          <div><dt data-t="venue.address">Address</dt>
+               <dd><span data-t="venue.addressv">Yishui East Road at Gulong Road, Luolong District, Luoyang, Henan</span>
+                   <span class="zh small">洛阳市洛龙区伊水东路与顾龙路交叉口东北角</span></dd></div>
+          <div><dt data-t="venue.phone">Phone</dt><dd><a href="tel:+8637963908888" class="mono">+86 379 6390 8888</a></dd></div>
+          <div><dt data-t="venue.fromstation">From the station</dt><dd data-t="venue.fromstationv">Luoyang Longmen station, 7 km: about 15 minutes by taxi. The hotel offers station transfers.</dd></div>
+          <div><dt data-t="venue.grottoes">Longmen Grottoes</dt><dd data-t="venue.grottoesv">The east entrance is about 10 minutes away on foot.</dd></div>
+          <div><dt data-t="venue.rooms">Rooms</dt><dd data-t="venue.roomsv">Over 300 rooms, an indoor pool and a spa. We hope to arrange a block of rooms for guests; details will follow.</dd></div>
+        </dl>
+        <div class="venue-actions">
+          <button class="btn primary" type="button" id="taxiBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16V11l2-5h12l2 5v5M4 16h16M4 16v2M20 16v2M7 13h.01M17 13h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-t="venue.taxi">Show the address to a taxi driver</span></button>
+          <a class="btn" id="amapLink" target="_blank" rel="noopener" href="https://uri.amap.com/marker?position=112.492357,34.571491&amp;name=%E6%B4%9B%E9%98%B3%E4%BC%8A%E6%B0%B4%E5%A4%A7%E9%85%92%E5%BA%97&amp;coordinate=gaode&amp;callnative=1"><span data-t="venue.amap">Open in Amap</span></a>
+          <a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?q=Yishui%20Grand%20Hotel%20Luoyang&amp;ll=34.57264,112.48621"><span data-t="venue.apple">Apple Maps</span></a>
+          <a class="btn ghost" target="_blank" rel="noopener" href="https://www.yishuiresort.cn/"><span data-t="venue.web">Hotel website</span> ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <figure class="localmap-wrap">
+      <svg class="localmap" id="localMap" role="img" aria-label="Map of Longmen: the station, the hotel and the grottoes on both banks of the Yi River"></svg>
+      <figcaption data-t="venue.mapcap">Longmen, where the Yi River cuts between two hills. The caves line both banks; the hotel sits on the east side, north of the East Hill.</figcaption>
+    </figure>
+
+    <div class="photo-row">
+      <figure class="photo"><img src="assets/img/fengxian.jpg" alt="The West Hill of the Longmen Grottoes seen across the Yi River" loading="lazy" width="1200" height="800"><figcaption data-t="venue.p1">The West Hill caves, seen across the Yi from the east bank.</figcaption></figure>
+      <figure class="photo"><img src="assets/img/yiriver.jpg" alt="A pleasure boat on the Yi River below the green East Hill" loading="lazy" width="1200" height="800"><figcaption data-t="venue.p2">Boats on the Yi, below Xiangshan Temple on the East Hill.</figcaption></figure>
+      <figure class="photo"><img src="assets/img/bridge.jpg" alt="The stone arch bridge over the Yi River at Longmen" loading="lazy" width="1200" height="800"><figcaption data-t="venue.p3">The old Longmen Bridge, at the mouth of the gorge.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 叁 journey -->
+  <section class="sec" id="journey" aria-labelledby="journeyTitle">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">叁</span>
+      <p class="kicker" data-t="journey.kicker">The journey</p>
+      <h2 id="journeyTitle" data-t="journey.title">Follow the red thread</h2>
+      <p class="lead" data-t="journey.lead">An old Chinese tale says the Old Man under the Moon (月老) ties an invisible red thread between people who are meant to meet. Ours runs from Oslo to Luoyang. Here is yours: fly to Beijing, take the bullet train south, and you are there.</p>
+    </div>
+
+    <div class="origins" role="tablist" aria-label="Where are you travelling from?" data-ta="aria-label:journey.from" id="origins"></div>
+
+    <div class="journey" id="journeyBox">
+      <ol class="stages" id="stages"></ol>
+      <div class="journey-stage" id="journeyStage">
+        <div class="jmap" id="jmapWorld" data-stage="0"></div>
+        <div class="jmap" id="jmapChina" data-stage="1" hidden></div>
+        <div class="jmap" id="jmapLocal" data-stage="2" hidden></div>
+      </div>
+      <div class="journey-text" id="journeyText" aria-live="polite"></div>
+    </div>
+    <p class="fine" data-t="journey.fine">Flights as they run in December 2026. Airlines publish their April 2028 timetables about a year ahead, so check again when you book.</p>
+  </section>
+
+  <!-- 肆 luoyang -->
+  <section class="sec alt" id="luoyang" aria-labelledby="lyTitle">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">肆</span>
+      <p class="kicker" data-t="ly.kicker">Make a trip of it</p>
+      <h2 id="lyTitle" data-t="ly.title">Luoyang and beyond</h2>
+      <p class="lead" data-t="ly.lead">Luoyang was the capital of thirteen dynasties and is one of the oldest cities in China. In April it is famous for one thing above all: peonies. Stay a few days.</p>
+    </div>
+    <div class="sights" id="sights">
+      <article class="sight big">
+        <img src="assets/img/buddha.jpg" alt="The great Vairocana Buddha at Fengxian Temple, Longmen" loading="lazy" width="1200" height="800">
+        <div class="sight-body">
+          <p class="sight-tag"><span data-t="s.next">Next door</span> · <span class="zh">龙门石窟</span></p>
+          <h3 data-t="s1.h">The Longmen Grottoes</h3>
+          <p data-t="s1.p">Over 2,300 caves and niches and some 100,000 Buddhas, carved into the cliffs on both banks of the Yi from the year 493 onwards. The 17-metre Vairocana Buddha at Fengxian Temple looks down the river. A UNESCO World Heritage site, and in the evening the cliffs are lit.</p>
+          <p class="sight-meta" data-t="s1.m">Tickets about ¥90 · book with your passport</p>
+        </div>
+      </article>
+      <article class="sight">
+        <div class="sight-art" data-art="peony" aria-hidden="true"></div>
+        <div class="sight-body">
+          <p class="sight-tag"><span data-t="s.april">All April</span> · <span class="zh">牡丹文化节</span></p>
+          <h3 data-t="s2.h">The Peony Festival</h3>
+          <p data-t="s2.p">Luoyang's peonies have been famous for over a thousand years, and the city's festival runs through April, peaking around 10–20 April. The big gardens: Wangcheng Park, the National Peony Garden and the China Peony Garden.</p>
+        </div>
+      </article>
+      <article class="sight">
+        <img src="assets/img/lijing.jpg" alt="Lijing Gate, the tower over the old town of Luoyang" loading="lazy" width="1200" height="800">
+        <div class="sight-body">
+          <p class="sight-tag"><span data-t="s.evening">Evenings</span> · <span class="zh">丽景门 · 洛邑古城</span></p>
+          <h3 data-t="s3.h">The old town after dark</h3>
+          <p data-t="s3.p">Lijing Gate and the lanes of Luoyi Ancient City light up at night, and half the crowd wears Hanfu, rented by the hour. Then the light show at Yingtian Gate, the rebuilt Sui-Tang palace gate.</p>
+        </div>
+      </article>
+      <article class="sight">
+        <img src="assets/img/whitehorse.jpg" alt="A red hall at the White Horse Temple" loading="lazy" width="1200" height="800">
+        <div class="sight-body">
+          <p class="sight-tag"><span data-t="s.east">East of the city</span> · <span class="zh">白马寺</span></p>
+          <h3 data-t="s4.h">The White Horse Temple</h3>
+          <p data-t="s4.p">Said to be the first Buddhist temple in China, founded in the first century. About 30 minutes from the city centre, with halls in the styles of India, Thailand and Myanmar in its grounds.</p>
+        </div>
+      </article>
+      <article class="sight">
+        <div class="sight-art" data-art="banquet" aria-hidden="true"></div>
+        <div class="sight-body">
+          <p class="sight-tag"><span data-t="s.food">To eat</span> · <span class="zh">洛阳水席</span></p>
+          <h3 data-t="s5.h">The Water Banquet</h3>
+          <p data-t="s5.p">Luoyang's own feast: two dozen dishes, most of them soups, served one after another like flowing water, a tradition over a thousand years old. Try it at Zhen Bu Tong (真不同). For breakfast, beef soup with flatbread.</p>
+        </div>
+      </article>
+      <article class="sight">
+        <img src="assets/img/train.jpg" alt="A Fuxing bullet train" loading="lazy" width="1200" height="800">
+        <div class="sight-body">
+          <p class="sight-tag"><span data-t="s.further">Further afield</span></p>
+          <h3 data-t="s6.h">By train from Luoyang</h3>
+          <ul class="mini">
+            <li data-t="s6.a"><b>Shaolin Temple</b> and the Pagoda Forest: 1 to 1.5 hours by car.</li>
+            <li data-t="s6.b"><b>Xi'an</b> and the Terracotta Army: about 1.5 hours by fast train.</li>
+            <li data-t="s6.c"><b>Zhengzhou</b> (Henan Museum) and <b>Kaifeng</b>, the Song capital: 40 minutes to an hour.</li>
+            <li data-t="s6.d"><b>Beijing</b> on the way in or out: the Forbidden City and the Great Wall.</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 伍 good to know -->
+  <section class="sec" id="know" aria-labelledby="knowTitle">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">伍</span>
+      <p class="kicker" data-t="know.kicker">Practical</p>
+      <h2 id="knowTitle" data-t="know.title">Good to know</h2>
+      <p class="lead" data-t="know.lead">China is easy to visit once a few things are set up before you leave. The short version: passport, an app to pay with, a way to get online.</p>
+    </div>
+    <div class="tips">
+      <article class="tip"><span class="tip-ico" aria-hidden="true">签</span><h3 data-t="t1.h">No visa needed</h3>
+        <p data-t="t1.p">Norway, Sweden, Denmark, Finland, Spain, Portugal and 43 other countries can visit China for up to 30 days without a visa until 31 December 2028, on an ordinary passport, for tourism or visiting friends.</p></article>
+      <article class="tip"><span class="tip-ico" aria-hidden="true">卡</span><h3 data-t="t2.h">Arrival card online</h3>
+        <p data-t="t2.p">Fill in the online arrival card in the 72 hours before you land (s.nia.gov.cn or the NIA 12367 app) and keep a screenshot of the QR code. Your passport should be valid for six months.</p></article>
+      <article class="tip"><span class="tip-ico" aria-hidden="true">付</span><h3 data-t="t3.h">Paying</h3>
+        <p data-t="t3.p">China pays by phone. Install Alipay or WeChat and link your Visa or Mastercard before you go. Payments up to ¥200 are free; above that a foreign card pays about 3%. Bring a little cash too.</p></article>
+      <article class="tip"><span class="tip-ico" aria-hidden="true">网</span><h3 data-t="t4.h">Getting online</h3>
+        <p data-t="t4.p">Google, Gmail, WhatsApp and Instagram are blocked on Chinese networks, hotel Wi-Fi included. Roaming on your own SIM or a travel eSIM usually gets around it. Ask your operator about China.</p></article>
+      <article class="tip"><span class="tip-ico" aria-hidden="true">机</span><h3 data-t="t5.h">Apps to install</h3>
+        <p data-t="t5.p">Trip.com (trains and hotels, in English), DiDi (taxis), Alipay and WeChat (paying, booking sights), Apple Maps or Amap, and a translation app. Google Maps does not work well in China.</p></article>
+      <article class="tip"><span class="tip-ico" aria-hidden="true">票</span><h3 data-t="t6.h">Trains</h3>
+        <p data-t="t6.p">Tickets go on sale about two weeks before the day and the passport is the ticket. Be at the station 45 minutes early for the security check. In peony week, book the moment sales open.</p></article>
+      <article class="tip"><span class="tip-ico" aria-hidden="true">春</span><h3 data-t="t7.h">Weather</h3>
+        <p data-t="t7.p">Mid-April in Luoyang is spring: typically 10–22 °C, mostly dry and sunny, cooler in the evening. Bring layers and comfortable shoes for the grottoes.</p></article>
+      <article class="tip"><span class="tip-ico" aria-hidden="true">时</span><h3 data-t="t8.h">Time</h3>
+        <p data-t="t8.p">China is on Beijing time (UTC+8) all year. On 18 April that is 6 hours ahead of Norway, Sweden, Denmark and Spain, 5 ahead of Finland and 7 ahead of Portugal.</p></article>
+      <article class="tip"><span class="tip-ico" aria-hidden="true">电</span><h3 data-t="t9.h">Plugs</h3>
+        <p data-t="t9.p">220 V. Most sockets take flat two-pin plugs and many take Europe's thin round two-pin ones, but not the thick Schuko plug. A travel adapter solves it.</p></article>
+      <article class="tip"><span class="tip-ico" aria-hidden="true">语</span><h3 data-t="t10.h">Language</h3>
+        <p data-t="t10.p">Little English is spoken in Luoyang. A translation app helps a lot, and for taxis just show the hotel's name in Chinese: the button in the venue section makes it big.</p></article>
+    </div>
+  </section>
+
+  <!-- 陆 us -->
+  <section class="sec alt" id="us" aria-labelledby="usTitle">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">陆</span>
+      <p class="kicker" data-t="us.kicker">Us</p>
+      <h2 id="usTitle">Jonas <span class="amp">&amp;</span> Yifan</h2>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <!-- 柒 rsvp -->
+  <section class="sec" id="rsvp" aria-labelledby="rsvpTitle">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">柒</span>
+      <p class="kicker" data-t="rsvp.kicker">RSVP</p>
+      <h2 id="rsvpTitle" data-t="rsvp.title">Will you join us?</h2>
+      <p class="lead" data-t="rsvp.lead">It is early, we know. Tell us what you think now and change your answer whenever you like. It helps us plan rooms, tables and trains.</p>
+    </div>
+    <div class="rsvp-wrap">
+      <form class="rsvp card" id="rsvpForm" novalidate>
+        <fieldset class="answer">
+          <legend data-t="rsvp.q">Can you come?</legend>
+          <label class="answer-opt yes"><input type="radio" name="a" value="yes"><span><b data-t="rsvp.yes">Yes!</b><small data-t="rsvp.yesv">Wouldn't miss it</small></span></label>
+          <label class="answer-opt maybe"><input type="radio" name="a" value="maybe"><span><b data-t="rsvp.maybe">Hoping to</b><small data-t="rsvp.maybev">Not sure yet</small></span></label>
+          <label class="answer-opt no"><input type="radio" name="a" value="no"><span><b data-t="rsvp.no">Sadly not</b><small data-t="rsvp.nov">We'll miss you</small></span></label>
+        </fieldset>
+        <div class="rsvp-more">
+          <div class="field-row">
+            <label class="field"><span data-t="rsvp.name">Your name</span><input name="n" type="text" maxlength="60" autocomplete="name"></label>
+            <label class="field narrow"><span data-t="rsvp.party">How many of you?</span>
+              <select name="p"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+          </div>
+          <label class="field when-party"><span data-t="rsvp.companions">Who is coming with you?</span><input name="c" type="text" maxlength="300" placeholder="Names" data-ta="placeholder:rsvp.companionsph"></label>
+          <div class="field-row when-coming">
+            <label class="field"><span data-t="rsvp.from">Travelling from</span>
+              <select name="f">
+                <option value="" data-t="rsvp.from0">Choose…</option>
+                <option value="no" data-t="o.no">Norway</option><option value="se" data-t="o.se">Sweden</option>
+                <option value="es" data-t="o.es">Spain</option><option value="pt" data-t="o.pt">Portugal</option>
+                <option value="cn" data-t="o.cn">Within China</option><option value="other" data-t="o.other">Elsewhere</option>
+              </select></label>
+            <label class="field"><span data-t="rsvp.arr">Arriving in Luoyang</span><input name="arr" type="date" min="2028-03-15" max="2028-04-30"></label>
+            <label class="field"><span data-t="rsvp.dep">Leaving</span><input name="dep" type="date" min="2028-04-15" max="2028-05-31"></label>
+          </div>
+          <label class="check when-coming"><input type="checkbox" name="tr"><span data-t="rsvp.train">I'd like to travel together with other guests from Beijing</span></label>
+          <label class="field when-coming"><span data-t="rsvp.diet">Food: allergies, vegetarian, anything we should know</span><input name="d" type="text" maxlength="300"></label>
+          <label class="field"><span data-t="rsvp.contact">E-mail, phone or WeChat for updates (optional)</span><input name="ct" type="text" maxlength="160" autocomplete="email"></label>
+          <label class="field"><span data-t="rsvp.note">Anything else? A question, a song for the party…</span><textarea name="nt" rows="3" maxlength="1200"></textarea></label>
+        </div>
+        <div class="rsvp-foot">
+          <button class="btn primary seal-btn" type="submit"><span data-t="rsvp.send">Send our answer</span></button>
+          <p class="rsvp-status" id="rsvpStatus" role="status"></p>
+        </div>
+      </form>
+      <aside class="rsvp-aside" aria-label="About your answer">
+        <div class="rsvp-aside-art" id="rsvpArt" aria-hidden="true"></div>
+        <ul class="ticks small-ticks">
+          <li data-t="rsvp.a1">We use it to plan rooms, tables and a group train from Beijing.</li>
+          <li data-t="rsvp.a2">Change it whenever you like. Your answer is kept with your name on this device; on another device, just send it again.</li>
+          <li data-t="rsvp.a3">The formal invitation comes later. This is to help us plan.</li>
+        </ul>
+      </aside>
+      <aside class="rsvp-card" id="rsvpCard" hidden>
+        <div class="stamp" aria-hidden="true">囍</div>
+        <h3 id="rsvpThanks"></h3>
+        <p id="rsvpSummary"></p>
+        <button class="btn ghost" type="button" id="rsvpEdit" data-t="rsvp.edit">Change my answer</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 捌 wishes -->
+  <section class="sec alt" id="wishes" aria-labelledby="wishTitle">
+    <div class="sec-head">
+      <span class="sec-num" aria-hidden="true">捌</span>
+      <p class="kicker" data-t="wish.kicker">Messages</p>
+      <h2 id="wishTitle" data-t="wish.title">The wishing tree</h2>
+      <p class="lead" data-t="wish.lead">At Chinese temples people write wishes on red tags and hang them on a tree. Leave us one: a wish, a joke, some advice, or something from the heart.</p>
+    </div>
+    <div class="wish-grid">
+      <div class="tree-wrap">
+        <div class="tree" id="tree" role="list" aria-label="Messages on the wishing tree"></div>
+        <div class="tree-pop" id="treePop" hidden role="dialog" aria-modal="false">
+          <button class="tree-pop-x" type="button" aria-label="Close">×</button>
+          <p class="tree-pop-k" id="popKind"></p>
+          <p class="tree-pop-b" id="popBody"></p>
+          <p class="tree-pop-s" id="popSign"></p>
+        </div>
+        <p class="tree-meta" id="treeMeta"></p>
+        <button class="linkish" type="button" id="treeListBtn" data-t="wish.list">Read them all as a list</button>
+      </div>
+      <form class="wish card" id="wishForm" novalidate>
+        <fieldset class="kinds">
+          <legend data-t="wish.kind">What kind of message?</legend>
+          <label><input type="radio" name="k" value="wish" checked><span><i aria-hidden="true">福</i><b data-t="k.wish">A wish</b></span></label>
+          <label><input type="radio" name="k" value="joke"><span><i aria-hidden="true">笑</i><b data-t="k.joke">A joke</b></span></label>
+          <label><input type="radio" name="k" value="heart"><span><i aria-hidden="true">心</i><b data-t="k.heart">From the heart</b></span></label>
+          <label><input type="radio" name="k" value="advice"><span><i aria-hidden="true">智</i><b data-t="k.advice">Advice</b></span></label>
+        </fieldset>
+        <label class="field"><span data-t="wish.body">Your message</span><textarea name="b" rows="5" maxlength="1500" required></textarea></label>
+        <label class="field"><span data-t="wish.sign">Signed</span><input name="s" type="text" maxlength="60"></label>
+        <fieldset class="vis">
+          <label><input type="radio" name="pub" value="1" checked><span data-t="wish.pub">Hang it on the tree: every guest can read it</span></label>
+          <label><input type="radio" name="pub" value="0"><span data-t="wish.priv">Seal it: only Jonas and Yifan will read it</span></label>
+        </fieldset>
+        <div class="rsvp-foot">
+          <button class="btn primary" type="submit" id="wishSend"><span data-t="wish.send">Hang it on the tree</span></button>
+          <p class="rsvp-status" id="wishStatus" role="status"></p>
+        </div>
+      </form>
+    </div>
+    <div class="wish-list" id="wishList" hidden></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-mark" aria-hidden="true">囍</div>
+  <p class="foot-names">Jonas &amp; Yifan · 18.04.2028 · <span class="zh">洛阳</span></p>
+  <p class="foot-privacy" data-t="foot.privacy">Your name, answers and messages are kept on our own small server and read only by the two of us, except the wishes you hang on the tree, which every guest can see. Nothing is shared with anyone else.</p>
+  <p class="foot-links"><button class="linkish" type="button" id="forgetBtn" data-t="foot.forget">Forget me</button></p>
+  <details class="credits">
+    <summary data-t="foot.credits">Photo and map credits</summary>
+    <ul id="credits"></ul>
+    <p data-t="foot.mapcredit">Maps: Natural Earth; Longmen © OpenStreetMap contributors (ODbL). Fonts: Cormorant Garamond, Jost, Ma Shan Zheng and Noto Serif SC (SIL OFL 1.1).</p>
+  </details>
+</footer>
+
+<div class="taxi" id="taxi" hidden role="dialog" aria-modal="true" aria-label="For the taxi driver">
+  <div class="taxi-card">
+    <p class="taxi-k">请带我去 · Please take me to</p>
+    <p class="taxi-name">洛阳伊水大酒店</p>
+    <p class="taxi-addr">洛龙区伊水东路与顾龙路交叉口东北角<br>（龙门石窟东侧）</p>
+    <p class="taxi-tel">☎ 0379-6390 8888</p>
+    <p class="taxi-en">Yishui Grand Hotel · Yishui East Rd at Gulong Rd, Luolong District, Luoyang</p>
+    <button class="btn" type="button" id="taxiClose" data-t="taxi.close">Close</button>
+  </div>
+</div>
+
+<script src="assets/i18n.js?v=1"></script>
+<script src="assets/ornaments.js?v=1"></script>
+<script src="assets/dragons.js?v=1"></script>
+<script src="assets/journey-data.js?v=1"></script>
+<script src="assets/journey.js?v=1"></script>
+<script src="assets/tree.js?v=1"></script>
+<script src="assets/wedding.js?v=1"></script>
+</body>
+</html>
