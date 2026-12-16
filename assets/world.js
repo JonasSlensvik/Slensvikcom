@@ -1682,6 +1682,11 @@
     EK: 'Emirates', BT: 'airBaltic', LO: 'LOT', VY: 'Vueling', FI: 'Icelandair', LG: 'Luxair', SN: 'Brussels Airlines' };
   const LISTED = { DY: 'NAS', D8: 'NAS', WF: 'NAS', N0: 'NORSE' };      // Norwegian owns Widerøe since 2024
   async function renderCompanies() {
+    let calls = [];
+    try { calls = await api(`asset_ship_calls?last_seen=gte.${iso(addDays(new Date(), -14))}&order=last_seen.desc`) || []; } catch (e) { /* ships optional */ }
+    const big = (c) => c.ship_class === 'cargo' || c.ship_class === 'tanker';
+    const atQuay = new Map();
+    for (const c of calls) if (c.present && big(c)) atQuay.set(c.asset_id, (atQuay.get(c.asset_id) || 0) + 1);
     // ── assets and alerts ──
     const box = $('#assetBox'), near = nearestHazard();
     if (!S.assets.length) { box.innerHTML = '<div class="empty">No assets loaded</div>'; }
@@ -1695,11 +1700,33 @@
         list.map((a) => { const h = near.get(a.asset_id);
           return `<button type="button" class="co-a${h ? ' hot' : ''}" data-asset="${esc(a.asset_id)}" data-lon="${a.lon}" data-lat="${a.lat}">` +
             `<span class="g">${KIND_G[a.kind] || '◆'}</span><span class="n">${esc(a.name)}<small>${esc(a.detail || '')}</small></span>` +
-            `<span class="r">${h ? `<b class="dn">${esc(HZ_KIND[h.eventtype] || 'Disaster')} · ${fmt(+h.km, 0)} km</b>` : `<span class="faint">${esc(a.country || '')}${a.precision === 'town' ? ' · town' : ''}</span>`}</span></button>`; }).join('') + '</div>').join('');
+            `<span class="r">${h ? `<b class="dn">${esc(HZ_KIND[h.eventtype] || 'Disaster')} · ${fmt(+h.km, 0)} km</b>` : atQuay.get(a.asset_id) ? `<span class="shipb" title="cargo ships or tankers lying at the site now (AIS)">⚓ ${atQuay.get(a.asset_id)}</span>` : `<span class="faint">${esc(a.country || '')}${a.precision === 'town' ? ' · town' : ''}</span>`}</span></button>`; }).join('') + '</div>').join('');
       box.querySelectorAll('.co-a').forEach((b) => b.addEventListener('click', () => {
         if (GLOBE) { GLOBE.setOverlay('assets', true); GLOBE.focus([+b.dataset.lon, +b.dataset.lat], 2.4); }
         document.getElementById('globe').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
       }));
+    }
+    // ── ships at the sites (Kystverket AIS, sampled; api.asset_ship_calls) ──
+    {
+      const shown = calls.filter(big);
+      const ident = calls.filter((c) => c.present && c.ship_class === 'unknown').length;
+      const rest = calls.filter((c) => c.present && !big(c) && c.ship_class !== 'unknown').length;
+      const ago = (t) => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Oslo' }); };
+      const rows = shown.slice().sort((a, b) => (b.present - a.present) || (big(b) - big(a)) || a.asset.localeCompare(b.asset)).slice(0, 40);
+      $('#shipBox').innerHTML = !rows.length ? '<div class="empty">No cargo ship or tanker seen at a site yet</div>' :
+        '<div style="overflow-x:auto"><table class="air"><tr><th class="l">Site</th><th class="l">Ship</th><th class="l">Type</th><th>Arrived</th><th>Last seen</th><th>Hours</th><th class="l">AIS destination</th></tr>' +
+        rows.map((c) => `<tr><td class="l"><i class="cod" style="background:${CO_VAR[c.ticker] || 'var(--text3)'}"></i>${esc(c.asset)}</td>` +
+          `<td class="l">${esc(c.ship || 'MMSI ' + c.mmsi)}</td>` +
+          `<td class="l">${esc(c.ship_class === 'unknown' ? '—' : c.ship_class)}</td><td>${esc(ago(c.first_seen))}</td>` +
+          `<td>${c.present ? '<b class="up">now</b>' : esc(ago(c.last_seen))}</td><td>${isNum(+c.hours) ? fmt(+c.hours, 1) : '—'}</td>` +
+          `<td class="l faint">${esc(c.destination || '')}</td></tr>`).join('') + '</table></div>';
+      const nowBig = calls.filter((c) => c.present && big(c)).length;
+      $('#shipAsof2').textContent = `${nowBig} cargo ship${nowBig === 1 ? '' : 's'} or tanker${nowBig === 1 ? '' : 's'} at a site now · 14 days` +
+        (ident ? ` · ${ident} more still identifying` : '');
+      $('#shipNote').innerHTML = `Kystverket's open AIS, sampled every 15 minutes: commercial ships (class A) lying still within 3 km of a site
+        in Norway${rest ? `, plus ${rest} tug${rest === 1 ? '' : 's'}, ferr${rest === 1 ? 'y' : 'ies'} or fishing boat${rest === 1 ? '' : 's'} not listed` : ''}. A ship's name and type
+        arrive with its next identity broadcast (every 6 minutes); until then a ship is counted as identifying, not listed. Cargo at a smelter's
+        quay is most often alumina, coke or pitch in, or aluminium out; AIS doesn't say which. Started 16 Dec 2026.`;
     }
     // ── alumina into Norway ──
     try {
@@ -1752,11 +1779,27 @@
         for (const r of keep) html += tr(esc(AIRLINE[r.airline] || r.airline) + ` <span class="faint">${esc(r.airline)}</span>`, r, LISTED[r.airline]) + `<td>${spark(r.airline)}</td></tr>`;
         $('#airBox').innerHTML = html + '</table></div>';
       }
+      // the fleets right now (adsb.lol, api.fleet_status): flying, on the ground, or silent, and who has been silent for days
+      try {
+        const fl = await api('fleet_status?select=reg,ticker,operator,type,state,silent_h,near_iata,near_name,near_city,near_country,seen_at') || [];
+        if (fl.length) {
+          const ops = new Map();
+          for (const a of fl) { const o = ops.get(a.operator) || { flying: 0, ground: 0, silent: 0, ticker: a.ticker }; o[a.state] += 1; ops.set(a.operator, o); }
+          const quiet = fl.filter((a) => +a.silent_h >= 48).sort((a, b) => +b.silent_h - +a.silent_h);
+          const place = (a) => a.near_iata ? `${esc(a.near_city || a.near_name)} (${esc(a.near_iata)}${a.near_country && a.near_country !== 'NO' ? ', ' + esc(a.near_country) : ''})` : 'away from an airport (out of coverage)';
+          $('#airBox').insertAdjacentHTML('beforeend', `<div class="fleet"><div class="fl-h">The fleets right now <span class="faint">· adsb.lol</span></div>` +
+            [...ops.entries()].map(([op, o]) => `<span class="fl-o"><b>${esc(op)}</b> <span class="tag">${esc(o.ticker)}</span> ${o.flying} flying · ${o.ground} on the ground · ${o.silent} silent</span>`).join('') +
+            (quiet.length ? `<div class="fl-q"><b>Silent for two days or more</b> (parked, in maintenance, or held): ` +
+              quiet.slice(0, 12).map((a) => `${esc(a.reg)} <span class="faint">${esc(a.type)}</span> ${fmt(+a.silent_h / 24, 0)} d, last near ${place(a)}`).join(' · ') + '</div>'
+              : `<div class="fl-q faint">No aircraft silent for two days yet; the watch started on 16 Dec 2026.</div>`) + '</div>');
+        }
+      } catch (e) { /* the fleet is optional */ }
       const first = days[0];
       $('#airAsof').textContent = `departures from 16 Norwegian airports · today so far`;
       $('#airNote').innerHTML = `On time = departed within 15 minutes of schedule. "Late" includes flights given a new time that haven't left yet.
         Flight data from Avinor, every 30 minutes${first === today ? '; counting started today, so the first day is partial and the 14-day bars fill in from tomorrow' : ''}.
-        Norwegian (NAS) owns Widerøe since 2024; Norse Atlantic (NORSE) flies long-haul, mostly from Oslo.`;
+        Norwegian (NAS) owns Widerøe since 2024; Norse Atlantic (NORSE) flies long-haul, mostly from Oslo. Aircraft positions from
+        adsb.lol's open ADS-B network; ground receivers don't reach the open ocean, so a long-haul jet is silent for hours mid-Atlantic.`;
     } catch (e) { $('#airBox').innerHTML = '<div class="empty">Flight data unavailable</div>'; }
     $('#coAsof').textContent = 'updated ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' }) + ' Oslo';
   }

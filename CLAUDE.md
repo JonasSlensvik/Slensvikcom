@@ -142,7 +142,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   (`api.asset_hazards`), Hydro's alumina into Norway (World series `tr.*`), and airlines today from Avinor (`api.airline_day`;
   the Norwegian group = DY + D8 + WF, Norse = N0). The globe's **Companies** layer draws the same assets as small squares in the
   company's colour (NHY `--s2`, EQNR `--s1`, YAR `--s3`), a red ring when a disaster is near, labels from zoom 1.9 with
-  overlapping ones skipped. Backend: ENEXT `worldintel/sources/company.py`, `sql/company_watch.sql`.
+  overlapping ones skipped. **Ships at the sites** (`api.asset_ship_calls`: identified cargo ships and tankers only, the rest
+  counted as identifying; ⚓ n in the asset list) and **the fleets right now** under the airline table (`api.fleet_status`: flying /
+  ground / silent per operator, aircraft silent ≥ 2 days with where they were last seen). Backend: ENEXT
+  `worldintel/sources/company.py`, `sql/company_watch.sql`.
 - `banks.html` — Nordic banks, rebuilt 2026-12-02 into one story with a **country switch** (Jonas: the Nordic-for-some,
   Norway-for-others split was "not very intuitive"; "include all IRB entities under the capital and models sections"). World
   shell; the sticky rail holds the switch (Nordics · NO · SE · DK · FI · IS) and the chapter links. Four scripts:

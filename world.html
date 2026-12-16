@@ -13,7 +13,7 @@
 <script src="assets/intel.js?v=20261216"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261216c" defer></script>
+<script src="assets/world.js?v=20261216d" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -357,6 +357,14 @@ table.air { width: 100%; border-collapse: collapse; }
 .air td b { color: var(--text1); font-weight: 600; }
 .air .tag { font-size: 8.5px; letter-spacing: .1em; padding: 1px 5px; border: 1px solid var(--border2); border-radius: 3px; color: var(--amber); margin-left: 4px; }
 .air td.dn { color: var(--red); }
+.air i.cod { display: inline-block; width: 6px; height: 6px; transform: rotate(45deg); margin-right: 8px; vertical-align: 1px; }
+.co-a .shipb { color: var(--s1); font-weight: 600; }
+.fleet { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; font-size: 10.5px; color: var(--text2); line-height: 1.8; }
+.fleet .fl-h { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); }
+.fleet .fl-o { display: inline-block; margin-right: 18px; }
+.fleet .fl-o b { color: var(--text1); font-weight: 600; }
+.fleet .tag { font-size: 8.5px; letter-spacing: .1em; padding: 1px 5px; border: 1px solid var(--border2); border-radius: 3px; color: var(--amber); }
+.fleet .fl-q { margin-top: 4px; }
 
 /* ── health ──────────────────────────────────────────────────────────────── */
 table.ht { width: 100%; border-collapse: collapse; }
@@ -752,6 +760,8 @@ table.ht { width: 100%; border-collapse: collapse; }
           volcano 100 km, wildfire 50 km). Click an asset to find it on the globe.</p></div>
       <div class="panel span5"><h3><span><span class="g">⛴</span>Hydro: alumina into Norway</span><small>thousand tonnes a month</small></h3>
         <div class="legend-row" id="aluLegend"></div><div class="chart" id="aluChart" style="height:220px"></div><p class="note" id="aluNote"></p></div>
+      <div class="panel span12"><h3><span><span class="g">⚓</span>Ships at the sites</span><small id="shipAsof2"></small></h3>
+        <div id="shipBox"><div class="empty">Loading …</div></div><p class="note" id="shipNote"></p></div>
       <div class="panel span12"><h3><span><span class="g">✈</span>Airlines today</span><small id="airAsof"></small></h3>
         <div id="airBox"><div class="empty">Loading …</div></div><p class="note" id="airNote"></p></div>
     </div>
