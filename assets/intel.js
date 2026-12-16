@@ -264,6 +264,7 @@
     { kind: 'page', glyph: '✦', tick: 'LEARN',       name: 'Learn — courses and interactive case studies on bank data', href: 'learn.html' },
     { kind: 'page', glyph: '✦', tick: 'ML COURSE',   name: 'Machine learning on bank data — Monte Carlo, OLS learning, a neural network', href: 'learn-ml.html' },
     { kind: 'page', glyph: '◇', tick: 'TERMINAL',    name: 'Front page — instrument gateway',           href: 'index.html' },
+    { kind: 'page', glyph: '◉', tick: 'TRAFFIC',     name: 'Site traffic — visits, pages, hours, referrers, countries', href: 'traffic.html' },
   ];
 
   let kEl = null, kInput = null, kList = null, kItems = [], kSel = 0,
@@ -443,6 +444,7 @@
     { href: 'banks.html',       label: 'Banks' },
     { href: 'fastrente.html',    label: 'Fastrente' },
     { href: 'learn.html',        label: 'Learn' },
+    { href: 'traffic.html',      label: 'Traffic' },
   ];
 
   function injectNav() {
@@ -752,4 +754,33 @@
                    analystRead, finHealth, healthBand,
                    analystChip, healthChip, leverageChip, fcfChip,
                    convictionBreakdown, catalystBreakdown, sourceHealth, pipelineHealth };
+})();
+
+// ── traffic: one cookieless count per page view, and the seconds the page was visible (slensvik.com/traffic.html;
+//    ENEXT sql/traffic.sql). Nothing is kept in the browser except an opt-out: ?notrack=1 (undo with ?notrack=0). ──
+(() => {
+  try {
+    if (!/(^|\.)slensvik\.com$/.test(location.hostname) || navigator.webdriver) return;
+    try {
+      if (/[?&]notrack=1\b/.test(location.search)) localStorage.setItem('slensvik.notrack', '1');
+      if (/[?&]notrack=0\b/.test(location.search)) localStorage.removeItem('slensvik.notrack');
+      if (localStorage.getItem('slensvik.notrack') === '1') return;
+    } catch (e) { /* storage blocked: count as usual */ }
+    const HIT = 'https://api.slensvik.com/rpc/hit', p = location.pathname;
+    let ref = '';
+    try { const r = document.referrer ? new URL(document.referrer) : null; if (r && r.hostname !== location.hostname) ref = r.hostname; } catch (e) { /* no referrer */ }
+    // text/plain keeps it a CORS "simple" request: no preflight, and keepalive survives the page closing
+    const send = (o, keep) => { try { fetch(HIT, { method: 'POST', body: JSON.stringify(o), headers: { 'Content-Type': 'text/plain' }, keepalive: !!keep, credentials: 'omit' }).catch(() => {}); } catch (e) { /* ignore */ } };
+    const view = () => setTimeout(() => send({ p, r: ref, w: Math.round(screen.width || innerWidth), k: 'view' }), 300);
+    if (document.readyState === 'complete') view(); else addEventListener('load', view, { once: true });
+    // visible time, reported each time the page is hidden (tab switch, close) as the seconds since the last report
+    let since = document.visibilityState === 'visible' ? Date.now() : 0, acc = 0;
+    const flush = () => {
+      if (since) { acc += Date.now() - since; since = 0; }
+      const s = Math.round(acc / 1000);
+      if (s >= 2) { send({ p, k: 'time', s }, true); acc = 0; }
+    };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else since = Date.now(); });
+    addEventListener('pagehide', flush);
+  } catch (e) { /* counting must never break a page */ }
 })();

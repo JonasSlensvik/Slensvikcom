@@ -230,6 +230,14 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   04 the call (his 6C gate × our drift score, Stereo rules v0.1) → 05 the method. Colours: banks.html's validated palette,
   Even `#cb7f00`, slensvik `#23a2d5`, derived `#c14489`. Extending to another of his names means a new `EVEN` lock; the bank
   maths (9.2, capital, levers) only fits banks.
+- `traffic.html` — **Traffic** (2026-12-16), in the nav and ⌘K: who reads the site. Counted first-party by the beacon at the end of
+  `assets/intel.js` (and `strikk/assets/tella.js`): a text/plain POST to `api.slensvik.com/rpc/hit` on load, and the visible
+  seconds on hide. No cookie; `?notrack=1` opts a browser out (`localStorage['slensvik.notrack']`), `?notrack=0` undoes it. The
+  beacon is silent off slensvik.com, so localhost QA never counts. The page reads `api.traffic_live` / `traffic_daily` /
+  `traffic_pages` / `traffic_sources` / `traffic_hours`, refreshes every minute, and shows: the live ring, tiles, views and visits a
+  day (30 D / 90 D / All, a table view), pages with 30-day sparklines and time on screen, a weekday × hour heatmap, devices,
+  browsers, referrers, countries, and how it's counted. A visit is one reader on one day (the salt rotates daily). Unlisted pages
+  (Tella, Stereo) stay out of every public view. Backend: ENEXT `sql/traffic.sql`, runbook `docs/traffic.md`.
 - `strikk/` — **Tella** (2026-12-03), a Norwegian knitting workshop: AI-designed patterns that are checked stitch by stitch,
   calculators, a project log, and later yarn. **Semi-hidden on purpose**: nothing on the market site links to it (not the nav,
   not the ⌘K palette in `intel.js`, not the landing page) and every page carries `noindex, nofollow`. Keep it that way until
