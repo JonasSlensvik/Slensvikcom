@@ -435,5 +435,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   Jonas since 2026-09-30 (replaces the old ask-first rule). A push to `main` deploys the live site
   through GitHub Pages, so check the page first (headless screenshot) and bump the `?v=`
   cache-buster on any changed asset. Never commit secrets; confirm first before a force-push.
+  Don't fetch a new `?v=` URL until the Pages deploy has finished (~1–2 min after the push): Cloudflare would cache the
+  old file under the new key for 4 h (`max-age=14400`). It happened on 2026-12-16; the fix is the next `?v=`.
 - **Reap headless Chrome / Playwright screenshot processes** after any browser check.
 - Keep the iMac lean — avoid global installs. (See `../ENEXT/CLAUDE.md` for the rest.)
