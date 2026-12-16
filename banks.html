@@ -15,7 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
 <script src="assets/banks-nordic.js?v=20261212a" defer></script>
 <script src="assets/banks-models.js?v=20261202b" defer></script>
-<script src="assets/banks-norway.js?v=20261216a" defer></script>
+<script src="assets/banks-norway.js?v=20261216b" defer></script>
 
 <style>
 /* ═══ BANKS — page-local layer on top of assets/intel.css ═══════════════════
@@ -139,6 +139,9 @@ html[data-scope="IS"] .rail-links a.rl-no { opacity: .45; }
 .rung .sp svg { display: block; width: 100%; height: 34px; }
 .rung .lg { font-size: 9.5px; color: var(--text3); line-height: 1.5; }
 .rung .lg b { color: var(--text2); font-weight: 500; }
+.rung.fast { margin-top: -4px; padding-top: 2px; }
+.rung.fast .nm { color: var(--text2); }
+table.hist td.sp svg { display: block; width: 100%; min-width: 90px; height: 22px; }
 .rung .lg b.hot { color: var(--hot); } .rung .lg b.warm { color: var(--warm); } .rung .lg b.cool { color: var(--cool); }
 .rung .lg span.hot { color: var(--hot); } .rung .lg span.warm { color: var(--warm); } .rung .lg span.cool { color: var(--cool); }
 .link { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text4); padding: 0 0 0 76px; position: relative; }
@@ -1045,7 +1048,13 @@ table.md-meth td { text-align: left; }
         Car loans: forced-sale requests on chattel (SSB 07218), which SSB stopped in January 2022 — there is no live
         car-loan rung yet; the candidates are the consumer-finance subsidiaries' stage 3 in the banks' reports.
         Mortgages: completed forced sales of dwellings (SSB 08948/11500, quarterly). Businesses: enterprise bankruptcies
-        (SSB 07218), by industry from SSB 08551.</p>
+        (SSB 07218), by industry from SSB 08551. The live rung beneath it counts the same thing in Brønnøysundregistrene's
+        register as it happens: every firm newly flagged bankrupt (sole proprietorships left out, as SSB does), dated by its
+        bankruptcy date. It matched SSB within ~5 % a month from September 2025, when the register's change history starts,
+        and has a month 8–11 days before SSB publishes it. With 15 months it can't make a 12-month total yet, so it reads
+        month to date against the same days a year earlier. The bank drawer shows the same count for a regional bank's home
+        county over the last 30 days; county detail is collected live only since 16 December 2026 (a deleted firm loses its
+        address), so it starts in October 2026 and is rebuilt from today's register before the 16th.</p>
       <p><b>Readings.</b> Counts are compared as their 12-month totals, year on year, which removes seasonality and
         smooths the monthly noise. Balances and prices compare their 3-month averages year on year. Unemployment (LFS,
         seasonally adjusted, 3-month average) is shown in percentage points.</p>
@@ -1072,7 +1081,7 @@ table.md-meth td { text-align: left; }
 
   <footer>Data: the European Banking Authority (Pillar 3 data hub, credit-institution register), SCB, Suomen Pankki, Bankenes sikringsfond, Finanstilsynet (Denmark),
     Danmarks Nationalbank, SSB, Gjeldsregisteret, Norges Bank, Nord Pool, Yahoo Finance, the banks' quarterly reports (Oslo Børs NewsWeb),
-    Finanstilsynet, Finansportalen (Forbrukerrådet), the banks' Pillar 3 reports. Refreshed through World Intel every 12 hours; the bank figures change
+    Finanstilsynet, Finansportalen (Forbrukerrådet), Brønnøysundregistrene (Enhetsregisteret), the banks' Pillar 3 reports. Refreshed through World Intel every 12 hours; the bank figures change
     when a report is read, the posted prices every evening.</footer>
 </div>
 
