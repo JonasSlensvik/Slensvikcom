@@ -114,7 +114,7 @@
 
   const S = {
     board: new Map(), boardList: [], docs: new Map(), brief: [], regime: [], regimeNow: null,
-    hot: [], choke: [], hazards: [], health: [], lastRun: null, geoGlobal: [], assets: [], assetHaz: [],
+    hot: [], choke: [], hazards: [], health: [], lastRun: null, geoGlobal: [], assets: [], assetHaz: [], ships: [], planes: [],
   };
   const B = (id) => S.board.get(id);
 
@@ -420,8 +420,8 @@
     let feats = [], mesh = null, fill = () => null;
     let hoverKey = null, stars = null, starsFar = null;
     let raf = 0, lastDraw = 0, inView = true;
-    let chokes = [], hazards = [], beacons = [], hots = [], assets = [];
-    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true };
+    let chokes = [], hazards = [], beacons = [], hots = [], assets = [], ships = [], planes = [];
+    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true, ships: true, planes: true };
     const t0 = performance.now();
 
     function place() {
@@ -550,17 +550,41 @@
             ctx.beginPath(); ctx.arc(x, y, 4 + ph * 11, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(240,96,96,${(0.8 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = 1.3; ctx.stroke();
           }
-          const k = 2.6;
+          const k = zoom > 1.6 ? 4.2 : 3.6;
+          const gl = ctx.createRadialGradient(x, y, 0, x, y, k * 3);
+          gl.addColorStop(0, a.color + '66'); gl.addColorStop(1, a.color + '00');
+          ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, k * 3, 0, Math.PI * 2); ctx.fill();
           ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
           ctx.fillStyle = a.color; ctx.fillRect(-k, -k, 2 * k, 2 * k);
-          ctx.strokeStyle = '#050a14'; ctx.lineWidth = 1; ctx.strokeRect(-k, -k, 2 * k, 2 * k); ctx.restore();
-          if (zoom > 1.9) {
-            ctx.font = '500 9px IBM Plex Mono, monospace';
-            const w = ctx.measureText(a.short).width, bx = [x + 6, y - 6, x + 8 + w, y + 6];
-            if (!placed.some((p) => bx[0] < p[2] && bx[2] > p[0] && bx[1] < p[3] && bx[3] > p[1])) {
-              placed.push(bx); ctx.fillStyle = 'rgba(210,222,240,0.85)'; ctx.textAlign = 'left'; ctx.fillText(a.short, x + 6, y + 3);
-            }
+          ctx.strokeStyle = 'rgba(232,238,247,0.9)'; ctx.lineWidth = 1; ctx.strokeRect(-k, -k, 2 * k, 2 * k); ctx.restore();
+          const lab = zoom > 1.9 ? a.short : a.ticker;       // zoomed out: the company's ticker, once per cluster
+          ctx.font = (zoom > 1.9 ? '500' : '600') + ' 9px IBM Plex Mono, monospace';
+          const w = ctx.measureText(lab).width, bx = [x + 7, y - 6, x + 9 + w, y + 6];
+          if (!placed.some((p) => bx[0] < p[2] + 6 && bx[2] > p[0] - 6 && bx[1] < p[3] + 2 && bx[3] > p[1] - 2)) {
+            placed.push(bx); ctx.fillStyle = zoom > 1.9 ? 'rgba(210,222,240,0.9)' : a.color; ctx.textAlign = 'left'; ctx.fillText(lab, x + 7, y + 3);
           }
+        }
+      }
+      // ships in Norwegian waters (Kystverket AIS): a dot, cargo ice-blue, tanker amber
+      if (over.ships) {
+        const r = zoom > 1.9 ? 2.4 : zoom > 1.3 ? 1.9 : 1.5;
+        for (const sh of ships) {
+          if (!visible([sh.lon, sh.lat])) { sh.px = null; continue; }
+          const [x, y] = proj([sh.lon, sh.lat]); sh.px = [x, y];
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = sh.ship_class === 'tanker' ? 'rgba(245,166,35,0.95)' : 'rgba(126,210,250,0.9)'; ctx.fill();
+        }
+      }
+      // aircraft (adsb.lol): an arrow along the track; the Norwegian group white, Norse green
+      if (over.planes) {
+        const k = zoom > 1.9 ? 5.5 : zoom > 1.3 ? 4.8 : 4.2;
+        for (const pl of planes) {
+          if (!visible([pl.lon, pl.lat])) { pl.px = null; continue; }
+          const [x, y] = proj([pl.lon, pl.lat]); pl.px = [x, y];
+          const col = pl.ticker === 'NORSE' ? '67,224,151' : '240,244,250';
+          ctx.save(); ctx.translate(x, y); ctx.rotate(((pl.track || 0) * Math.PI) / 180);
+          ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k * 0.62, k * 0.78); ctx.lineTo(0, k * 0.32); ctx.lineTo(-k * 0.62, k * 0.78); ctx.closePath();
+          ctx.fillStyle = `rgba(${col},0.95)`; ctx.fill(); ctx.strokeStyle = '#050a14'; ctx.lineWidth = 0.9; ctx.stroke(); ctx.restore();
         }
       }
       // market beacons
@@ -643,6 +667,8 @@
       const lim = COARSE ? 16 : 9;
       if (over.hazards) { const h = near(hazards, lim); if (h) return { kind: 'hazard', item: h }; }
       if (over.assets) { const a = near(assets, lim); if (a) return { kind: 'asset', item: a }; }
+      if (over.planes) { const p = near(planes, lim); if (p) return { kind: 'plane', item: p }; }
+      if (over.ships) { const v = near(ships, lim * 0.8); if (v) return { kind: 'ship', item: v }; }
       if (over.choke) { const c = near(chokes, lim); if (c) return { kind: 'choke', item: c }; }
       if (over.beacons) { const b = near(beacons, lim); if (b) return { kind: 'beacon', item: b }; }
       const ll = proj.invert([px, py]);
@@ -730,6 +756,8 @@
         if (m.beacons) beacons = m.beacons.map((b) => Object.assign({ ph: ph() }, b));
         if (m.hots) hots = m.hots.map((h) => Object.assign({ ph: ph() }, h));
         if (m.assets) assets = m.assets.map((a) => Object.assign({ ph: ph() }, a));
+        if (m.ships) ships = m.ships.slice();
+        if (m.planes) planes = m.planes.slice();
         draw(performance.now());
       },
       setOverlay(k, v) { over[k] = v; draw(performance.now()); },
@@ -847,8 +875,8 @@
   }
   function buildToggles() {
     const box = $('#toggles');
-    const T = [['lanes', 'Sea lanes'], ['choke', 'Chokepoints'], ['hazards', 'Disasters'], ['assets', 'Companies'], ['beacons', 'Markets'],
-      ['hot', 'Hotspots'], ['night', 'Night']];
+    const T = [['lanes', 'Sea lanes'], ['choke', 'Chokepoints'], ['hazards', 'Disasters'], ['assets', 'Companies'], ['ships', 'Ships'],
+      ['planes', 'Aircraft'], ['beacons', 'Markets'], ['hot', 'Hotspots'], ['night', 'Night']];
     for (const [k, lab] of T) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tg'; b.textContent = lab;
@@ -860,6 +888,17 @@
       });
       box.appendChild(b);
     }
+    addNorwayButton();
+  }
+
+  function addNorwayButton() {
+    const box = $('#toggles');
+    if (!box || box.querySelector('.tg-no')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tg tg-no'; b.textContent = '◎ Norway';
+    b.title = 'Turn the globe to Norway: company sites, ships along the coast and the airlines';
+    b.addEventListener('click', () => { if (GLOBE) GLOBE.focus([12, 64], 2.7); });
+    box.insertBefore(b, box.firstChild);
   }
   function renderLegend() {
     const L = LAYERS[LAYER], el = $('#legend');
@@ -867,7 +906,7 @@
     for (const d of S.docs.values()) if (isNum(L.get(d))) n++;
     el.innerHTML = `<div class="lg-t"><span>${esc(L.title)}</span><i>${esc(L.sub)}</i></div><canvas width="240" height="8"></canvas>
       <div class="lg-ticks">${L.ticks.map((t) => `<span>${esc(t[1])}</span>`).join('')}</div>
-      <div class="lg-nd"><span>no data</span><span class="k-choke">chokepoint</span><span class="k-beacon">market</span><span class="k-hz">disaster</span><span class="k-co">company</span><span style="margin-left:auto">${n} countries</span></div>`;
+      <div class="lg-nd"><span>no data</span><span class="k-choke">chokepoint</span><span class="k-beacon">market</span><span class="k-hz">disaster</span><span class="k-co">company</span><span class="k-sh">ship</span><span class="k-pl">aircraft</span><span style="margin-left:auto">${n} countries</span></div>`;
     const c = el.querySelector('canvas'), g = c.getContext('2d');
     for (let i = 0; i < 240; i++) {
       const t = i / 239;
@@ -910,6 +949,16 @@
         <div style="color:var(--text2);max-width:260px;white-space:normal">${esc(a.detail || '')}</div>
         ${a.alert ? fr(`${HZ_KIND[a.alert.eventtype] || 'Disaster'} ${fmt(+a.alert.km, 0)} km away`, esc(a.alert.alert_level), true) : ''}
         <div class="hint">${esc(a.ticker)} · ${COARSE ? 'tap again' : 'click'} for the company watch</div>`;
+    } else if (h.kind === 'ship') {
+      const v = h.item;
+      html = `<div class="fn">${esc(v.name || 'MMSI ' + v.mmsi)}</div><div class="fr">${esc(v.ship_class)} · ${isNum(+v.sog) ? fmt(+v.sog, 1) + ' kn' : '—'}</div>
+        ${v.destination ? fr('Destination (AIS)', esc(v.destination)) : ''}
+        <div class="hint">Kystverket AIS · seen ${esc(new Date(v.at).toLocaleTimeString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' }))}</div>`;
+    } else if (h.kind === 'plane') {
+      const p = h.item;
+      html = `<div class="fn">${esc(p.callsign || p.reg)}</div><div class="fr">${esc(p.operator)} · ${esc(p.reg)} · ${esc(p.type)}</div>
+        ${fr('Altitude', isNum(+p.alt_ft) && p.alt_ft != null ? fmt(+p.alt_ft, 0) + ' ft' : 'ground')}${fr('Speed', isNum(+p.gs_kt) && p.gs_kt != null ? fmt(+p.gs_kt, 0) + ' kt' : '—')}
+        <div class="hint">adsb.lol · ${esc(p.ticker)} · updated every 15 min</div>`;
     }
     fly.innerHTML = html;
     fly.style.display = 'block';
@@ -1988,7 +2037,7 @@
       const f = d && FEATS.find((x) => docForFeature(x) === d);
       return { c: f ? f.c : null, spike: h.spike };
     }).filter((h) => h.c);
-    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots, assets: assetMarkers() });
+    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots, assets: assetMarkers(), ships: S.ships, planes: S.planes });
   }
 
   /* ═══ LOAD & REFRESH ═════════════════════════════════════════════════════ */
@@ -2007,6 +2056,8 @@
       api('world_runs?select=started_at,finished_at,status&order=run_id.desc&limit=1'),
       api('company_assets?active=is.true&order=ticker,asset_id'),
       api('asset_hazards?order=km.asc'),
+      api('ships_now?select=mmsi,lat,lon,sog,cog,name,ship_class,destination,at'),
+      api('fleet_status?state=eq.flying&select=reg,operator,ticker,type,callsign,lat,lon,alt_ft,gs_kt,track'),
     ]);
     const ok = (i) => (res[i].status === 'fulfilled' ? res[i].value : null);
     if (ok(0)) { S.boardList = ok(0); S.board = new Map(S.boardList.map((r) => [r.series_id, r])); }
@@ -2027,6 +2078,8 @@
     if (ok(9)) S.lastRun = ok(9)[0] || null;
     if (ok(10)) S.assets = ok(10);
     if (ok(11)) S.assetHaz = ok(11);
+    if (ok(12)) S.ships = ok(12);
+    if (ok(13)) S.planes = ok(13);
     const failed = res.filter((r) => r.status === 'rejected').length;
     if (failed === res.length) throw new Error('API unreachable');
   }

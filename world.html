@@ -13,7 +13,7 @@
 <script src="assets/intel.js?v=20261216"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261216e" defer></script>
+<script src="assets/world.js?v=20261216f" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -133,6 +133,8 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .legend .lg-nd .k-beacon::before { border-radius: 50%; background: var(--green); border: none; }
 .legend .lg-nd .k-hz::before { border-radius: 50%; background: none; border: 1.5px solid var(--red); }
 .legend .lg-nd .k-co::before { background: var(--s2); border: none; transform: rotate(45deg) scale(.8); }
+.legend .lg-nd .k-sh::before { border-radius: 50%; background: #7ed2fa; border: none; transform: scale(.55); }
+.legend .lg-nd .k-pl::before { background: #f0f4fa; border: none; clip-path: polygon(50% 0, 100% 100%, 50% 70%, 0 100%); }
 .toggles { position: absolute; right: 16px; bottom: 16px; z-index: 4; display: flex; gap: 4px; flex-wrap: wrap;
            justify-content: flex-end; max-width: 520px; }
 .tg { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; color: var(--text3);
@@ -332,6 +334,7 @@ table.pb { width: 100%; border-collapse: collapse; }
 .hz-n { color: var(--text1); }
 .hz-s { color: var(--text3); font-size: 9.5px; }
 
+.tg.tg-no { color: var(--amber); border-color: rgba(245,166,35,.45); }
 /* ── companies in the physical world ─────────────────────────────────────── */
 .co-g { margin-bottom: 10px; }
 .co-h { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--text2); display: flex; align-items: center;

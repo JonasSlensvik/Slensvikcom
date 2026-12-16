@@ -142,7 +142,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   (`api.asset_hazards`), Hydro's alumina into Norway (World series `tr.*`), and airlines today from Avinor (`api.airline_day`;
   the Norwegian group = DY + D8 + WF, Norse = N0). The globe's **Companies** layer draws the same assets as small squares in the
   company's colour (NHY `--s2`, EQNR `--s1`, YAR `--s3`), a red ring when a disaster is near, labels from zoom 1.9 with
-  overlapping ones skipped. **Ships at the sites** (`api.asset_ship_calls`: identified cargo ships and tankers only, the rest
+  overlapping ones skipped (zoomed out: the ticker). Since the same evening the globe also draws **Ships** (cargo ships and tankers
+  in Norwegian waters from the last 90 min of AIS samples, `api.ships_now`; ice = cargo, amber = tanker) and **Aircraft** (the
+  Norwegian group white, Norse green, arrows along the track, `api.fleet_status?state=eq.flying`), each with its own toggle, and a
+  **◎ Norway** button that turns the globe to Norway (`GLOBE.focus([12, 64], 2.7)`). **Ships at the sites** (`api.asset_ship_calls`: identified cargo ships and tankers only, the rest
   counted as identifying; ⚓ n in the asset list) and **the fleets right now** under the airline table (`api.fleet_status`: flying /
   ground / silent per operator, aircraft silent ≥ 2 days with where they were last seen). Backend: ENEXT
   `worldintel/sources/company.py`, `sql/company_watch.sql`.
