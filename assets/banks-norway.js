@@ -5,7 +5,7 @@
    It also hands the rest of the page what only exists for Norway's 30 listed banks (window.BankNorway): Finanstilsynet's
    reports and our next-quarter EPS against consensus for the league, and the margins the banks publish, the products they
    post and the supervision reports for the bank drawer.
-   Data: rpc/world_history (cr.no.* = World Intel source `credit`), api.world_board, api.bank_metrics,
+   Data: rpc/world_history (cr.no.* = World Intel source `credit`, cr.no.brreg_* = source `brreg`), api.world_board, api.bank_metrics,
    api.bank_sector_loans, api.bank_supervision, api.bank_pricing, api.bank_pricing_events, api.nowcast_latest,
    api.instruments, api.bank_rate_notices (the banks' own rate notices, T-35) and api.bank_npl_sale (bad-loan sales, T-51). Runbook: ../ENEXT/docs/banks.md. The sector list mirrors ENEXT research/banks/sectors.py and NOT_HEAD
    mirrors research/banks/pricing.py's NOT_HEADLINE: keep them in step. */
@@ -22,6 +22,14 @@
     // inside the banks (T-28): savings banks' IFRS 9 allowances by stage over their loans, and the lending survey's loss factors
     'cr.no.ecl_savings_s2', 'cr.no.ecl_savings_s3', 'cr.no.loans_savings',
     'cr.no.nbls_corp_f_losses', 'cr.no.nbls_corp_f_losses_next', 'cr.no.nbls_hh_f_losses', 'cr.no.nbls_hh_f_losses_next'];
+  // Brreg's register (World Intel source `brreg`, ENEXT T-59): the fast bankruptcy rung and the home counties
+  const BR = 'cr.no.brreg_konkurs', BR_MTD = 'cr.no.brreg_konkurs_mtd', BR_YOY = 'cr.no.brreg_konkurs_mtd_yoy';
+  const HOME = {      // county line → the listed banks that lend there (mirrors ENEXT worldintel/registry.py BRREG_COUNTIES)
+    trondelag: ['Trøndelag', ['MING', 'MELG', 'GRONG', 'NISB', 'TRSB']], nordnorge: ['Nordland, Troms and Finnmark', ['NONG', 'HELG']],
+    innlandet: ['Innlandet', ['SPOL']], vestland: ['Vestland', ['SBNOR', 'SOGN', 'VVL']],
+    rogaland: ['Rogaland', ['SB1NO', 'ROGS', 'JAREN', 'HGSB']], agder: ['Agder', ['SBNOR', 'SB1NO']] };
+  const BRREG = [BR, BR_MTD, BR_YOY, ...Object.keys(HOME).map((c) => 'cr.no.brreg_konkurs_30d_' + c)];
+  const homeOf = (t) => Object.keys(HOME).filter((c) => HOME[c][1].includes(t));
   const MARKET = ['pol.no', 'nor.salmon', 'cmd.brent', 'pwr.no2', 'sh.bdry'];
   const BANKS = ['DNB', 'SB1NO', 'MING', 'NONG', 'SPOL', 'SBNOR', 'MORG', 'HELG', 'SOAG', 'RING', 'SPOG', 'PARB', 'INSTA', 'KRAB',
                  'JAREN', 'SKUE', 'MELG', 'AURG', 'BIEN', 'GRONG', 'NISB', 'SNOR', 'ROGS', 'SOGN', 'TINDE', 'TRSB', 'VVL', 'HSPG', 'HGSB', 'AASB'];
@@ -215,6 +223,23 @@
         '. Lead on reported losses not yet tested.' : '');
   }
 
+  // the fast rung: the register's count beside SSB's, 8–11 days ahead of it (12-month totals need two years; this has 15 months)
+  const dayName = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  function fastRung() {
+    const yo = last(S[BR_YOY]), mtd = last(S[BR_MTD]), mon = levels(BR), m = last(mon);
+    if (!yo && !m) return '';
+    const st = yo && new Date(yo.t).getUTCDate() >= 10 ? stress(yo.v, false) : 'flat';    // the first days of a month are noise
+    const ago = m && monthly(BR).get(ymShift(m.k, -12)), ssb = m && monthly('cr.no.bankrupt').get(m.k);
+    const base = yo && mtd ? Math.round(mtd.v / (1 + yo.v / 100)) : null;
+    return `<div class="rung fast"><div class="bar" style="--rc:${CLR[st]}"></div>
+      <div><div class="nm">↳ Bankruptcies, live</div><div class="sb">firms excl. sole proprietors · Brreg register, daily</div></div>
+      <div class="rd num ${st}">${yo ? sgn(yo.v) : '—'}<small>${yo ? 'month to date y/y · to ' + esc(dayName(yo.t)) : 'no month-to-date reading'}</small></div>
+      <div class="sp">${spark(mon, CLR[st])}</div>
+      <div class="lg">${mtd && base != null ? `<b>${fmtN(mtd.v)}</b> this month against ${fmtN(base)} on the same days a year ago. ` : ''}` +
+      (m ? `${esc(monthName(m.k))}: <b>${fmtN(m.v)}</b>${ago ? ` (${sgn((m.v / ago - 1) * 100)} y/y)` : ''}${ssb != null ? `, SSB ${fmtN(ssb)}` : ` — SSB's figure is not out yet`}. ` : '') +
+      `The register has a month <b>8–11 days</b> before SSB. The last 1–3 days are provisional; history from Sep 2025.</div></div>`;
+  }
+
   function renderLadder() {
     const box = $('#ladderBox'); const pol = monthly('pol.no'); const polNow = last([...pol.values()]);
     const polK = last([...pol.keys()]); const polYago = pol.get(ymShift(polK || '2026-01', -12));
@@ -236,6 +261,7 @@
         <div><div class="nm">${esc(g.name)}</div><div class="sb">${esc(g.sub)}</div></div>
         <div class="rd num ${g.ended ? 'faint' : st}">${rd}</div>
         <div class="sp">${sp}</div><div class="lg">${book ? bookText() : g.lag}</div></div>`;
+      if (g.id === 'cr.no.bankrupt') html += fastRung();
       if (i < RUNGS.length - 1) html += `<div class="link">${esc(LINKS[i])}</div>`;
     });
     box.innerHTML = html;
@@ -526,7 +552,7 @@
   function extras(t) {
     t = String(t || '').toUpperCase();
     const per = BYT[t], fsa = FSA[t] || [], n = NC[t], isin = ISIN[t];
-    if (!per && !PRICED[t] && !fsa.length && !n && !FTE[t] && !NOTICES[t] && !NPL[t]) return '';
+    if (!per && !PRICED[t] && !fsa.length && !n && !FTE[t] && !NOTICES[t] && !NPL[t] && !homeOf(t).length) return '';
     const out = [];
     const pers = per ? Object.keys(per).filter((p) => per[p].cet1_ratio_pct || per[p].net_interest_income).sort().slice(-8) : [];
     const lines = [];
@@ -542,6 +568,8 @@
       `</table></div><p class="note">Read twice from each report by DeepSeek. <span class="mk q">?</span> the readings disagree (the careful one is shown),
         <span class="mk x">!</span> a check failed, <span class="mk s">·</span> one reading so far. Margins against 3-month NIBOR as the bank states them; † = year to date.</p></div>`);
     const staff = staffPanel(t); if (staff) out.push(staff);
+    const home = homeBlock(t);
+    if (home) out.push(`<div class="panel span6"><h3><span><span class="g">⌂</span>Bankruptcies at home</span><small>its home county, the last 30 days · Brreg</small></h3>${home}</div>`);
     const notices = noticeBlock(t);
     if (notices) out.push(`<div class="panel span6"><h3><span><span class="g">✎</span>Rate changes it announced</span><small>its own notices on NewsWeb</small></h3>${notices}</div>`);
     const npl = nplBlock(t);
@@ -553,6 +581,25 @@
       ${isin && window.INTEL ? `<p class="note"><a class="dlink" style="margin-left:0" href="${INTEL.dossierHref(isin)}">The dossier: price, the report ahead, the bridge →</a></p>` : ''}</div>`);
     if (fsa.length) out.push(`<div class="panel span12"><h3><span><span class="g">⚖</span>What Finanstilsynet found</span><small>${fsa.length} report${fsa.length === 1 ? '' : 's'} · the latest four</small></h3>${fsa.slice(0, 4).map(fsaItem).join('')}</div>`);
     return out.join('');
+  }
+
+  // ── bankruptcies in the bank's home county (Brreg, ENEXT T-59): trailing 30 days, firms excl. sole proprietors ─────
+  function homeBlock(t) {
+    const cs = homeOf(t).filter((c) => (S['cr.no.brreg_konkurs_30d_' + c] || []).length);
+    if (!cs.length) return '';
+    const row = (c) => {
+      const pts = S['cr.no.brreg_konkurs_30d_' + c], now = last(pts);
+      const prev = pts.find((p) => p.t === now.t - 30 * 864e5);
+      const ch = prev && prev.v ? (now.v / prev.v - 1) * 100 : null, st = stress(ch, false);
+      return `<tr><td class="l">${esc(HOME[c][0])}</td><td class="num"><b>${fmtN(now.v)}</b></td>` +
+        `<td class="num ${ch == null ? 'faint' : st}">${ch == null ? '—' : sgn(ch)}</td><td class="sp" style="width:42%">${spark(pts, CLR[ch == null ? 'na' : st])}</td></tr>`;
+    };
+    const asof = last(S['cr.no.brreg_konkurs_30d_' + cs[0]]);
+    return `<div class="ut-wrap"><table class="hist"><tr><th class="l">County</th><th>30 days</th><th>vs 30 days before</th><th>since Oct</th></tr>` +
+      cs.map(row).join('') + `</table></div><p class="note">Firms newly declared bankrupt, sole proprietorships left out, to ${esc(dayName(asof.t))}. ` +
+      `County detail is collected live only <b>since 16 Dec 2026</b>: a bankrupt firm that has since been deleted has lost its address, so ` +
+      `October and November 2026 are rebuilt from today's register (about 8 % of October's have no county any more) and there is nothing ` +
+      `before October. Too short for a year-on-year reading; the test against the bank's corporate losses starts in 2027Q2.</p>`;
   }
 
   // ── rate changes the bank announced (its NewsWeb notices, ENEXT T-35 → api.bank_rate_notices) ─────────────────
@@ -741,10 +788,11 @@
     const ids = (a) => encodeURIComponent('{' + a.join(',') + '}');
     const pricingP = get('bank_pricing?select=obs_date&order=obs_date.desc&limit=1').then((d) => d && d[0]
       ? get(`bank_pricing?obs_date=eq.${d[0].obs_date}&select=obs_date,ticker,kind,lender,product,category,rate_eff,headline,n_offers`) : []);
-    const [credit, market, board, metrics, loans, inst, nc, fsa, priced, repricing, rbanks, fte, notices, npl] = await Promise.all([
+    const [credit, brreg, market, board, metrics, loans, inst, nc, fsa, priced, repricing, rbanks, fte, notices, npl] = await Promise.all([
       get(`rpc/world_history?ids=${ids(CREDIT)}&since=1995-01-01`),
+      get(`rpc/world_history?ids=${ids(BRREG)}&since=2025-09-01`),
       get(`rpc/world_history?ids=${ids(MARKET)}&since=2014-01-01`),
-      get(`world_board?series_id=in.(${[...CREDIT, ...MARKET].join(',')})&select=series_id,short,unit,frequency,last_date,stale`),
+      get(`world_board?series_id=in.(${[...CREDIT, ...BRREG, ...MARKET].join(',')})&select=series_id,short,unit,frequency,last_date,stale`),
       get('bank_metrics?select=ticker,period,metric,value,status,alt_value,flags,source'),
       get('bank_sector_loans?select=ticker,period,row_label,sector,gross_amortised,fair_value,ecl_s1,ecl_s2,ecl_s3,net,note,source'),
       get(`instruments?ticker=in.(${BANKS.join(',')})&select=ticker,name,isin`),
@@ -758,7 +806,7 @@
       get('bank_npl_sale?select=bank,period,stage3,d_stage3_pct,npl_sale,implied_sold'),
     ]);
     fteBuild(fte); noticeBuild(notices); nplBuild(npl);
-    for (const r of [...(credit || []), ...(market || [])]) S[r.series_id] = r.dates.map((d, i) => ({ k: d.slice(0, 7), t: Date.parse(d + 'T00:00:00Z'), v: +r.vals[i] })).filter((o) => isFinite(o.v));
+    for (const r of [...(credit || []), ...(brreg || []), ...(market || [])]) S[r.series_id] = r.dates.map((d, i) => ({ k: d.slice(0, 7), t: Date.parse(d + 'T00:00:00Z'), v: +r.vals[i] })).filter((o) => isFinite(o.v));
     for (const r of board || []) META[r.series_id] = r;
     ISIN = Object.fromEntries((inst || []).map((r) => [r.ticker, r.isin]));
     const hub = new Set(((await get('nordic_banks?select=*')) || []).map((b) => b.lei));
