@@ -1550,6 +1550,72 @@
     </div>`).join('');
   }
 
+  /* ── tanker earnings: each release says how much of the next quarter's spot days is already fixed, and at what rate
+     (ENEXT T-40: api.shipping_guidance, parsed from the releases); our Q4 2026 nowcast is frozen in
+     data/shipping/q4-2026-nowcast.json (ENEXT research/shipping/frozen) and graded on the February reports ── */
+  const SHIPCO = { FRO: 'Frontline', OET: 'Okeanis Eco Tankers', BWLPG: 'BW LPG', HAFNI: 'Hafnia' };
+  async function renderTankers() {
+    const box = $('#tankerBox'); if (!box) return;
+    let rows, frozen;
+    try {
+      [rows, frozen] = await Promise.all([
+        api('shipping_guidance?select=ticker,report_date,reported_q,segment,reported_tce,guided_q,booked_pct,booked_rate,basis&order=report_date.asc'),
+        fetch('data/shipping/q4-2026-nowcast.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+    } catch (e) { box.innerHTML = '<div class="empty">Tanker guidance unavailable</div>'; return; }
+    if (!rows || !rows.length) { box.innerHTML = '<div class="empty">No tanker guidance yet</div>'; return; }
+    // what each guided quarter achieved: the next release's reported TCE for that quarter and segment
+    const achieved = new Map(rows.filter((r) => r.reported_tce != null).map((r) => [`${r.ticker}|${r.segment}|${r.reported_q}`, +r.reported_tce]));
+    const groups = new Map();
+    for (const r of rows) { const k = `${r.ticker}|${r.segment}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+    const nc = new Map(((frozen && frozen.nowcast) || []).map((n) => [`${n.ticker}|${n.segment}`, n]));
+    const usd = (v) => (isNum(v) ? '$' + fmt(v / 1000, v >= 1e5 ? 0 : 1) + 'k' : '—');
+    let below = 0, pairs = 0; const byT = {};
+    const SEGORD = ['VLCC', 'Suezmax', 'LR2', 'VLGC', 'Fleet'], CO = Object.keys(SHIPCO);
+    const latestQ = rows.map((r) => r.guided_q).sort().pop();
+    const body = [...groups.entries()].sort(([a], [b]) => {
+      const [ta, sa] = a.split('|'), [tb, sb] = b.split('|');
+      return (CO.indexOf(ta) - CO.indexOf(tb)) || (SEGORD.indexOf(sa) - SEGORD.indexOf(sb));
+    }).map(([k, rs]) => {
+      const [t, seg] = k.split('|');
+      const last = rs[rs.length - 1], n = nc.get(k), old = last.guided_q < latestQ;
+      const hist = rs.filter((r) => r.booked_rate && achieved.has(`${t}|${seg}|${r.guided_q}`))
+        .map((r) => ({ q: r.guided_q, ratio: achieved.get(`${t}|${seg}|${r.guided_q}`) / +r.booked_rate }));
+      hist.forEach((h) => { const b = (byT[t] ||= [0, 0]); pairs += 1; b[1] += 1; if (h.ratio < 1) { below += 1; b[0] += 1; } });
+      const dots = hist.slice(-12).map((h) => `<span title="${esc(h.q)}: achieved ${sgn((h.ratio - 1) * 100, 0, '%')} vs booked" style="display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:2px;background:${h.ratio < 1 ? 'var(--red)' : 'var(--green)'}"></span>`).join('');
+      const med = hist.length ? hist.map((h) => h.ratio).sort((a, b) => a - b)[Math.floor(hist.length / 2)] : null;
+      return `<tr${old ? ' style="opacity:.55" title="its later releases are not read yet"' : ''}><td>${esc(SHIPCO[t] || t)} <span class="faint">${esc(seg)}${old ? ' · later releases not read yet' : ''}</span></td>
+        <td class="r">${usd(last.reported_tce)} <span class="faint">${esc(last.reported_q || '')}</span></td>
+        <td class="r">${isNum(+last.booked_pct) ? fmt(last.booked_pct * 100, 0) + ' %' : '—'} <span class="faint">of ${esc(last.guided_q)}</span></td>
+        <td class="r"><b>${usd(+last.booked_rate)}</b></td>
+        <td class="r">${n ? `<b>${usd(+n.primary)}</b>` : '<span class="faint">—</span>'}</td>
+        <td>${dots}${med != null ? ` <span class="muted">median ${sgn((med - 1) * 100, 0, '%')}</span>` : ''}</td></tr>`;
+    }).join('');
+    box.innerHTML = `<div style="overflow-x:auto"><table class="ht"><tr><th>Company · segment</th><th class="r">Last quarter achieved</th>
+      <th class="r">Booked so far</th><th class="r">At</th><th class="r">Our nowcast</th><th>Achieved vs booked, by quarter</th></tr>${body}</table></div>`;
+    const lastRel = rows.map((r) => r.report_date).sort().pop();
+    $('#tankerAsof').textContent = `spot TCE a day · releases to ${dLong(pDate(lastRel))}` + (frozen ? ` · nowcast frozen ${dLong(pDate(frozen.frozen_at))}` : '');
+    const cons = ((frozen && frozen.consensus_eps_0q) || []).map((c) => `${esc(SHIPCO[c.ticker] || c.ticker)} ${fmt(+c.eps_avg, 2)} ${esc(c.ccy)} (${c.analysts})`).join(' · ');
+    $('#tankerNote').innerHTML = `Each quarterly release says what share of the next quarter's spot days is already fixed and at what rate. ` +
+      `Since 2024 the quarter landed below the booked rate in <b>${below} of ${pairs}</b> segment-quarters (red dots)` +
+      (byT.FRO ? `, Frontline in ${byT.FRO[0] === byT.FRO[1] ? 'every one of its ' + byT.FRO[1] : byT.FRO[0] + ' of ' + byT.FRO[1]}` : '') +
+      `, so our nowcast applies the shortfall each company showed before (in the back-test Frontline's error fell to 5.7 % from 18.3 % on the booked rate alone). ` +
+      `A free daily spot rate would sharpen the unbooked days; there isn't one, and the crude-freight index never helped. ` +
+      (cons ? `Q4 EPS consensus when frozen: ${cons}. ` : '') + `Graded on the Q4 reports in February.`;
+  }
+  /* ── SalMar's Q4 from the salmon price (ENEXT T-54, worldintel/nowcast/seafood.py: EBIT/kg, no EPS) ── */
+  async function renderSalmonCard() {
+    const el = $('#salmonCard'); if (!el) return;
+    const rows = await api('nowcast_latest?ticker=eq.SALM&select=variant,fiscal_year,period,report_date,asof_date,ebitda,segments').catch(() => null);
+    const g = (rows || []).find((r) => r.variant === 'guided'); if (!g) return;
+    const kg = (g.segments || []).find((s) => s.key === 'NO_EBIT_KG'), ssb = (rows || []).find((r) => r.variant === 'ssb_only');
+    const kg2 = ssb && (ssb.segments || []).find((s) => s.key === 'NO_EBIT_KG');
+    if (!kg) return;
+    el.innerHTML = `<b>What it says for SalMar's ${esc(g.period)} ${esc(g.fiscal_year)}:</b> Norway EBIT <b>${fmt(+kg.value, 2)} NOK/kg</b> ` +
+      `(${fmt(+kg.low, 2)}–${fmt(+kg.high, 2)})${kg2 ? `, ${fmt(+kg2.value, 2)} on the price alone` : ''}, about ${fmt(+g.ebitda, 0)} MNOK. ` +
+      `Recorded daily from this price until the report${g.report_date ? ` (${dLong(pDate(g.report_date))})` : ''}; analysts publish no EBIT/kg consensus to beat.`;
+  }
+
   /* ── sanctions ── */
   async function renderSanctions() {
     try {
@@ -1838,6 +1904,8 @@
     lazy('geopolitics', async () => { await loadGeoGlobal(); renderGeo(); });
     lazy('sanctions', renderSanctions);
     lazy('norway', renderNorway);
+    lazy('shipping', renderTankers);
+    lazy('norway', renderSalmonCard);
     // live refresh: the pipeline runs every 15 min — re-read every 5 while visible, and at once when a
     // backgrounded tab comes back (it used to wait for the next tick, showing hours-old data meanwhile)
     let lastLoad = Date.now();

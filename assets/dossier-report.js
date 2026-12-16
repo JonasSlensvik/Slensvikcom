@@ -113,8 +113,11 @@
 
   /* nowcast — EPS ranges against consensus on one scale, the daily record, "priced in?", segments and bridge
      (the drawer's drNowcast, with room to breathe) */
-  const NC_COL = { guided: 'var(--amber)', power: 'rgba(79,195,247,.95)' };
-  const NC_LAB = { guided: 'Nowcast', power: 'With power' };
+  const NC_COL = { guided: 'var(--amber)', power: 'rgba(79,195,247,.95)', ssb_only: 'rgba(79,195,247,.95)' };
+  const NC_LAB = { guided: 'Nowcast', power: 'With power', ssb_only: 'Salmon price only' };
+  // A card that forecasts a per-unit figure instead of EPS (SalMar's EBIT/kg, ENEXT T-54): its rows carry no EPS.
+  const ncUnit = (n) => n && n.eps_mid == null ? (n.segments || []).find((sg) => /_KG$/.test(sg.key)) || null : null;
+  const ncSegV = (sg, x) => /_KG$/.test(sg.key) ? (+x).toFixed(2) : mnok(+x);
   function ncStrip(rows) {
     const vals = rows.flatMap((r) => [r.lo, r.hi, r.mid]).filter((v) => v != null && isFinite(v));
     if (!vals.length) return '';
@@ -160,18 +163,23 @@
       const g = v.guided || Object.values(v)[0], rows = [];
       if (g.consensus_eps != null) rows.push({ label: 'Consensus', lo: g.consensus_low != null ? +g.consensus_low : null, hi: g.consensus_high != null ? +g.consensus_high : null,
         mid: +g.consensus_eps, fill: 'rgba(255,255,255,.14)', dot: 'var(--text1)', text: `${(+g.consensus_eps).toFixed(2)}<small>${g.consensus_n || '?'} analysts</small>` });
-      for (const k of ['guided', 'power']) {
+      for (const k of ['guided', 'power', 'ssb_only']) {
         const n = v[k]; if (!n) continue;
-        rows.push({ label: NC_LAB[k], lo: +n.eps_low, hi: +n.eps_high, mid: +n.eps_mid, fill: `color-mix(in srgb, ${NC_COL[k]} 30%, transparent)`, dot: NC_COL[k],
-          text: `${(+n.eps_mid).toFixed(2)}${n.surprise_pct != null ? `<small>${pct(+n.surprise_pct)}</small>` : ''}` });
+        const u = ncUnit(n);
+        if (!u && n.eps_mid == null) continue;
+        rows.push({ label: NC_LAB[k] || k, lo: u ? +u.low : +n.eps_low, hi: u ? +u.high : +n.eps_high, mid: u ? +u.value : +n.eps_mid,
+          fill: `color-mix(in srgb, ${NC_COL[k] || 'var(--text1)'} 30%, transparent)`, dot: NC_COL[k] || 'var(--text1)',
+          text: u ? `${(+u.value).toFixed(2)}<small>NOK/kg</small>` : `${(+n.eps_mid).toFixed(2)}${n.surprise_pct != null ? `<small>${pct(+n.surprise_pct)}</small>` : ''}` });
       }
+      const gu = ncUnit(g);
       const verdict = g.surprise_pct == null ? 'no consensus captured yet'
         : Math.abs(+g.surprise_pct) < 5 ? 'in line with consensus' : +g.surprise_pct > 0 ? 'above consensus' : 'below consensus';
       s += `<div class="rp-ncq"><div class="rp-h"><b>${esc(q)}</b><span>${g.report_date ? `report ${dLabel(g.report_date)} · ` : ''}built on ${esc(g.base || '')}</span></div>${ncStrip(rows)}
-        <div class="rp-note">${(g.segments || []).some((sg) => sg.key === 'NII') ? 'Pre-tax profit' : 'Adjusted EBITDA'} ${mnok(+g.ebitda)} MNOK (${mnok(+g.ebitda_low)}–${mnok(+g.ebitda_high)}), EPS ${(+g.eps_low).toFixed(2)}–${(+g.eps_high).toFixed(2)}: ${verdict}.${v.power ? ` With the fitted Nordic-power effect, ${(+v.power.eps_mid).toFixed(2)}.` : ''}</div>
+        <div class="rp-note">${gu ? `Operational EBIT ${mnok(+g.ebitda)} MNOK (${mnok(+g.ebitda_low)}–${mnok(+g.ebitda_high)}), ${esc(gu.name)} ${(+gu.low).toFixed(2)}–${(+gu.high).toFixed(2)}. Analysts publish no consensus for it, so there is nothing to beat yet.`
+          : `${(g.segments || []).some((sg) => sg.key === 'NII') ? 'Pre-tax profit' : 'Adjusted EBITDA'} ${mnok(+g.ebitda)} MNOK (${mnok(+g.ebitda_low)}–${mnok(+g.ebitda_high)}), EPS ${(+g.eps_low).toFixed(2)}–${(+g.eps_high).toFixed(2)}: ${verdict}.${v.power ? ` With the fitted Nordic-power effect, ${(+v.power.eps_mid).toFixed(2)}.` : ''}`}</div>
         <details class="rp-seg"><summary>Segments and bridge</summary><div class="rp-list">${(g.segments || []).map((sg) =>
-          `<div class="rp-li"><span class="dt">${esc(sg.key)}</span><span class="n">${esc(sg.name)}<small>${mnok(+sg.base)} the quarter before</small></span><span class="r">${mnok(+sg.value)}<small> ${mnok(+sg.low)}–${mnok(+sg.high)}</small></span></div>`).join('')}
-          ${(g.items || []).map((it) => `<div class="rp-li sub"><span class="dt">${esc(it.segment)}</span><span class="n">${esc(it.item)}<small>${esc(it.basis)}</small></span><span class="r">${signed(+it.mnok, 0)}</span></div>`).join('')}</div></details></div>`;
+          `<div class="rp-li"><span class="dt">${esc(sg.key)}</span><span class="n">${esc(sg.name)}<small>${ncSegV(sg, sg.base)} the quarter before</small></span><span class="r">${ncSegV(sg, sg.value)}<small> ${ncSegV(sg, sg.low)}–${ncSegV(sg, sg.high)}</small></span></div>`).join('')}
+          ${(g.items || []).map((it) => `<div class="rp-li sub"><span class="dt">${esc(it.segment)}</span><span class="n">${esc(it.item)}<small>${esc(it.basis)}</small></span><span class="r">${it.mnok != null ? signed(+it.mnok, 0) : it.nok_kg != null ? `${signed(+it.nok_kg, 2)}<small> kr/kg</small>` : '—'}</span></div>`).join('')}</div></details></div>`;
     }
     const spark = ncSpark(hist);
     if (spark) s += `<div class="rp-ncq"><div class="rp-h"><b>The daily record</b><span>nowcast EPS each day since the last report · dots: consensus</span></div>${spark}</div>`;

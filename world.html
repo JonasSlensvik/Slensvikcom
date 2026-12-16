@@ -13,7 +13,7 @@
 <script src="assets/intel.js?v=20261123"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261017" defer></script>
+<script src="assets/world.js?v=20261216" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -636,6 +636,13 @@ table.ht { width: 100%; border-collapse: collapse; }
     </div>
     <div class="legend-row"><span><i style="background:var(--s1)"></i>7-day average, last 180 days</span><span><i style="background:var(--s-muted)"></i>same period a year earlier</span></div>
     <div class="cp-grid" id="chokeGrid"></div>
+    <div class="grid g12" style="margin-top:14px">
+      <div class="panel span12">
+        <h3><span><span class="g">⛴</span>Tanker earnings, booked so far</span><small id="tankerAsof">the companies' own guidance · our Q4 nowcast, frozen</small></h3>
+        <div id="tankerBox"><div class="empty">Loading guidance…</div></div>
+        <p class="note" id="tankerNote"></p>
+      </div>
+    </div>
   </section>
 
   <!-- ═══ SANCTIONS ══════════════════════════════════════════════════════ -->
@@ -697,6 +704,7 @@ table.ht { width: 100%; border-collapse: collapse; }
       <div class="panel span5">
         <h3><span><span class="g">◈</span>Salmon export price</span><small>NOK/kg, fresh farmed, weekly (SSB)</small></h3>
         <div class="chart" id="salmonChart" style="height:240px"></div>
+        <p class="note" id="salmonCard"></p>
       </div>
     </div>
   </section>

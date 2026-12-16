@@ -1,0 +1,177 @@
+{
+ "frozen_at": "2026-12-15T00:44:01+00:00",
+ "quarter": "2026Q4",
+ "task": "T-40",
+ "method": "N0 booked rate; N1/N2 = b*rate + (1-b)*Q3 TCE*BWET(Q4 to date)/BWET(Q3 avg); N3 = N0 * median(actual/booked) of earlier quarters. Primary = N3 where it exists, else N0.",
+ "bwet_through": "2026-12-14",
+ "grading": {
+  "OET": {
+   "grade_on": "2027-02-17",
+   "grade": [
+    "spot TCE error per segment vs the Q4 release",
+    "EPS vs the consensus below",
+    "report-day excess return (api.price_excess)"
+   ]
+  },
+  "HAFNI": {
+   "grade_on": "2027-02-25",
+   "grade": [
+    "spot TCE error per segment vs the Q4 release",
+    "EPS vs the consensus below",
+    "report-day excess return (api.price_excess)"
+   ]
+  },
+  "FRO": {
+   "grade_on": "2027-02-26",
+   "grade": [
+    "spot TCE error per segment vs the Q4 release",
+    "EPS vs the consensus below",
+    "report-day excess return (api.price_excess)"
+   ]
+  },
+  "BWLPG": {
+   "grade_on": "2027-03-02",
+   "grade": [
+    "spot TCE error per segment vs the Q4 release",
+    "EPS vs the consensus below",
+    "report-day excess return (api.price_excess)"
+   ]
+  }
+ },
+ "nowcast": [
+  {
+   "ticker": "BWLPG",
+   "segment": "VLGC",
+   "guided_q": "2026Q4",
+   "report_date": "2026-11-24",
+   "booked_pct": 0.92,
+   "booked_rate": 102000.0,
+   "q3_tce": 84100.0,
+   "bwet_ratio": 1.939,
+   "N0": 102000,
+   "N2_live": 106887,
+   "N3": 103374,
+   "primary": 103374,
+   "crude_proxy_fits": false,
+   "basis": "per available day"
+  },
+  {
+   "ticker": "FRO",
+   "segment": "VLCC",
+   "guided_q": "2026Q4",
+   "report_date": "2026-11-20",
+   "booked_pct": 0.68,
+   "booked_rate": 562600.0,
+   "q3_tce": 148500.0,
+   "bwet_ratio": 1.939,
+   "N0": 562600,
+   "N2_live": 474721,
+   "N3": 478918,
+   "primary": 478918,
+   "crude_proxy_fits": true,
+   "basis": "per spot day"
+  },
+  {
+   "ticker": "FRO",
+   "segment": "Suezmax",
+   "guided_q": "2026Q4",
+   "report_date": "2026-11-20",
+   "booked_pct": 0.69,
+   "booked_rate": 324300.0,
+   "q3_tce": 102500.0,
+   "bwet_ratio": 1.939,
+   "N0": 324300,
+   "N2_live": 285386,
+   "N3": 285824,
+   "primary": 285824,
+   "crude_proxy_fits": true,
+   "basis": "per spot day"
+  },
+  {
+   "ticker": "FRO",
+   "segment": "LR2",
+   "guided_q": "2026Q4",
+   "report_date": "2026-11-20",
+   "booked_pct": 0.68,
+   "booked_rate": 190800.0,
+   "q3_tce": 67800.0,
+   "bwet_ratio": 1.939,
+   "N0": 190800,
+   "N2_live": 171818,
+   "N3": 152809,
+   "primary": 152809,
+   "crude_proxy_fits": true,
+   "basis": "per spot day"
+  },
+  {
+   "ticker": "OET",
+   "segment": "VLCC",
+   "guided_q": "2026Q4",
+   "report_date": "2026-11-11",
+   "booked_pct": 0.48,
+   "booked_rate": 688800.0,
+   "q3_tce": 269300.0,
+   "bwet_ratio": 1.939,
+   "N0": 688800,
+   "N2_live": 602187,
+   "N3": 669422,
+   "primary": 669422,
+   "crude_proxy_fits": true,
+   "basis": "per available spot day"
+  },
+  {
+   "ticker": "OET",
+   "segment": "Suezmax",
+   "guided_q": "2026Q4",
+   "report_date": "2026-11-11",
+   "booked_pct": 0.6,
+   "booked_rate": 410900.0,
+   "q3_tce": 166600.0,
+   "bwet_ratio": 1.939,
+   "N0": 410900,
+   "N2_live": 375771,
+   "N3": 396329,
+   "primary": 396329,
+   "crude_proxy_fits": true,
+   "basis": "per available spot day"
+  }
+ ],
+ "consensus_eps_0q": [
+  {
+   "ticker": "OET",
+   "snapshot_date": "2026-12-15",
+   "eps_avg": 13.50987,
+   "eps_low": 13.50987,
+   "eps_high": 13.50987,
+   "analysts": 1,
+   "ccy": "USD"
+  },
+  {
+   "ticker": "FRO",
+   "snapshot_date": "2026-12-15",
+   "eps_avg": 6.9625,
+   "eps_low": 6.26,
+   "eps_high": 7.23,
+   "analysts": 4,
+   "ccy": "USD"
+  },
+  {
+   "ticker": "HAFNI",
+   "snapshot_date": "2026-12-15",
+   "eps_avg": 7.5985,
+   "eps_low": 7.088,
+   "eps_high": 7.826,
+   "analysts": 4,
+   "ccy": "NOK"
+  },
+  {
+   "ticker": "BWLPG",
+   "snapshot_date": "2026-12-15",
+   "eps_avg": 1.73388,
+   "eps_low": 1.67,
+   "eps_high": 1.81,
+   "analysts": 3,
+   "ccy": "USD"
+  }
+ ]
+}

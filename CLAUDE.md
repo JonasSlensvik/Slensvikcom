@@ -36,7 +36,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   (`price_ohlcv` × `daily_close_adj` adj/close), volume, and short interest as a step line. Background bands mark
   the run-up, closed period, previous report, last session and report day. Dark-pool days sit on the candles and
   insider trades point down from above. `drLwc`; the SVG `drDots` is the fallback when the CDN script is missing.
-  Then, for companies with a nowcast card, "What the prices say" (`drNowcast`: EPS ranges against consensus per quarter,
+  Then, for companies with a nowcast card, "What the prices say" (`drNowcast`: EPS ranges against consensus per quarter;
+  a card with no EPS, like SalMar's EBIT/kg since 2026-12-16, shows its `*_KG` segment instead (`ncUnit`, also in dossier-report.js),
   the daily record, "Priced in?" attribution, segments and bridge; ENEXT `api.nowcast_latest` / `nowcast_daily` /
   `nowcast_attribution`, runbook `../ENEXT/docs/nowcast.md`), "why N", insider filings, analyst mix / targets /
   actions, past graded reactions.
@@ -132,7 +133,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   day/night), ranked intel brief, risk regime, cross-asset matrix, curves, central-bank map, FX,
   commodities/vol, geopolitics, chokepoints, sanctions, Norway lens, live data-health table. Reads the
   ENEXT `api.world_*` tables (see `../ENEXT/docs/world-intel.md`); `?static=1` freezes animation for
-  screenshots.
+  screenshots. Since 2026-12-16 the chokepoints section ends with **Tanker earnings, booked so far** (`renderTankers`:
+  `api.shipping_guidance`, each release's booked share and rate for the next quarter against what the quarter achieved, plus
+  the frozen Q4 2026 nowcast in `data/shipping/q4-2026-nowcast.json`, a copy of ENEXT `research/shipping/frozen/`; ENEXT T-40),
+  and the Norway lens's salmon panel carries SalMar's EBIT/kg nowcast (`renderSalmonCard`, `api.nowcast_latest`, ENEXT T-54).
 - `banks.html` — Nordic banks, rebuilt 2026-12-02 into one story with a **country switch** (Jonas: the Nordic-for-some,
   Norway-for-others split was "not very intuitive"; "include all IRB entities under the capital and models sections"). World
   shell; the sticky rail holds the switch (Nordics · NO · SE · DK · FI · IS) and the chapter links. Four scripts:
@@ -180,7 +184,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     `NOT_HEADLINE` — keep them in step) → **What Finanstilsynet found** (`api.bank_supervision`) → **Households**. Width-sized charts
     are drawn when the chapter shows (`drawSized`). `window.BankNorway` gives the league its FSA / EPS cells and the drawer its
     Norwegian panels (reader markers on stage 3, the loss allowance and the published margins; posted products; the next quarter;
-    Finanstilsynet's reports; **Staff**). Staff (T-33) = `api.bank_fte`: FTEs with y/y, cost and income per FTE in the league's
+    Finanstilsynet's reports; **Staff**; since 2026-12-16 **Rate changes it announced** = `api.bank_rate_notices`, the bank's own
+    NewsWeb notices with the median days to the existing loans' repricing, ENEXT T-35, and **Bad-loan sales** = `api.bank_npl_sale`, stage 3
+    falling > 10 % with the allowance down, consumer lenders only, ENEXT T-51). Staff (T-33) = `api.bank_fte`: FTEs with y/y, cost and income per FTE in the league's
     "Latest quarter" view under Norway and a drawer table. `fteBuild` hides implausible counts (< 5, a lone ±25 % spike) and
     misread costs (cost/FTE outside NOK 0.5–6 m); `FTE_JUMPS` names the mergers and sales (‡), an unexplained ≥ 15 % y/y gets *. Data: `rpc/world_history` (`cr.no.*` = World Intel source `credit`), `api.world_board`,
     `api.bank_metrics`, `api.bank_sector_loans`, `api.nowcast_latest`. The sector list mirrors ENEXT `research/banks/sectors.py` —

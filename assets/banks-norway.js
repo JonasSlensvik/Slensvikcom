@@ -7,7 +7,7 @@
    post and the supervision reports for the bank drawer.
    Data: rpc/world_history (cr.no.* = World Intel source `credit`), api.world_board, api.bank_metrics,
    api.bank_sector_loans, api.bank_supervision, api.bank_pricing, api.bank_pricing_events, api.nowcast_latest,
-   api.instruments. Runbook: ../ENEXT/docs/banks.md. The sector list mirrors ENEXT research/banks/sectors.py and NOT_HEAD
+   api.instruments, api.bank_rate_notices (the banks' own rate notices, T-35) and api.bank_npl_sale (bad-loan sales, T-51). Runbook: ../ENEXT/docs/banks.md. The sector list mirrors ENEXT research/banks/sectors.py and NOT_HEAD
    mirrors research/banks/pricing.py's NOT_HEADLINE: keep them in step. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -526,7 +526,7 @@
   function extras(t) {
     t = String(t || '').toUpperCase();
     const per = BYT[t], fsa = FSA[t] || [], n = NC[t], isin = ISIN[t];
-    if (!per && !PRICED[t] && !fsa.length && !n && !FTE[t]) return '';
+    if (!per && !PRICED[t] && !fsa.length && !n && !FTE[t] && !NOTICES[t] && !NPL[t]) return '';
     const out = [];
     const pers = per ? Object.keys(per).filter((p) => per[p].cet1_ratio_pct || per[p].net_interest_income).sort().slice(-8) : [];
     const lines = [];
@@ -542,6 +542,10 @@
       `</table></div><p class="note">Read twice from each report by DeepSeek. <span class="mk q">?</span> the readings disagree (the careful one is shown),
         <span class="mk x">!</span> a check failed, <span class="mk s">·</span> one reading so far. Margins against 3-month NIBOR as the bank states them; † = year to date.</p></div>`);
     const staff = staffPanel(t); if (staff) out.push(staff);
+    const notices = noticeBlock(t);
+    if (notices) out.push(`<div class="panel span6"><h3><span><span class="g">✎</span>Rate changes it announced</span><small>its own notices on NewsWeb</small></h3>${notices}</div>`);
+    const npl = nplBlock(t);
+    if (npl) out.push(`<div class="panel span6"><h3><span><span class="g">⇣</span>Bad-loan sales</span><small>read from its stage 3 · consumer lenders</small></h3>${npl}</div>`);
     const posted = postedBlock(t);
     if (posted) out.push(`<div class="panel span6"><h3><span><span class="g">⇄</span>What it charges</span><small>Finansportalen, ${esc(PRICE_DATE || '')}</small></h3>${posted}</div>`);
     if (n || isin) out.push(`<div class="panel span6"><h3><span><span class="g">◷</span>The next quarter</span><small>our EPS forecast against consensus</small></h3>
@@ -549,6 +553,44 @@
       ${isin && window.INTEL ? `<p class="note"><a class="dlink" style="margin-left:0" href="${INTEL.dossierHref(isin)}">The dossier: price, the report ahead, the bridge →</a></p>` : ''}</div>`);
     if (fsa.length) out.push(`<div class="panel span12"><h3><span><span class="g">⚖</span>What Finanstilsynet found</span><small>${fsa.length} report${fsa.length === 1 ? '' : 's'} · the latest four</small></h3>${fsa.slice(0, 4).map(fsaItem).join('')}</div>`);
     return out.join('');
+  }
+
+  // ── rate changes the bank announced (its NewsWeb notices, ENEXT T-35 → api.bank_rate_notices) ─────────────────
+  let NOTICES = {}, NPL = {};
+  const PROD = { mortgage: 'Mortgages', deposit: 'Deposits' };
+  const dShort = (d) => d ? new Date(String(d).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+  function noticeBuild(rows) {
+    const by = {};
+    for (const r of rows || []) {
+      const m = ((by[r.ticker] ||= {})[r.message_id] ||= { date: r.published_at, rows: [] });
+      m.rows.push(r);
+    }
+    NOTICES = Object.fromEntries(Object.entries(by).map(([t, ms]) => [t, Object.values(ms).sort((a, b) => b.date < a.date ? -1 : 1)]));
+  }
+  function noticeBlock(t) {
+    const ms = NOTICES[t]; if (!ms || !ms.length) return '';
+    const pp = (r) => r.change_bp == null ? '?' : `${+r.change_bp > 0 ? '+' : +r.change_bp < 0 ? '−' : ''}${Math.abs(+r.change_bp / 100).toFixed(2)} pp`;
+    const line = (m) => `<div style="margin:3px 0"><span class="muted">${esc(dShort(m.date))}</span> · ` + m.rows.map((r) =>
+      `${esc(PROD[r.product] || r.product)} <b>${pp(r)}</b>${r.qualifier === 'up_to' ? ' <span class="faint">up to</span>' : r.qualifier === 'average' ? ' <span class="faint">on average</span>' : ''}` +
+      (r.effective_existing ? ` <span class="faint">· existing ${r.product === 'deposit' ? 'accounts' : 'loans'} from ${esc(dShort(r.effective_existing))}</span>` : '')).join(' · ') + '</div>';
+    const lag = ms.map((m) => m.rows.find((r) => r.product === 'mortgage' && r.effective_existing && r.decision_date))
+      .filter(Boolean).map((r) => (Date.parse(r.effective_existing) - Date.parse(r.decision_date)) / 864e5);
+    return ms.slice(0, 5).map(line).join('') + `<p class="note">${ms.length} notice${ms.length === 1 ? '' : 's'} since 2023, the latest five.` +
+      (lag.length ? ` Existing mortgages reprice a median <b>${Math.round(lag.sort((a, b) => a - b)[Math.floor(lag.length / 2)])} days</b> after the decision (a rise needs six weeks' notice by law).` : '') + '</p>';
+  }
+  // ── bad-loan sales read from stage 3 (ENEXT T-51 → api.bank_npl_sale): stage 3 down > 10 % q/q, the allowance down,
+  //    impairments still charged — for a consumer lender that is a portfolio sold (or a large write-off)
+  function nplBuild(rows) { NPL = {}; for (const r of rows || []) (NPL[r.bank] ||= []).push(r); }
+  function nplBlock(t) {
+    const rs = (NPL[t] || []).slice().sort((a, b) => a.period < b.period ? 1 : -1).slice(0, 8);
+    if (!rs.length) return '';
+    const sales = (NPL[t] || []).filter((r) => r.npl_sale);
+    return `<div class="ut-wrap"><table class="hist"><tr><th class="l">Quarter</th><th>Stage 3, m</th><th>q/q</th><th>Sold, m</th></tr>` +
+      rs.map((r) => `<tr><td class="l">${esc(r.period)}${r.npl_sale ? ' <b class="warm">sale</b>' : ''}</td><td class="num">${fmtN(+r.stage3, 0)}</td>` +
+        `<td class="num">${r.d_stage3_pct == null ? '—' : (r.d_stage3_pct > 0 ? '+' : r.d_stage3_pct < 0 ? '−' : '') + Math.abs(+r.d_stage3_pct).toFixed(1) + ' %'}</td>` +
+        `<td class="num">${r.implied_sold != null ? '≈ ' + fmtN(+r.implied_sold, 0) : '<span class="faint">—</span>'}</td></tr>`).join('') +
+      `</table></div><p class="note">${sales.length ? `${sales.length} sale${sales.length === 1 ? '' : 's'} since 2024.` : 'No sale flagged yet.'} A sale is stage 3 falling more than 10 % with the allowance down while impairments are still charged; ` +
+      `the amount is that fall plus the quarter's usual inflow, good to about ±40 %. The bank's own release says it first.</p>`;
   }
 
   // ── posted prices (Finansportalen; ENEXT research/banks/pricing.py) ───────
@@ -699,7 +741,7 @@
     const ids = (a) => encodeURIComponent('{' + a.join(',') + '}');
     const pricingP = get('bank_pricing?select=obs_date&order=obs_date.desc&limit=1').then((d) => d && d[0]
       ? get(`bank_pricing?obs_date=eq.${d[0].obs_date}&select=obs_date,ticker,kind,lender,product,category,rate_eff,headline,n_offers`) : []);
-    const [credit, market, board, metrics, loans, inst, nc, fsa, priced, repricing, rbanks, fte] = await Promise.all([
+    const [credit, market, board, metrics, loans, inst, nc, fsa, priced, repricing, rbanks, fte, notices, npl] = await Promise.all([
       get(`rpc/world_history?ids=${ids(CREDIT)}&since=1995-01-01`),
       get(`rpc/world_history?ids=${ids(MARKET)}&since=2014-01-01`),
       get(`world_board?series_id=in.(${[...CREDIT, ...MARKET].join(',')})&select=series_id,short,unit,frequency,last_date,stale`),
@@ -712,8 +754,10 @@
       get('bank_pricing_events?order=obs_date.desc,ticker&limit=80'),
       get('nordic_report_banks?source=eq.newsweb&select=key,ticker,lei'),
       get('bank_fte?select=ticker,period,fte,fte_avg,fte_yoy_pct,cost_per_fte_mnok,income_per_fte_mnok,cost_income_ratio_pct,fte_flagged&order=ticker,period'),
+      get('bank_rate_notices?select=message_id,ticker,product,change_bp,qualifier,effective_existing,decision_date,published_at&order=published_at.desc&limit=2000'),
+      get('bank_npl_sale?select=bank,period,stage3,d_stage3_pct,npl_sale,implied_sold'),
     ]);
-    fteBuild(fte);
+    fteBuild(fte); noticeBuild(notices); nplBuild(npl);
     for (const r of [...(credit || []), ...(market || [])]) S[r.series_id] = r.dates.map((d, i) => ({ k: d.slice(0, 7), t: Date.parse(d + 'T00:00:00Z'), v: +r.vals[i] })).filter((o) => isFinite(o.v));
     for (const r of board || []) META[r.series_id] = r;
     ISIN = Object.fromEntries((inst || []).map((r) => [r.ticker, r.isin]));
