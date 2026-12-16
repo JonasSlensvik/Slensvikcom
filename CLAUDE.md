@@ -137,6 +137,12 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   `api.shipping_guidance`, each release's booked share and rate for the next quarter against what the quarter achieved, plus
   the frozen Q4 2026 nowcast in `data/shipping/q4-2026-nowcast.json`, a copy of ENEXT `research/shipping/frozen/`; ENEXT T-40),
   and the Norway lens's salmon panel carries SalMar's EBIT/kg nowcast (`renderSalmonCard`, `api.nowcast_latest`, ENEXT T-54).
+  **Companies in the physical world** (section `#companies`, `renderCompanies`, 2026-12-16): the asset register
+  (`api.company_assets`, grouped by company, Norwegian sites first; a click focuses the globe) with disasters in reach
+  (`api.asset_hazards`), Hydro's alumina into Norway (World series `tr.*`), and airlines today from Avinor (`api.airline_day`;
+  the Norwegian group = DY + D8 + WF, Norse = N0). The globe's **Companies** layer draws the same assets as small squares in the
+  company's colour (NHY `--s2`, EQNR `--s1`, YAR `--s3`), a red ring when a disaster is near, labels from zoom 1.9 with
+  overlapping ones skipped. Backend: ENEXT `worldintel/sources/company.py`, `sql/company_watch.sql`.
 - `banks.html` — Nordic banks, rebuilt 2026-12-02 into one story with a **country switch** (Jonas: the Nordic-for-some,
   Norway-for-others split was "not very intuitive"; "include all IRB entities under the capital and models sections"). World
   shell; the sticky rail holds the switch (Nordics · NO · SE · DK · FI · IS) and the chapter links. Four scripts:

@@ -13,7 +13,7 @@
 <script src="assets/intel.js?v=20261216"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261216" defer></script>
+<script src="assets/world.js?v=20261216b" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -132,6 +132,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
                                   border-bottom: 7px solid var(--ice); }
 .legend .lg-nd .k-beacon::before { border-radius: 50%; background: var(--green); border: none; }
 .legend .lg-nd .k-hz::before { border-radius: 50%; background: none; border: 1.5px solid var(--red); }
+.legend .lg-nd .k-co::before { background: var(--s2); border: none; transform: rotate(45deg) scale(.8); }
 .toggles { position: absolute; right: 16px; bottom: 16px; z-index: 4; display: flex; gap: 4px; flex-wrap: wrap;
            justify-content: flex-end; max-width: 520px; }
 .tg { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; color: var(--text3);
@@ -331,6 +332,32 @@ table.pb { width: 100%; border-collapse: collapse; }
 .hz-n { color: var(--text1); }
 .hz-s { color: var(--text3); font-size: 9.5px; }
 
+/* ── companies in the physical world ─────────────────────────────────────── */
+.co-g { margin-bottom: 10px; }
+.co-h { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--text2); display: flex; align-items: center;
+        gap: 8px; margin: 6px 0 4px; }
+.co-h i { width: 8px; height: 8px; transform: rotate(45deg); display: inline-block; border-radius: 1px; }
+.co-a { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; text-align: left;
+        background: none; border: 0; border-bottom: 1px solid var(--border); padding: 6px 2px; cursor: pointer; color: var(--text2); }
+.co-a:hover { background: rgba(255,255,255,0.025); }
+.co-a .g { color: var(--text3); text-align: center; }
+.co-a .n { color: var(--text1); font-size: 11px; min-width: 0; }
+.co-a .n small { display: block; color: var(--text4); font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co-a .r { font-size: 10px; white-space: nowrap; }
+.co-a.hot { box-shadow: inset 2px 0 0 var(--red); }
+.co-a.flash { animation: coflash 1.8s ease-out; }
+@keyframes coflash { 0% { background: rgba(245,166,35,0.22); } 100% { background: transparent; } }
+table.air { width: 100%; border-collapse: collapse; }
+.air th { font-size: 9px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); text-align: right;
+          padding: 7px 8px; border-bottom: 1px solid var(--border2); white-space: nowrap; }
+.air td { font-size: 11px; padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums;
+          white-space: nowrap; }
+.air th.l, .air td.l { text-align: left; }
+.air td.l { color: var(--text1); }
+.air td b { color: var(--text1); font-weight: 600; }
+.air .tag { font-size: 8.5px; letter-spacing: .1em; padding: 1px 5px; border: 1px solid var(--border2); border-radius: 3px; color: var(--amber); margin-left: 4px; }
+.air td.dn { color: var(--red); }
+
 /* ── health ──────────────────────────────────────────────────────────────── */
 table.ht { width: 100%; border-collapse: collapse; }
 .ht th { font-size: 9px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); text-align: left;
@@ -436,7 +463,7 @@ table.ht { width: 100%; border-collapse: collapse; }
     <a href="#globe">Globe</a><a href="#brief">Brief</a><a href="#regime">Regime</a><a href="#matrix">Matrix</a>
     <a href="#rates">Rates</a><a href="#policy">Central banks</a><a href="#fx">FX</a><a href="#commodities">Commodities</a>
     <a href="#geopolitics">Geopolitics</a><a href="#shipping">Shipping</a><a href="#sanctions">Sanctions</a>
-    <a href="#norway">Norway</a><a href="#health">Data health</a>
+    <a href="#norway">Norway</a><a href="#companies">Companies</a><a href="#health">Data health</a>
     <span class="rail-asof" id="railAsof"></span>
   </nav>
 
@@ -706,6 +733,27 @@ table.ht { width: 100%; border-collapse: collapse; }
         <div class="chart" id="salmonChart" style="height:240px"></div>
         <p class="note" id="salmonCard"></p>
       </div>
+    </div>
+  </section>
+
+  <!-- ═══ COMPANIES ══════════════════════════════════════════════════════ -->
+  <section class="sec" id="companies">
+    <div class="sec-title">
+      <h2><span class="g">◆</span>Companies in the physical world</h2>
+      <p>Where Oslo-listed companies have plants, ports and mines, and what is happening around them: a disaster near an
+        asset, the alumina that feeds Hydro's smelters, and how Norwegian and the other airlines fly today. Open public
+        sources only; the globe's Companies layer shows the same assets.</p>
+      <span class="asof" id="coAsof"></span>
+    </div>
+    <div class="grid g12">
+      <div class="panel span7"><h3><span><span class="g">◆</span>Assets and alerts</span><small id="assetNote"></small></h3>
+        <div id="assetBox"><div class="empty">Loading …</div></div>
+        <p class="note">A red mark: a current GDACS disaster within reach of the asset (earthquake 300 km, cyclone 500 km, flood 150 km,
+          volcano 100 km, wildfire 50 km). Click an asset to find it on the globe.</p></div>
+      <div class="panel span5"><h3><span><span class="g">⛴</span>Hydro: alumina into Norway</span><small>thousand tonnes a month</small></h3>
+        <div class="legend-row" id="aluLegend"></div><div class="chart" id="aluChart" style="height:220px"></div><p class="note" id="aluNote"></p></div>
+      <div class="panel span12"><h3><span><span class="g">✈</span>Airlines today</span><small id="airAsof"></small></h3>
+        <div id="airBox"><div class="empty">Loading …</div></div><p class="note" id="airNote"></p></div>
     </div>
   </section>
 

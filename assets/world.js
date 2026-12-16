@@ -114,7 +114,7 @@
 
   const S = {
     board: new Map(), boardList: [], docs: new Map(), brief: [], regime: [], regimeNow: null,
-    hot: [], choke: [], hazards: [], health: [], lastRun: null, geoGlobal: [],
+    hot: [], choke: [], hazards: [], health: [], lastRun: null, geoGlobal: [], assets: [], assetHaz: [],
   };
   const B = (id) => S.board.get(id);
 
@@ -420,8 +420,8 @@
     let feats = [], mesh = null, fill = () => null;
     let hoverKey = null, stars = null, starsFar = null;
     let raf = 0, lastDraw = 0, inView = true;
-    let chokes = [], hazards = [], beacons = [], hots = [];
-    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true };
+    let chokes = [], hazards = [], beacons = [], hots = [], assets = [];
+    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true };
     const t0 = performance.now();
 
     function place() {
@@ -539,6 +539,30 @@
           ctx.strokeStyle = `rgba(${col},0.95)`; ctx.lineWidth = 1.6; ctx.stroke();
         }
       }
+      // company assets (company watch): a small square per asset in its company's colour, a red ring when a disaster is near
+      if (over.assets) {
+        const placed = [];                    // label boxes drawn so far: a label that would overlap one is skipped
+        for (const a of assets) {
+          if (!visible([a.lon, a.lat])) { a.px = null; continue; }
+          const [x, y] = proj([a.lon, a.lat]); a.px = [x, y];
+          if (a.alert) {
+            const ph = REDUCE ? 0.4 : (s * 0.5 + a.ph) % 1;
+            ctx.beginPath(); ctx.arc(x, y, 4 + ph * 11, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(240,96,96,${(0.8 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = 1.3; ctx.stroke();
+          }
+          const k = 2.6;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = a.color; ctx.fillRect(-k, -k, 2 * k, 2 * k);
+          ctx.strokeStyle = '#050a14'; ctx.lineWidth = 1; ctx.strokeRect(-k, -k, 2 * k, 2 * k); ctx.restore();
+          if (zoom > 1.9) {
+            ctx.font = '500 9px IBM Plex Mono, monospace';
+            const w = ctx.measureText(a.short).width, bx = [x + 6, y - 6, x + 8 + w, y + 6];
+            if (!placed.some((p) => bx[0] < p[2] && bx[2] > p[0] && bx[1] < p[3] && bx[3] > p[1])) {
+              placed.push(bx); ctx.fillStyle = 'rgba(210,222,240,0.85)'; ctx.textAlign = 'left'; ctx.fillText(a.short, x + 6, y + 3);
+            }
+          }
+        }
+      }
       // market beacons
       if (over.beacons) {
         for (const b of beacons) {
@@ -618,6 +642,7 @@
       };
       const lim = COARSE ? 16 : 9;
       if (over.hazards) { const h = near(hazards, lim); if (h) return { kind: 'hazard', item: h }; }
+      if (over.assets) { const a = near(assets, lim); if (a) return { kind: 'asset', item: a }; }
       if (over.choke) { const c = near(chokes, lim); if (c) return { kind: 'choke', item: c }; }
       if (over.beacons) { const b = near(beacons, lim); if (b) return { kind: 'beacon', item: b }; }
       const ll = proj.invert([px, py]);
@@ -704,6 +729,7 @@
         if (m.hazards) hazards = m.hazards.map((h) => Object.assign({ ph: ph() }, h));
         if (m.beacons) beacons = m.beacons.map((b) => Object.assign({ ph: ph() }, b));
         if (m.hots) hots = m.hots.map((h) => Object.assign({ ph: ph() }, h));
+        if (m.assets) assets = m.assets.map((a) => Object.assign({ ph: ph() }, a));
         draw(performance.now());
       },
       setOverlay(k, v) { over[k] = v; draw(performance.now()); },
@@ -821,7 +847,7 @@
   }
   function buildToggles() {
     const box = $('#toggles');
-    const T = [['lanes', 'Sea lanes'], ['choke', 'Chokepoints'], ['hazards', 'Disasters'], ['beacons', 'Markets'],
+    const T = [['lanes', 'Sea lanes'], ['choke', 'Chokepoints'], ['hazards', 'Disasters'], ['assets', 'Companies'], ['beacons', 'Markets'],
       ['hot', 'Hotspots'], ['night', 'Night']];
     for (const [k, lab] of T) {
       const b = document.createElement('button');
@@ -841,7 +867,7 @@
     for (const d of S.docs.values()) if (isNum(L.get(d))) n++;
     el.innerHTML = `<div class="lg-t"><span>${esc(L.title)}</span><i>${esc(L.sub)}</i></div><canvas width="240" height="8"></canvas>
       <div class="lg-ticks">${L.ticks.map((t) => `<span>${esc(t[1])}</span>`).join('')}</div>
-      <div class="lg-nd"><span>no data</span><span class="k-choke">chokepoint</span><span class="k-beacon">market</span><span class="k-hz">disaster</span><span style="margin-left:auto">${n} countries</span></div>`;
+      <div class="lg-nd"><span>no data</span><span class="k-choke">chokepoint</span><span class="k-beacon">market</span><span class="k-hz">disaster</span><span class="k-co">company</span><span style="margin-left:auto">${n} countries</span></div>`;
     const c = el.querySelector('canvas'), g = c.getContext('2d');
     for (let i = 0; i < 240; i++) {
       const t = i / 239;
@@ -878,6 +904,12 @@
       html = `<div class="fn">${esc(z.name || 'Hazard')}</div><div class="fr">GDACS · ${esc(z.alert_level)} alert</div>
         <div style="color:var(--text2);max-width:260px;white-space:normal">${esc(/^magnitude 0\b/i.test(z.severity || '') ? '' : (z.severity || ''))}</div>
         <div class="hint">${esc(z.country || '')}${z.from_date ? ' · since ' + esc(dShort(pDate(z.from_date))) : ''}</div>`;
+    } else if (h.kind === 'asset') {
+      const a = h.item;
+      html = `<div class="fn">${esc(a.name)}</div><div class="fr">${esc(a.company)} · ${esc(a.kind)}</div>
+        <div style="color:var(--text2);max-width:260px;white-space:normal">${esc(a.detail || '')}</div>
+        ${a.alert ? fr(`${HZ_KIND[a.alert.eventtype] || 'Disaster'} ${fmt(+a.alert.km, 0)} km away`, esc(a.alert.alert_level), true) : ''}
+        <div class="hint">${esc(a.ticker)} · ${COARSE ? 'tap again' : 'click'} for the company watch</div>`;
     }
     fly.innerHTML = html;
     fly.style.display = 'block';
@@ -920,6 +952,10 @@
       location.hash = '#shipping';
     } else if (h.kind === 'hazard' && h.item.url) {
       window.open(h.item.url, '_blank', 'noopener');
+    } else if (h.kind === 'asset') {
+      if (COARSE && lastTapKey !== h.item.asset_id) { lastTapKey = h.item.asset_id; return; }
+      document.getElementById('companies').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
+      flashAsset(h.item.asset_id);
     }
   }
 
@@ -1616,6 +1652,115 @@
       `Recorded daily from this price until the report${g.report_date ? ` (${dLong(pDate(g.report_date))})` : ''}; analysts publish no EBIT/kg consensus to beat.`;
   }
 
+
+  /* ═══ COMPANIES IN THE PHYSICAL WORLD (ENEXT worldintel/sources/company.py, sql/company_watch.sql) ════════════
+     The register (api.company_assets) on the globe and in a list, disasters within reach of an asset
+     (api.asset_hazards), the alumina that feeds Hydro's smelters (World series tr.*), and how the airlines fly today
+     from Avinor's departures (api.airline_day). Company colours: the page's validated categorical slots. */
+  const CO_HEX = { NHY: '#cb7f00', EQNR: '#23a2d5', YAR: '#c14489' };
+  const CO_VAR = { NHY: 'var(--s2)', EQNR: 'var(--s1)', YAR: 'var(--s3)' };
+  const HZ_KIND = { TC: 'Tropical cyclone', EQ: 'Earthquake', FL: 'Flood', VO: 'Volcano', DR: 'Drought', WF: 'Wildfire' };
+  const KIND_G = { smelter: '▣', refinery: '◍', mine: '△', port: '⚓', plant: '⚙', terminal: '◎' };
+  function nearestHazard() {
+    const m = new Map();
+    for (const h of S.assetHaz || []) { const c = m.get(h.asset_id); if (!c || +h.km < +c.km) m.set(h.asset_id, h); }
+    return m;
+  }
+  function assetMarkers() {
+    const near = nearestHazard();
+    return (S.assets || []).map((a) => Object.assign({}, a, { color: CO_HEX[a.ticker] || '#a4adbf',
+      short: a.name.replace(/^(Hydro|Yara|Equinor) /, ''), alert: near.get(a.asset_id) || null }));
+  }
+  function flashAsset(id) {
+    const row = document.querySelector(`#assetBox [data-asset="${CSS.escape(id)}"]`);
+    if (!row) return;
+    row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+  }
+  const AIRLINE = { DY: 'Norwegian', D8: 'Norwegian (Sweden, Intl.)', WF: 'Widerøe', N0: 'Norse Atlantic', SK: 'SAS',
+    KL: 'KLM', LH: 'Lufthansa', AY: 'Finnair', BA: 'British Airways', FR: 'Ryanair', W6: 'Wizz Air', U2: 'easyJet',
+    DX: 'DAT', TK: 'Turkish Airlines', AF: 'Air France', LX: 'Swiss', OS: 'Austrian', EW: 'Eurowings', QR: 'Qatar Airways',
+    EK: 'Emirates', BT: 'airBaltic', LO: 'LOT', VY: 'Vueling', FI: 'Icelandair', LG: 'Luxair', SN: 'Brussels Airlines' };
+  const LISTED = { DY: 'NAS', D8: 'NAS', WF: 'NAS', N0: 'NORSE' };      // Norwegian owns Widerøe since 2024
+  async function renderCompanies() {
+    // ── assets and alerts ──
+    const box = $('#assetBox'), near = nearestHazard();
+    if (!S.assets.length) { box.innerHTML = '<div class="empty">No assets loaded</div>'; }
+    else {
+      const groups = new Map();
+      const sorted = S.assets.slice().sort((a, b) => (a.country !== 'NO') - (b.country !== 'NO') || a.name.localeCompare(b.name, 'nb'));
+      for (const a of sorted) { if (!groups.has(a.ticker)) groups.set(a.ticker, []); groups.get(a.ticker).push(a); }
+      const hits = S.assets.filter((a) => near.has(a.asset_id)).length;
+      $('#assetNote').textContent = `${S.assets.length} assets · ${groups.size} companies · ${hits ? hits + ' with a disaster near' : 'no disaster near any'}`;
+      box.innerHTML = [...groups.entries()].sort((x, y) => y[1].length - x[1].length).map(([tk, list]) => `<div class="co-g"><div class="co-h"><i style="background:${CO_VAR[tk] || 'var(--text3)'}"></i>${esc(list[0].company)} <span class="faint">${esc(tk)}</span></div>` +
+        list.map((a) => { const h = near.get(a.asset_id);
+          return `<button type="button" class="co-a${h ? ' hot' : ''}" data-asset="${esc(a.asset_id)}" data-lon="${a.lon}" data-lat="${a.lat}">` +
+            `<span class="g">${KIND_G[a.kind] || '◆'}</span><span class="n">${esc(a.name)}<small>${esc(a.detail || '')}</small></span>` +
+            `<span class="r">${h ? `<b class="dn">${esc(HZ_KIND[h.eventtype] || 'Disaster')} · ${fmt(+h.km, 0)} km</b>` : `<span class="faint">${esc(a.country || '')}${a.precision === 'town' ? ' · town' : ''}</span>`}</span></button>`; }).join('') + '</div>').join('');
+      box.querySelectorAll('.co-a').forEach((b) => b.addEventListener('click', () => {
+        if (GLOBE) { GLOBE.setOverlay('assets', true); GLOBE.focus([+b.dataset.lon, +b.dataset.lat], 2.4); }
+        document.getElementById('globe').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
+      }));
+    }
+    // ── alumina into Norway ──
+    try {
+      const ids = ['tr.no.alumina_imp_total', 'tr.br.alumina_exp_no', 'tr.no.alumina_imp_br'];
+      const h = await history(ids, 1100);
+      const L = [['tr.no.alumina_imp_total', "Norway's imports, all origins (SSB)", 'var(--s1)'],
+        ['tr.br.alumina_exp_no', "Brazil's exports to Norway (Comex Stat)", 'var(--s2)'],
+        ['tr.no.alumina_imp_br', "Norway's imports from Brazil (SSB)", 'var(--s3)']];
+      $('#aluLegend').innerHTML = L.map(([, lab, c]) => `<span><i style="background:${c}"></i>${esc(lab)}</span>`).join('');
+      lineChart($('#aluChart'), { aria: 'Alumina into Norway, thousand tonnes a month', yFmt: (v) => fmt(v, 0),
+        series: L.map(([id, lab, c]) => ({ key: id, label: lab, color: c, data: h[id] || [] })) });
+      const last = (id) => { const d = h[id] || []; return d.length ? d[d.length - 1] : null; };
+      const imp = last('tr.no.alumina_imp_total'), br = last('tr.br.alumina_exp_no');
+      const yr = (id) => (h[id] || []).slice(-12).reduce((t, p) => t + (isNum(p[1]) ? p[1] : 0), 0);
+      $('#aluNote').innerHTML = imp ? `${esc(dLong(imp[0]).replace(/^\d+ /, ''))}: Norway took in <b>${fmt(imp[1], 0)} kt</b>` +
+        (br ? `, Brazil shipped <b>${fmt(br[1], 0)} kt</b> to Norway` : '') +
+        `; ${fmt(yr('tr.no.alumina_imp_total'), 0)} kt over the last 12 months. About 2 t of alumina make 1 t of aluminium, and Hydro's five
+        Norwegian smelters are most of the demand. Monthly from Statistics Norway and Brazil's Comex Stat; ships in Norwegian waters come next.` : '';
+    } catch (e) { $('#aluChart').innerHTML = '<div class="empty">Alumina series unavailable</div>'; }
+    // ── airlines today ──
+    try {
+      const since = iso(addDays(new Date(), -14));
+      const rows = await api(`airline_day?day=gte.${since}&order=day.asc`);
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Oslo' });
+      const days = [...new Set(rows.map((r) => r.day))].sort();
+      const by = new Map();
+      for (const r of rows) { if (!by.has(r.airline)) by.set(r.airline, new Map()); by.get(r.airline).set(r.day, r); }
+      const tday = rows.filter((r) => r.day === today);
+      const keep = tday.filter((r) => r.flights >= 10 || LISTED[r.airline]).sort((a, b) =>
+        (LISTED[b.airline] ? 1 : 0) - (LISTED[a.airline] ? 1 : 0) || b.flights - a.flights).slice(0, 10);
+      const grp = tday.filter((r) => LISTED[r.airline] === 'NAS');
+      const sum = (k) => grp.reduce((t, r) => t + (+r[k] || 0), 0);
+      const spark = (al) => {
+        const m = by.get(al) || new Map();
+        return '<svg viewBox="0 0 112 18" width="112" height="18" aria-hidden="true">' + days.slice(-14).map((d, i) => {
+          const r = m.get(d), v = r && isNum(+r.on_time_pct) && r.departed ? +r.on_time_pct : null;
+          if (v == null) return '';
+          const hh = Math.max(1, (v / 100) * 18);
+          return `<rect x="${i * 8 + 0.5}" y="${(18 - hh).toFixed(1)}" width="7" height="${hh.toFixed(1)}" rx="1" fill="${v >= 80 ? 'var(--s1)' : v >= 65 ? 'var(--s2)' : 'var(--red)'}"><title>${esc(d)}: ${fmt(v, 0)} % on time</title></rect>`;
+        }).join('') + '</svg>';
+      };
+      const tr = (lab, r, tag) => `<tr><td class="l">${lab}${tag ? ` <span class="tag">${esc(tag)}</span>` : ''}</td><td>${fmt(r.flights, 0)}</td><td>${fmt(r.departed, 0)}</td>` +
+        `<td><b>${isNum(+r.on_time_pct) && r.departed ? fmt(+r.on_time_pct, 0) + ' %' : '—'}</b></td><td>${fmt(r.delayed, 0)}</td>` +
+        `<td class="${+r.cancelled ? 'dn' : ''}">${fmt(r.cancelled, 0)}</td><td>${isNum(+r.avg_late_min) && r.avg_late_min != null ? fmt(+r.avg_late_min, 0) + ' min' : '—'}</td>`;
+      if (!keep.length) $('#airBox').innerHTML = '<div class="empty">No departures recorded yet today</div>';
+      else {
+        let html = '<div style="overflow-x:auto"><table class="air"><tr><th class="l">Airline</th><th>Flights</th><th>Departed</th><th>On time</th><th>Late</th><th>Cancelled</th><th>Late by, avg</th><th>14 days</th></tr>';
+        if (grp.length > 1) html += tr('<b>Norwegian group</b>', { flights: sum('flights'), departed: sum('departed'), delayed: sum('delayed'), cancelled: sum('cancelled'),
+          on_time_pct: sum('departed') ? 100 * sum('on_time') / sum('departed') : null, avg_late_min: null }, 'NAS') + '<td></td></tr>';
+        for (const r of keep) html += tr(esc(AIRLINE[r.airline] || r.airline) + ` <span class="faint">${esc(r.airline)}</span>`, r, LISTED[r.airline]) + `<td>${spark(r.airline)}</td></tr>`;
+        $('#airBox').innerHTML = html + '</table></div>';
+      }
+      const first = days[0];
+      $('#airAsof').textContent = `departures from 16 Norwegian airports · today so far`;
+      $('#airNote').innerHTML = `On time = departed within 15 minutes of schedule. "Late" includes flights given a new time that haven't left yet.
+        Flight data from Avinor, every 30 minutes${first === today ? '; counting started today, so the first day is partial and the 14-day bars fill in from tomorrow' : ''}.
+        Norwegian (NAS) owns Widerøe since 2024; Norse Atlantic (NORSE) flies long-haul, mostly from Oslo.`;
+    } catch (e) { $('#airBox').innerHTML = '<div class="empty">Flight data unavailable</div>'; }
+    $('#coAsof').textContent = 'updated ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' }) + ' Oslo';
+  }
+
   /* ── sanctions ── */
   async function renderSanctions() {
     try {
@@ -1800,7 +1945,7 @@
       const f = d && FEATS.find((x) => docForFeature(x) === d);
       return { c: f ? f.c : null, spike: h.spike };
     }).filter((h) => h.c);
-    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots });
+    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots, assets: assetMarkers() });
   }
 
   /* ═══ LOAD & REFRESH ═════════════════════════════════════════════════════ */
@@ -1817,6 +1962,8 @@
       api('world_hazards?is_current=is.true&order=alert_score.desc.nullslast&limit=40'),
       api('world_source_health'),
       api('world_runs?select=started_at,finished_at,status&order=run_id.desc&limit=1'),
+      api('company_assets?active=is.true&order=ticker,asset_id'),
+      api('asset_hazards?order=km.asc'),
     ]);
     const ok = (i) => (res[i].status === 'fulfilled' ? res[i].value : null);
     if (ok(0)) { S.boardList = ok(0); S.board = new Map(S.boardList.map((r) => [r.series_id, r])); }
@@ -1835,6 +1982,8 @@
     if (ok(7)) S.hazards = ok(7);
     if (ok(8)) S.health = ok(8);
     if (ok(9)) S.lastRun = ok(9)[0] || null;
+    if (ok(10)) S.assets = ok(10);
+    if (ok(11)) S.assetHaz = ok(11);
     const failed = res.filter((r) => r.status === 'rejected').length;
     if (failed === res.length) throw new Error('API unreachable');
   }
@@ -1905,6 +2054,7 @@
     lazy('sanctions', renderSanctions);
     lazy('norway', renderNorway);
     lazy('shipping', renderTankers);
+    lazy('companies', renderCompanies);
     lazy('norway', renderSalmonCard);
     // live refresh: the pipeline runs every 15 min — re-read every 5 while visible, and at once when a
     // backgrounded tab comes back (it used to wait for the next tick, showing hours-old data meanwhile)
