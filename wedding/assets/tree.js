@@ -92,6 +92,7 @@ window.WishTree = (function () {
       const len = 16 + ((w.id * 7) % 14);
       const g = el('g', { class: `tag ${w.k}${fresh === w.id ? ' new' : ''}`, tabindex: '0', role: 'listitem',
                           'data-id': w.id, 'aria-label': `${GLYPH[w.k] || ''} ${w.s}: ${(w.b || '').slice(0, 80)}` }, tagLayer);
+      el('rect', { x: x - 22, y: y - 4, width: 44, height: len + 66, fill: 'transparent' }, g);    // a finger-sized target
       const sw = el('g', { class: 'tag-sway' }, g);
       sw.style.transformOrigin = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
       sw.style.setProperty('--sway-d', (3.8 + (w.id % 5) * 0.6) + 's');

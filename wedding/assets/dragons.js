@@ -6,8 +6,11 @@
 
    Depth: where a body crosses the ring line it passes through the gate, so the part inside the opening is drawn on
    the back canvas (under the ring, faded by CSS) and the rest on the front canvas (over the ring, under the text).
-   On load each dragon paints itself head to tail; then the bodies breathe, a slow wave runs down them, the whiskers
-   float, and the pearl leans toward the pointer. burst() sends them up and away as the gate opens.
+   On load each dragon paints itself head to tail (wet ink pooling at the brush); then the bodies breathe, a slow wave
+   runs down them, now and then a head rises to the pearl, the whiskers float, and the pearl leans toward the pointer (a
+   tap on a phone pulls it). Gold ink has a bright ridge, black ink a faint lacquer sheen; where a streak runs dry a grain
+   of ink stays on the paper. Behind: 祥云 clouds and gold-leaf flecks (洒金) that glint as they turn. burst() sends the
+   dragons up and away as the gate opens.
 
    Dragons.create({ back, front, ring: () => ({ cx, cy, r }), reduced }) → { start, stop, burst, resize, frame } */
 window.Dragons = (function () {
@@ -31,8 +34,10 @@ window.Dragons = (function () {
   }
 
   const INKS = {
-    ink:  { rgb: '22,8,10', wash: 0.2, glow: 'rgba(255,196,128,0.34)', eye: '#F3C977', gap: 'rgba(160,40,44,0.9)', rim: 'rgba(255,214,150,0.55)' },
-    gold: { rgb: '248,214,146', wash: 0.11, glow: 'rgba(255,214,140,0.30)', eye: '#5A0F14', gap: 'rgba(150,34,40,0.8)', rim: 'rgba(255,240,200,0.6)' },
+    ink:  { rgb: '22,8,10', wash: 0.2, glow: 'rgba(255,196,128,0.34)', eye: '#F3C977', gap: 'rgba(160,40,44,0.9)', rim: 'rgba(255,214,150,0.55)',
+            sheen: 'rgba(255,226,205,0.17)' },     // wet ink catches a little light, like lacquer
+    gold: { rgb: '248,214,146', wash: 0.11, glow: 'rgba(255,214,140,0.30)', eye: '#5A0F14', gap: 'rgba(150,34,40,0.8)', rim: 'rgba(255,240,200,0.6)',
+            sheen: 'rgba(255,250,228,0.7)' },      // the bright ridge that makes gold ink look metallic
   };
 
   // the bodies, tail → head, in ring radii from the ring's centre (y down): an S down each side of the gate,
@@ -60,6 +65,9 @@ window.Dragons = (function () {
     for (let k = 0; k < 14; k++) {                 // stray hairs outside the edges
       bristles.push({ o: (k % 2 ? 1 : -1) * (1.03 + R() * 0.3), kn: knots(13), kf: knots(48), bias: 0, w: 0.45 + R() * 0.6, a: 0.25 + R() * 0.3, j: 0, stray: true });
     }
+    for (let k = 0; k < 4; k++) {                  // the sheen: a few light bristles on the side that faces the light
+      bristles.push({ o: -0.36 + k * 0.08, kn: knots(13), kf: knots(48), bias: 0.2, w: 0.8 + R() * 0.5, a: 1, j: 0, sheen: true });
+    }
     return {
       side, ink: INKS[ink], seed, delay, ph: R() * TAU, bristles,
       pressure: knots(9, 0.22),
@@ -78,17 +86,21 @@ window.Dragons = (function () {
     const dragons = [makeDragon('left', 'ink', 18042028, 0.15), makeDragon('right', 'gold', 2028, 0.75)];
     const lean = { x: 0, y: 0, tx: 0, ty: 0 };     // the pearl's lean toward the pointer, in ring radii
 
-    // 祥云 clouds and gold dust behind everything
-    const clouds = [], dust = [];
+    // 祥云 clouds and flecks of gold leaf (洒金, like red wedding paper) behind everything
+    const clouds = [], flecks = [];
     function seed() {
-      clouds.length = 0; dust.length = 0;
+      clouds.length = 0; flecks.length = 0;
       const n = W < 700 ? 4 : 7;
       for (let i = 0; i < n; i++) {
         clouds.push({ x: Math.random() * W, y: H * (0.08 + 0.84 * ((i + Math.random() * 0.6) / n)), s: (W < 700 ? 0.5 : 0.75) * (0.55 + Math.random() * 0.7),
                       v: 3 + Math.random() * 7, flip: Math.random() < 0.5 ? -1 : 1, a: 0.13 + Math.random() * 0.16 });
       }
-      const m = Math.round(Math.min(80, W * H / 18000));
-      for (let i = 0; i < m; i++) dust.push({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.2, p: Math.random() * TAU, v: 0.004 + Math.random() * 0.009 });
+      const m = Math.round(Math.min(110, W * H / 11000));
+      for (let i = 0; i < m; i++) {
+        const sz = 0.9 + Math.pow(Math.random(), 2.2) * 4.2;
+        flecks.push({ x: Math.random(), y: Math.random(), s: sz, a: Math.random() * TAU, va: (Math.random() - 0.5) * 0.9, vy: 0.003 + Math.random() * 0.006,
+                      p: Math.random() * TAU, k: [0.6 + Math.random() * 0.5, 0.6 + Math.random() * 0.5, 0.6 + Math.random() * 0.5, 0.6 + Math.random() * 0.5] });
+      }
     }
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -106,7 +118,12 @@ window.Dragons = (function () {
         const ph = d.ph + i * 0.93;
         let dx = Math.sin(t * 0.33 + ph) * 0.032 + Math.sin(t * 0.17 + ph * 1.7) * 0.018;
         let dy = Math.cos(t * 0.29 + ph * 1.3) * 0.028;
-        if (i >= last - 1) { const f = i === last ? 0.75 : 0.35; dx += lean.x * f; dy += lean.y * f; }
+        if (i >= last - 1) {
+          const f = i === last ? 0.75 : 0.35;
+          dx += lean.x * f; dy += lean.y * f;
+          const c = (t + d.ph * 2.3) % 11 - 6;                    // now and then a head rises to the pearl
+          dy -= Math.exp(-c * c / 0.9) * (i === last ? 0.07 : 0.035);
+        }
         let X = x + dx, Y = y + dy;
         if (narrow && Math.abs(X) > 0.9) X = Math.sign(X) * (0.9 + (Math.abs(X) - 0.9) * 0.42);   // phones: keep the S on screen
         if (k > 0) { Y -= k * k * (1.9 + i * 0.05); X *= 1 - 0.3 * k; }
@@ -136,7 +153,7 @@ window.Dragons = (function () {
       frames(pts, ring);
       for (const p of pts) {                       // the wave, travelling head → tail
         const env = Math.pow(Math.sin(Math.PI * Math.min(1, p.t * 1.08)), 0.8);
-        const u = Math.sin((p.t * 1.7 - t * 0.21) * TAU + d.ph) * R * 0.028 * env * (1 + 2.5 * k);
+        const u = Math.sin((p.t * 1.7 - t * 0.21) * TAU + d.ph) * R * 0.032 * env * (1 + 2.5 * k);
         p.x += p.nx * u; p.y += p.ny * u;
       }
       frames(pts, ring);
@@ -174,22 +191,32 @@ window.Dragons = (function () {
     }
     function bristles(ctx, run, d, alpha, sc) {
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const grains = [];
       for (const b of d.bristles) {
-        ctx.strokeStyle = `rgba(${d.ink.rgb},${(b.a * alpha).toFixed(3)})`;
+        ctx.strokeStyle = b.sheen ? d.ink.sheen : `rgba(${d.ink.rgb},${(b.a * alpha).toFixed(3)})`;
+        if (b.sheen && alpha < 1) ctx.globalAlpha = alpha;
         ctx.lineWidth = b.w * sc;
         ctx.beginPath();
-        let pen = false;
+        let pen = false, lx = 0, ly = 0;
         for (const p of run) {
           const press = 0.72 + noise(d.pressure, p.t);
           const dry = 0.08 + 0.5 * smooth(0.3, 0.62, p.t) - 0.28 * smooth(0.8, 0.95, p.t) - 0.12 * (1 - smooth(0, 0.1, p.t));
           const ink = press + b.bias + noise(b.kn, p.t) * 0.62 + noise(b.kf, p.t) * 0.22 - dry - Math.pow(Math.abs(b.o), 2.4) * 0.6 - (b.stray ? 0.5 : 0);
-          if (ink > 0.22) {
+          if (ink > (b.sheen ? 0.62 : 0.22)) {
             const x = p.x + p.nx * p.w * b.o + p.dx * b.j * p.w, y = p.y + p.ny * p.w * b.o + p.dy * b.j * p.w;
-            pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true;
-          } else pen = false;
+            pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; lx = x; ly = y;
+          } else {
+            if (pen && !b.sheen && !b.stray && grains.length < 90) grains.push(lx - p.dx * 2.5 * sc, ly - p.dy * 2.5 * sc);
+            pen = false;
+          }
         }
         ctx.stroke();
+        ctx.globalAlpha = 1;
       }
+      ctx.fillStyle = `rgba(${d.ink.rgb},${(0.55 * alpha).toFixed(3)})`;    // ink caught on the paper where a streak runs dry
+      ctx.beginPath();
+      for (let i = 0; i < grains.length; i += 2) { ctx.moveTo(grains[i] + 0.8 * sc, grains[i + 1]); ctx.arc(grains[i], grains[i + 1], 0.8 * sc, 0, TAU); }
+      ctx.fill();
     }
     function wisps(d, pts, alpha, sc) {          // smoke peeling off the body where it loops
       for (const w of d.wisps) {
@@ -354,12 +381,18 @@ window.Dragons = (function () {
     function frame() {
       const ring = opts.ring();
       bx.clearRect(0, 0, W, H); fx.clearRect(0, 0, W, H);
-      bx.fillStyle = '#F7D58E';
-      for (const p of dust) {
-        bx.globalAlpha = Math.max(0, 0.22 + 0.32 * Math.sin(t * 1.2 + p.p));
-        bx.beginPath(); bx.arc(p.x * W, ((p.y - t * p.v) % 1 + 1) % 1 * H, p.r, 0, TAU); bx.fill();
+      for (const f of flecks) {                    // a fleck glints when its face turns to the light
+        const a = f.a + t * f.va, x = f.x * W + Math.sin(t * 0.3 + f.p) * 6, y = ((f.y + t * f.vy) % 1) * H;
+        const glint = Math.pow(Math.max(0, Math.cos(a * 2 + f.p)), 8), sq = 0.35 + 0.65 * Math.abs(Math.cos(a));
+        bx.fillStyle = glint > 0.05 ? `rgba(255,${226 + glint * 26 | 0},${170 + glint * 70 | 0},${0.35 + glint * 0.6})` : 'rgba(226,176,96,0.34)';
+        bx.beginPath();
+        for (let q = 0; q < 4; q++) {
+          const r = f.s * f.k[q], qa = a + q * Math.PI / 2;
+          const px = x + Math.cos(qa) * r, py = y + Math.sin(qa) * r * sq;
+          q ? bx.lineTo(px, py) : bx.moveTo(px, py);
+        }
+        bx.fill();
       }
-      bx.globalAlpha = 1;
       for (const c of clouds) cloud(bx, c);
       pearl(fx, ring);
       const sc = Math.max(0.55, Math.min(1.4, ring.r / 260));
@@ -381,6 +414,12 @@ window.Dragons = (function () {
           const ctx = run.layer === 'b' ? bx : fx;
           wash(ctx, run.pts, d, fade);
           bristles(ctx, run.pts, d, fade, sc);
+        }
+        if (rev < 1) {                                // wet ink pools where the brush is
+          const p = pts[shown - 1], ctx = p.layer === 'b' ? bx : fx, r = Math.max(4, p.w * 2.8);
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+          g.addColorStop(0, `rgba(${d.ink.rgb},0.32)`); g.addColorStop(1, `rgba(${d.ink.rgb},0)`);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
         }
         wisps(d, pts, fade, sc);
         splats(d, pts, fade, sc);
@@ -406,19 +445,32 @@ window.Dragons = (function () {
       if (running) raf = requestAnimationFrame(tick);
     }
     function onPointer(e) {                         // the pearl leans toward the pointer, a little
+      if (e.pointerType === 'touch') return;
       const ring = opts.ring();
       const dx = (e.clientX - ring.cx) / ring.r, dy = (e.clientY - (ring.cy - ring.r * 1.06)) / ring.r;
       const l = Math.hypot(dx, dy) || 1, m = Math.min(0.16, l * 0.08);
       lean.tx = dx / l * m; lean.ty = Math.max(-0.08, Math.min(0.12, dy / l * m));
     }
 
+    let tapTimer = 0;
+    function onTap(e) {                             // on a phone there is no hover: a tap pulls the pearl, then it drifts home
+      const ring = opts.ring();
+      const dx = (e.clientX - ring.cx) / ring.r, dy = (e.clientY - (ring.cy - ring.r * 1.05)) / ring.r;
+      const l = Math.hypot(dx, dy) || 1, m = Math.min(0.26, l * 0.12);
+      lean.tx = dx / l * m; lean.ty = Math.max(-0.1, Math.min(0.2, dy / l * m));
+      clearTimeout(tapTimer); tapTimer = setTimeout(() => { lean.tx = 0; lean.ty = 0; }, 1600);
+    }
     function start() {
       if (reduced) { t = 6; frame(); return; }
       if (running) return;
       running = true; last = 0; raf = requestAnimationFrame(tick);
       window.addEventListener('pointermove', onPointer, { passive: true });
+      window.addEventListener('pointerdown', onTap, { passive: true });
     }
-    function stop() { running = false; cancelAnimationFrame(raf); window.removeEventListener('pointermove', onPointer); }
+    function stop() {
+      running = false; cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onPointer); window.removeEventListener('pointerdown', onTap);
+    }
     function burst() { burstAt = t; if (reduced) { pull = 1; frame(); } }
 
     window.addEventListener('resize', resize);

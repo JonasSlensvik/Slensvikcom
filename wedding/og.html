@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Save the date · link preview</title>
+<!-- The 1200 × 630 picture chats show for slensvik.com/wedding/ (og:image). Not a page for guests: open it at
+     exactly 1200 × 630 and screenshot it to assets/og.jpg (ENEXT docs/wedding.md → "Link preview"). -->
+<link rel="stylesheet" href="assets/fonts/fonts.css?v=3">
+<link rel="stylesheet" href="assets/wedding.css?v=4">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  .gate { --ring: 452px; height: 630px; }
+  .gate-ring, .gate-inner { top: 50%; }
+  .gate-kicker { font-size: .95rem; letter-spacing: .42em; }
+  .gate-date { font-size: .95rem; }
+  .og-side { position: absolute; z-index: 3; top: 50%; transform: translateY(-50%); font: italic 500 30px/1.25 "Cormorant Garamond", serif; color: #F6DCA6; text-align: center; width: 230px; }
+  .og-side.l { left: 26px; } .og-side.r { right: 26px; }
+  .og-side b { display: block; font: 600 13px/1.6 "Jost", sans-serif; letter-spacing: .3em; text-transform: uppercase; color: rgba(247, 228, 190, .75); margin-top: 12px; font-style: normal; }
+  .og-side .zh { font: 400 34px/1 "Ma Shan Zheng", serif; font-style: normal; color: #EFC071; letter-spacing: .14em; }
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <div class="gate-frame"></div>
+  <canvas class="gate-back"></canvas>
+  <svg class="gate-ring" id="gateRing" viewBox="-300 -300 600 600"></svg>
+  <canvas class="gate-front"></canvas>
+  <div class="gate-inner">
+    <p class="gate-kicker">Save the date</p>
+    <div class="gate-xi">囍</div>
+    <h1 class="gate-names">Jonas <span class="amp">&amp;</span> Yifan</h1>
+    <p class="gate-date"><span>18 · 04 · 2028</span><i></i><span>Luoyang</span></p>
+  </div>
+  <p class="og-side l">Tuesday<br>18 April 2028<b>Luoyang, China</b></p>
+  <p class="og-side r"><span class="zh">天作之合</span><b>Formal invitation<br>to follow</b></p>
+</div>
+<script src="assets/ornaments.js?v=2"></script>
+<script src="assets/dragons.js?v=3"></script>
+<script>
+  Orn.ring(document.getElementById('gateRing'));
+  document.fonts.ready.then(function () {
+    var ring = function () { var r = document.getElementById('gateRing').getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: r.width / 2 * 290 / 300 }; };
+    Dragons.create({ back: document.querySelector('.gate-back'), front: document.querySelector('.gate-front'), ring: ring, reduced: true }).start();
+    document.documentElement.classList.add('ready');
+  });
+</script>
+</body>
+</html>

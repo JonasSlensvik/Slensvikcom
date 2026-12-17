@@ -272,6 +272,12 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (text/plain POSTs), `api.wedding_wall` (GET) and the key-gated `api.wedding_host`. Origins: slensvik.com counts; localhost is
     QA (`qa = true`, off the wall and the pushes); others are refused. The browser keeps `localStorage['wedding.guest']`
     (`{t, n, rsvp}`), `wedding.lang`, `wedding.theme`, `wedding.origin`; the host page `wedding.hostkey`.
+  - **Save the date** (2026-12-17): after the name, `#std` (in index.html after the gate): a red envelope (红包) with a seal →
+    the card (`.std-card`: Dear …, an April 2028 calendar built by `buildCal`, the 18th circled) → "Enter the wedding page"
+    opens the gate. `showStd('envelope' | 'card')`; `[data-std-open]` reopens the card (hero, phone menu);
+    `localStorage['wedding.std']` = seen. `?to=Name` personal links fill in the name. `og.html` is the 1200 × 630 link-preview
+    picture (shot to `assets/og.jpg`; how in ENEXT docs/wedding.md → Link preview). Phones (≤ 900 px): one-row header with
+    `#menuBtn` and the `#menu` overlay instead of the nav row; `.gate.typing` while the name field has focus.
   - **`host.html`** (the guest book): tiles, guests with RSVPs, every message (hide / delete), visits, CSV. Key from the login
     box or `#k=` once (`~/.config/slensvik/wedding_host_key`). Pushes: ENEXT alerts rule `wedding`.
   - **Photos:** `assets/img/` are Commons photos with credits in `credits.json` (footer). The hotel's own photos are copyrighted,

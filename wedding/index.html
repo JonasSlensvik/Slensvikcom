@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" class="intro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,8 +7,15 @@
 <title>Jonas &amp; Yifan · 18 April 2028</title>
 <meta name="description" content="Jonas and Yifan are getting married on 18 April 2028 in Luoyang, China.">
 <meta name="theme-color" content="#7E1A20">
-<meta property="og:title" content="Jonas & Yifan · 18 April 2028 · Luoyang">
-<meta property="og:description" content="You're invited. The day, the venue, the journey from home, and an RSVP.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://slensvik.com/wedding/">
+<meta property="og:title" content="Save the date · Jonas &amp; Yifan · 18 April 2028">
+<meta property="og:description" content="Luoyang, China. Open the gate for your save-the-date.">
+<meta property="og:image" content="https://slensvik.com/wedding/assets/og.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Save the date: Jonas &amp; Yifan, 18 April 2028, Luoyang. Two brushstroke dragons, black and gold, around a moon gate.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <script>
   // theme before first paint: the guest's choice, else the system
@@ -22,8 +29,8 @@
     document.documentElement.classList.add('js', 'gate-up');
   })();
 </script>
-<link rel="stylesheet" href="assets/fonts/fonts.css?v=2">
-<link rel="stylesheet" href="assets/wedding.css?v=2">
+<link rel="stylesheet" href="assets/fonts/fonts.css?v=3">
+<link rel="stylesheet" href="assets/wedding.css?v=4">
 </head>
 <body>
 
@@ -70,6 +77,54 @@
   <p class="gate-motto" aria-hidden="true"><span class="zh">天作之合</span><span data-t="gate.motto">a match made in heaven</span></p>
 </div>
 
+<!-- ═══════════════════════ SAVE THE DATE ═══════════════════════ -->
+<div class="std" id="std" hidden role="dialog" aria-modal="true" aria-labelledby="stdTitle">
+  <div class="std-scroll" id="stdScroll">
+    <div class="std-env" id="stdEnv">
+      <div class="env" id="env">
+        <div class="env-inside" aria-hidden="true"></div>
+        <div class="env-peek" aria-hidden="true"><span data-t="std.kicker">Save the date</span><i>18 · 04 · 2028</i></div>
+        <div class="env-front">
+          <span class="env-border" aria-hidden="true"></span>
+          <p class="env-for"><span data-t="std.for">For</span> <b class="std-guest"></b></p>
+          <p class="env-from" data-t="std.from">from Jonas &amp; Yifan</p>
+          <span class="env-mark" aria-hidden="true">囍</span>
+        </div>
+        <div class="env-flap" aria-hidden="true"></div>
+        <button class="env-seal" id="envSeal" type="button" aria-label="Open the envelope" data-ta="aria-label:std.openlabel"><span>囍</span></button>
+      </div>
+      <p class="env-hint" data-t="std.hint">Tap the seal to open</p>
+      <button class="std-skip" type="button" id="stdSkip" data-t="std.skip">Go straight to the wedding page</button>
+    </div>
+
+    <article class="std-card" id="stdCard" hidden>
+      <div class="std-paper">
+        <span class="std-corner tl" aria-hidden="true"></span><span class="std-corner tr" aria-hidden="true"></span>
+        <span class="std-corner bl" aria-hidden="true"></span><span class="std-corner br" aria-hidden="true"></span>
+        <p class="std-kicker" data-t="std.kicker">Save the date</p>
+        <p class="std-dear"><span data-t="std.dear">Dear</span> <b class="std-guest"></b><span data-t="std.dearend">,</span></p>
+        <h2 class="std-names" id="stdTitle">Jonas <i>&amp;</i> Yifan</h2>
+        <p class="std-sub" data-t="std.sub">are getting married</p>
+        <div class="std-cal" id="stdCal" role="img" aria-label="April 2028, with the 18th circled" data-ta="aria-label:std.calabel"></div>
+        <p class="std-when" data-t="std.when">Tuesday, 18 April 2028</p>
+        <p class="std-where" data-t="std.where">Yishui Grand Hotel · Luoyang, China</p>
+        <p class="std-note" data-t="std.note">Formal invitation to follow</p>
+        <div class="std-sign" aria-hidden="true"><span class="std-seal">囍</span><span class="std-motto">天作之合</span></div>
+        <div class="std-peony" id="stdPeony" aria-hidden="true"></div>
+      </div>
+      <div class="std-actions">
+        <button class="gate-go big" type="button" id="stdEnter"><span data-t="std.enter">Enter the wedding page</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="std-links">
+          <button class="std-link" type="button" id="stdIcs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span data-t="std.ics">Add to calendar</span></button>
+          <a class="std-link" id="stdGoogle" target="_blank" rel="noopener" href="#"><span data-t="std.google">Google Calendar</span> ↗</a>
+        </div>
+      </div>
+    </article>
+  </div>
+  <button class="std-close" id="stdClose" type="button" aria-label="Close" data-ta="aria-label:taxi.close" hidden>×</button>
+</div>
+
 <!-- ═══════════════════════ THE GARDEN ═══════════════════════ -->
 <header class="top" id="top">
   <a class="brand" href="#home" aria-label="Jonas & Yifan">
@@ -88,12 +143,33 @@
   </nav>
   <div class="top-tools">
     <button class="lang-switch small" type="button" data-lang-toggle aria-label="中文 / English"><span>EN</span><i></i><span>中文</span></button>
-    <button class="theme-switch" type="button" id="themeToggle" aria-label="Day or night" data-ta="aria-label:theme.label">
+    <button class="theme-switch" type="button" id="themeToggle" data-theme-toggle aria-label="Day or night" data-ta="aria-label:theme.label">
       <span class="sun" aria-hidden="true">日</span><span class="moon" aria-hidden="true">月</span>
     </button>
     <span class="guest-chip" id="guestChip" hidden><span class="guest-seal" id="guestSeal"></span><span id="guestName"></span></span>
   </div>
+  <a class="top-rsvp" href="#rsvp" data-t="nav.rsvp">RSVP</a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
 </header>
+
+<div class="menu" id="menu" hidden>
+  <nav class="menu-nav" aria-label="Sections">
+    <a href="#day"><i>壹</i><span data-t="nav.day">The day</span></a>
+    <a href="#venue"><i>贰</i><span data-t="nav.venue">Venue</span></a>
+    <a href="#journey"><i>叁</i><span data-t="nav.journey">Journey</span></a>
+    <a href="#luoyang"><i>肆</i><span data-t="nav.luoyang">Luoyang</span></a>
+    <a href="#know"><i>伍</i><span data-t="nav.know">Good to know</span></a>
+    <a href="#us"><i>陆</i><span data-t="nav.us">Us</span></a>
+    <a href="#rsvp"><i>柒</i><span data-t="nav.rsvp">RSVP</span></a>
+    <a href="#wishes"><i>捌</i><span data-t="nav.wishes">Wishes</span></a>
+  </nav>
+  <button class="menu-std" type="button" data-std-open><span class="std-seal" aria-hidden="true">囍</span><span data-t="hero.std">Your save-the-date</span></button>
+  <div class="menu-tools">
+    <button class="lang-switch small" type="button" data-lang-toggle aria-label="中文 / English"><span>EN</span><i></i><span>中文</span></button>
+    <button class="theme-switch" type="button" data-theme-toggle aria-label="Day or night" data-ta="aria-label:theme.label">
+      <span class="sun" aria-hidden="true">日</span><span class="moon" aria-hidden="true">月</span></button>
+  </div>
+</div>
 
 <main id="main" tabindex="-1">
 
@@ -121,6 +197,9 @@
       <div class="hero-cta">
         <a class="btn primary" href="#rsvp" data-t="hero.rsvp">RSVP</a>
         <a class="btn" href="#journey" data-t="hero.journey">Plan the journey</a>
+        <button class="btn ghost std-again" type="button" data-std-open>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 7l8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span data-t="hero.std">Your save-the-date</span></button>
         <button class="btn ghost" type="button" id="icsBtn">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           <span data-t="hero.cal">Add to calendar</span></button>
@@ -492,12 +571,12 @@
   </div>
 </div>
 
-<script src="assets/i18n.js?v=1"></script>
-<script src="assets/ornaments.js?v=1"></script>
-<script src="assets/dragons.js?v=2"></script>
+<script src="assets/i18n.js?v=3"></script>
+<script src="assets/ornaments.js?v=2"></script>
+<script src="assets/dragons.js?v=3"></script>
 <script src="assets/journey-data.js?v=1"></script>
-<script src="assets/journey.js?v=1"></script>
-<script src="assets/tree.js?v=1"></script>
-<script src="assets/wedding.js?v=1"></script>
+<script src="assets/journey.js?v=2"></script>
+<script src="assets/tree.js?v=2"></script>
+<script src="assets/wedding.js?v=3"></script>
 </body>
 </html>

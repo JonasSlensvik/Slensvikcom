@@ -68,7 +68,7 @@
     lang = l; store.set('wedding.lang', l);
     applyLang();
     if (window.Journey) window.Journey.relang();
-    greet(); renderRsvpCard(); renderWall(); renderGallery(); wishButton();
+    greet(); renderRsvpCard(); renderWall(); renderGallery(); wishButton(); stdText(); personalGate();
   }
   $$('[data-lang-toggle]').forEach(b => b.addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh')));
 
@@ -77,12 +77,12 @@
     window.Orn.hero($('#heroLand'));
     window.Orn.venue($('#venueIllu'));
   }
-  $('#themeToggle').addEventListener('click', () => {
+  $$('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
     const t = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     html.setAttribute('data-theme', t);
     try { localStorage.setItem('wedding.theme', t); } catch (e) { /* */ }
     drawThemed();
-  });
+  }));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
     let saved = null; try { saved = localStorage.getItem('wedding.theme'); } catch (x) { /* */ }
     if (saved) return;
@@ -132,13 +132,37 @@
       retryHello();
     }
     greet(true);
-    openGate();
+    showStd('envelope');
   });
-  $('#gateEnter').addEventListener('click', () => openGate());
+  $('#gateEnter').addEventListener('click', () => (store.get('wedding.std') ? openGate() : showStd('envelope')));
   $('#gateNotMe').addEventListener('click', () => {
     me = null; store.del('wedding.guest'); gateMode(); greet();
     nameIn.value = ''; nameIn.focus();
   });
+
+  // a personal link, slensvik.com/wedding/?to=Ingrid, fills in the name and greets them on the gate
+  const invited = (() => {
+    try { const v = new URLSearchParams(location.search).get('to'); return v ? v.replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) : ''; }
+    catch (e) { return ''; }
+  })();
+  function personalGate() {
+    const k = $('.gate-kicker');
+    if (invited && !(me && me.n)) {
+      k.textContent = D('gate.kickerto', { n: invited });
+      $('label[for="gateName"]').textContent = D('gate.askto');
+      if (!nameIn.value) nameIn.value = invited;
+    }
+  }
+  // phones: while the keyboard is up, the gate moves up and shrinks (CSS .typing) so the field stays in view
+  nameIn.addEventListener('focus', () => gate.classList.add('typing'));
+  if (window.visualViewport) {
+    visualViewport.addEventListener('resize', () => {
+      if (visualViewport.height > window.innerHeight * 0.86 && document.activeElement !== nameIn) gate.classList.remove('typing');
+    });
+  }
+  nameIn.addEventListener('blur', () => setTimeout(() => {
+    if (document.activeElement !== nameIn && (!window.visualViewport || visualViewport.height > window.innerHeight * 0.86)) gate.classList.remove('typing');
+  }, 350));
 
   let retries = 0;
   function retryHello() {
@@ -173,6 +197,83 @@
     chip();
   }
 
+  // ── the save-the-date ─────────────────────────────────────────────────────────────────────────────────────────
+  const std = $('#std');
+  const RING = '<svg class="cal-ring" viewBox="0 0 46 42" aria-hidden="true"><path d="M28 4C13 1 3 11 4 22c1 12 14 17 25 15 11-2 15-11 13-20C40 8 31 3 19 6"/></svg>';
+  function buildCal() {
+    const wd = lang === 'zh' ? ['一', '二', '三', '四', '五', '六', '日'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    let h = `<div class="cal-month">${lang === 'zh' ? '2028年4月' : 'April <small>2028</small>'}</div><div class="cal-grid">`;
+    h += wd.map(d => `<span class="wd">${d}</span>`).join('');
+    h += '<span></span>'.repeat(5);                         // 1 April 2028 is a Saturday
+    for (let d = 1; d <= 30; d++) {
+      const dow = (5 + d - 1) % 7;
+      h += `<span class="${d === 18 ? 'day18' : dow >= 5 ? 'we' : ''}">${d}${d === 18 ? RING : ''}</span>`;
+    }
+    $('#stdCal').innerHTML = h + '</div>';
+  }
+  function stdText() {
+    const n = (me && me.n) || invited || '';
+    $$('.std-guest').forEach(el => { el.textContent = n.split(' ')[0] || n; });
+    $('#stdGoogle').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&dates=20280418/20280419' +
+      '&text=' + encodeURIComponent(D('cal.title')) + '&location=' + encodeURIComponent('Yishui Grand Hotel (洛阳伊水大酒店), Luoyang, China') +
+      '&details=' + encodeURIComponent(D('cal.desc'));
+    buildCal();
+  }
+  let stdMode = null, stdTimers = [];
+  function showStd(mode) {
+    stdMode = mode;
+    stdTimers.forEach(clearTimeout); stdTimers = [];
+    stdText();
+    if (!$('#stdPeony').innerHTML) $('#stdPeony').innerHTML = window.Orn.branch({ seed: 27, colors: ['pink', 'white'], view: '60 20 320 300' });
+    std.className = 'std' + (mode === 'card' ? ' revisit opened carded on' : '');
+    std.hidden = false;
+    $('#stdClose').hidden = mode !== 'card';
+    $('#stdEnv').hidden = mode === 'card';
+    $('#stdCard').hidden = false;
+    $('#stdScroll').scrollTop = 0;
+    if (mode === 'card') { html.classList.add('menu-open'); $('#stdClose').focus({ preventScroll: true }); return; }
+    gate.classList.add('past');
+    requestAnimationFrame(() => requestAnimationFrame(() => std.classList.add('on')));
+    stdTimers.push(setTimeout(() => $('#envSeal').focus({ preventScroll: true }), 900));
+  }
+  function openEnvelope() {
+    if (std.classList.contains('open-1')) return;
+    const steps = reduced ? [0, 0, 0, 0] : [0, 260, 850, 1750];
+    stdTimers.push(setTimeout(() => std.classList.add('open-1'), steps[0]));
+    stdTimers.push(setTimeout(() => std.classList.add('open-2'), steps[1]));
+    stdTimers.push(setTimeout(() => std.classList.add('open-3'), steps[2]));
+    stdTimers.push(setTimeout(() => { std.classList.add('opened', 'carded'); $('#stdEnter').focus({ preventScroll: true }); }, steps[3]));
+    store.set('wedding.std', 1);
+  }
+  function leaveStd(thenOpen) {
+    store.set('wedding.std', 1);
+    std.classList.remove('on');
+    html.classList.remove('menu-open');
+    const done = () => { std.hidden = true; std.className = 'std'; };
+    if (thenOpen) { setTimeout(done, 450); openGate(); } else setTimeout(done, reduced ? 0 : 300);
+  }
+  $('#envSeal').addEventListener('click', openEnvelope);
+  $('#env').addEventListener('click', (e) => { if (!e.target.closest('#envSeal')) openEnvelope(); });
+  $('#stdEnter').addEventListener('click', () => leaveStd(true));
+  $('#stdSkip').addEventListener('click', () => leaveStd(true));
+  $('#stdClose').addEventListener('click', () => leaveStd(false));
+  $('#stdIcs').addEventListener('click', downloadIcs);
+  $$('[data-std-open]').forEach(b => b.addEventListener('click', () => { closeMenu(); showStd('card'); }));
+
+  // ── phones: the menu ──────────────────────────────────────────────────────────────────────────────────────────
+  const menu = $('#menu'), menuBtn = $('#menuBtn');
+  function closeMenu() {
+    if (menu.hidden) return;
+    menu.classList.remove('on'); menuBtn.setAttribute('aria-expanded', 'false'); html.classList.remove('menu-open');
+    setTimeout(() => { if (!menu.classList.contains('on')) menu.hidden = true; }, 260);
+  }
+  menuBtn.addEventListener('click', () => {
+    if (!menu.hidden && menu.classList.contains('on')) { closeMenu(); return; }
+    menu.hidden = false; html.classList.add('menu-open'); menuBtn.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => menu.classList.add('on'));
+  });
+  menu.addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
+
   // ── countdown ─────────────────────────────────────────────────────────────────────────────────────────────────
   function tickCountdown() {
     let s = Math.max(0, Math.floor((WEDDING - Date.now()) / 1000));
@@ -192,6 +293,7 @@
         if (!e.isIntersecting) return;
         links.forEach(a => a.classList.remove('on'));
         const a = links.get(e.target.id); if (a) { a.classList.add('on'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+        $$('.menu-nav a').forEach(m => m.classList.toggle('on', m.getAttribute('href') === '#' + e.target.id));
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
     $$('main > section[id]').forEach(s => io.observe(s));
@@ -291,7 +393,11 @@
   }
   function closePop() { if (pop.hidden) return; pop.hidden = true; $$('.tag.open').forEach(t => t.classList.remove('open')); if (pop._from) pop._from.focus({ preventScroll: true }); }
   pop.querySelector('.tree-pop-x').addEventListener('click', closePop);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePop(); closeTaxi(); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    closePop(); closeTaxi(); closeMenu();
+    if (!std.hidden && stdMode === 'card') leaveStd(false);
+  });
   document.addEventListener('click', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('.tag')) closePop(); });
 
   function renderWall(freshId) {
@@ -380,7 +486,7 @@
   $('#taxiClose').addEventListener('click', closeTaxi);
   taxi.addEventListener('click', (e) => { if (e.target === taxi) closeTaxi(); });
 
-  $('#icsBtn').addEventListener('click', () => {
+  function downloadIcs() {
     const esc = (s) => s.replace(/[\\;,]/g, (m) => '\\' + m);
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//slensvik.com//wedding//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
       'UID:jonas-yifan-20280418@slensvik.com', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''),
@@ -393,7 +499,8 @@
     a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
     a.download = 'jonas-yifan-wedding.ics'; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  });
+  }
+  $('#icsBtn').addEventListener('click', downloadIcs);
 
   $('#forgetBtn').addEventListener('click', async () => {
     if (!confirm(D('forget.confirm'))) return;
@@ -420,6 +527,8 @@
     applyLang();
     window.Orn.ring($('#gateRing'));
     gateMode();
+    personalGate();
+    setTimeout(() => html.classList.remove('intro'), 3600);
     const deep = location.hash && document.getElementById(location.hash.slice(1));
     if (me && me.n && deep) openGate(true);
     else {

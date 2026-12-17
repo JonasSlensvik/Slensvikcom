@@ -175,23 +175,28 @@ window.Orn = (function () {
     svg.innerHTML = s;
   }
 
-  // ── the moon gate's ring ──
+  // ── the moon gate's ring: it draws itself on load (CSS), and a glint of light travels round the gold ──
   function ring(svg) {
     let s = `<defs><radialGradient id="rg-disc"><stop offset="0" stop-color="#3A050A" stop-opacity=".18"/><stop offset=".8" stop-color="#3A050A" stop-opacity=".36"/><stop offset="1" stop-color="#2A0306" stop-opacity=".5"/></radialGradient>` +
-            `<linearGradient id="rg-gold" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#FFE7AE"/><stop offset=".5" stop-color="#D9A24B"/><stop offset="1" stop-color="#F1CB7E"/></linearGradient></defs>`;
-    s += `<circle r="300" fill="none" stroke="#E7C37A" stroke-opacity=".18" stroke-width="10"/>`;
-    s += `<circle r="282" fill="url(#rg-disc)"/>`;
-    s += `<circle r="290" fill="none" stroke="url(#rg-gold)" stroke-width="3"/>`;
-    s += `<circle r="270" fill="none" stroke="#E7C37A" stroke-opacity=".75" stroke-width="1.2"/>`;
-    // the band between: a lattice of diamonds and ticks (a nod to window lattices)
-    for (let k = 0; k < 72; k++) {
+            `<linearGradient id="rg-gold" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#FFE7AE"/><stop offset=".5" stop-color="#D9A24B"/><stop offset="1" stop-color="#F1CB7E"/></linearGradient>` +
+            `<linearGradient id="rg-glint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF6DA" stop-opacity="0"/><stop offset=".5" stop-color="#FFF8E6"/><stop offset="1" stop-color="#FFF6DA" stop-opacity="0"/></linearGradient>` +
+            `<filter id="rg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>`;
+    s += `<circle class="ring-halo" r="300" fill="none" stroke="#E7C37A" stroke-opacity=".18" stroke-width="10"/>`;
+    s += `<circle class="ring-disc" r="282" fill="url(#rg-disc)"/>`;
+    s += `<circle class="ring-draw ring-main" r="290" fill="none" stroke="url(#rg-gold)" stroke-width="3" pathLength="1000" transform="rotate(-90)"/>`;
+    s += `<circle class="ring-draw ring-inner" r="270" fill="none" stroke="#E7C37A" stroke-opacity=".75" stroke-width="1.2" pathLength="1000" transform="rotate(90)"/>`;
+    let lat = '';
+    for (let k = 0; k < 72; k++) {         // the band: a lattice of diamonds and dots (a nod to window lattices)
       const a = k * TAU / 72;
       const [x, y] = pt(280, a);
-      s += `<rect x="-4" y="-4" width="8" height="8" transform="translate(${f1(x)},${f1(y)}) rotate(${f1(a * 180 / Math.PI + 45)})" fill="none" stroke="#E7C37A" stroke-opacity=".8" stroke-width="1"/>`;
+      lat += `<rect x="-4" y="-4" width="8" height="8" transform="translate(${f1(x)},${f1(y)}) rotate(${f1(a * 180 / Math.PI + 45)})" fill="none" stroke="#E7C37A" stroke-opacity=".8" stroke-width="1"/>`;
       const [x2, y2] = pt(280, a + TAU / 144);
-      s += `<circle cx="${f1(x2)}" cy="${f1(y2)}" r="1.3" fill="#E7C37A" fill-opacity=".8"/>`;
+      lat += `<circle cx="${f1(x2)}" cy="${f1(y2)}" r="1.3" fill="#E7C37A" fill-opacity=".8"/>`;
     }
-    s += `<circle r="246" fill="none" stroke="#E7C37A" stroke-opacity=".22" stroke-width="1" stroke-dasharray="2 6"/>`;
+    s += `<g class="ring-lattice">${lat}</g>`;
+    s += `<circle class="ring-dots" r="246" fill="none" stroke="#E7C37A" stroke-opacity=".22" stroke-width="1" stroke-dasharray="2 6"/>`;
+    s += `<g class="ring-glint"><circle r="290" fill="none" stroke="url(#rg-glint)" stroke-width="6" stroke-linecap="round" pathLength="1000" stroke-dasharray="70 930" filter="url(#rg-blur)"/>` +
+         `<circle r="290" fill="none" stroke="#FFF8E6" stroke-width="1.6" stroke-linecap="round" pathLength="1000" stroke-dasharray="40 960" stroke-dashoffset="-15"/></g>`;
     svg.innerHTML = s;
   }
 
