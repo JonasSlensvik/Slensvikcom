@@ -114,7 +114,7 @@
 
   const S = {
     board: new Map(), boardList: [], docs: new Map(), brief: [], regime: [], regimeNow: null,
-    hot: [], choke: [], hazards: [], health: [], lastRun: null, geoGlobal: [], assets: [], assetHaz: [], ships: [], planes: [],
+    hot: [], choke: [], hazards: [], health: [], lastRun: null, geoGlobal: [], assets: [], assetHaz: [], ships: [], planes: [], farms: [],
   };
   const B = (id) => S.board.get(id);
 
@@ -420,8 +420,8 @@
     let feats = [], mesh = null, fill = () => null;
     let hoverKey = null, stars = null, starsFar = null;
     let raf = 0, lastDraw = 0, inView = true;
-    let chokes = [], hazards = [], beacons = [], hots = [], assets = [], ships = [], planes = [];
-    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true, ships: true, planes: true };
+    let chokes = [], hazards = [], beacons = [], hots = [], assets = [], ships = [], planes = [], farms = [];
+    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true, farms: true, ships: true, planes: true };
     const t0 = performance.now();
 
     function place() {
@@ -537,6 +537,16 @@
           ctx.strokeStyle = `rgba(${col},${(0.55 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = 1; ctx.stroke();
           ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(${col},0.95)`; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+      }
+      // salmon farms (Fiskeridirektoratet's register): a small salmon-pink dot per sea site, bigger when zoomed in
+      if (over.farms) {
+        const r = zoom > 2.4 ? 2.6 : zoom > 1.6 ? 1.9 : 1.3;
+        ctx.fillStyle = 'rgba(250,128,114,0.85)';
+        for (const f of farms) {
+          if (!visible([f.lon, f.lat])) { f.px = null; continue; }
+          const [x, y] = proj([f.lon, f.lat]); f.px = [x, y];
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         }
       }
       // company assets (company watch): a small square per asset in its company's colour, a red ring when a disaster is near
@@ -668,6 +678,7 @@
       if (over.hazards) { const h = near(hazards, lim); if (h) return { kind: 'hazard', item: h }; }
       if (over.assets) { const a = near(assets, lim); if (a) return { kind: 'asset', item: a }; }
       if (over.planes) { const p = near(planes, lim); if (p) return { kind: 'plane', item: p }; }
+      if (over.farms) { const f = near(farms, lim * 0.8); if (f) return { kind: 'farm', item: f }; }
       if (over.ships) { const v = near(ships, lim * 0.8); if (v) return { kind: 'ship', item: v }; }
       if (over.choke) { const c = near(chokes, lim); if (c) return { kind: 'choke', item: c }; }
       if (over.beacons) { const b = near(beacons, lim); if (b) return { kind: 'beacon', item: b }; }
@@ -757,6 +768,7 @@
         if (m.hots) hots = m.hots.map((h) => Object.assign({ ph: ph() }, h));
         if (m.assets) assets = m.assets.map((a) => Object.assign({ ph: ph() }, a));
         if (m.ships) ships = m.ships.slice();
+        if (m.farms) farms = m.farms.slice();
         if (m.planes) planes = m.planes.slice();
         draw(performance.now());
       },
@@ -875,7 +887,7 @@
   }
   function buildToggles() {
     const box = $('#toggles');
-    const T = [['lanes', 'Sea lanes'], ['choke', 'Chokepoints'], ['hazards', 'Disasters'], ['assets', 'Companies'], ['ships', 'Ships'],
+    const T = [['lanes', 'Sea lanes'], ['choke', 'Chokepoints'], ['hazards', 'Disasters'], ['assets', 'Companies'], ['farms', 'Salmon farms'], ['ships', 'Ships'],
       ['planes', 'Aircraft'], ['beacons', 'Markets'], ['hot', 'Hotspots'], ['night', 'Night']];
     for (const [k, lab] of T) {
       const b = document.createElement('button');
@@ -906,7 +918,7 @@
     for (const d of S.docs.values()) if (isNum(L.get(d))) n++;
     el.innerHTML = `<div class="lg-t"><span>${esc(L.title)}</span><i>${esc(L.sub)}</i></div><canvas width="240" height="8"></canvas>
       <div class="lg-ticks">${L.ticks.map((t) => `<span>${esc(t[1])}</span>`).join('')}</div>
-      <div class="lg-nd"><span>no data</span><span class="k-choke">chokepoint</span><span class="k-beacon">market</span><span class="k-hz">disaster</span><span class="k-co">company</span><span class="k-sh">ship</span><span class="k-pl">aircraft</span><span style="margin-left:auto">${n} countries</span></div>`;
+      <div class="lg-nd"><span>no data</span><span class="k-choke">chokepoint</span><span class="k-beacon">market</span><span class="k-hz">disaster</span><span class="k-co">company</span><span class="k-fm">salmon farm</span><span class="k-sh">ship</span><span class="k-pl">aircraft</span><span style="margin-left:auto">${n} countries</span></div>`;
     const c = el.querySelector('canvas'), g = c.getContext('2d');
     for (let i = 0; i < 240; i++) {
       const t = i / 239;
@@ -949,6 +961,11 @@
         <div style="color:var(--text2);max-width:260px;white-space:normal">${esc(a.detail || '')}</div>
         ${a.alert ? fr(`${HZ_KIND[a.alert.eventtype] || 'Disaster'} ${fmt(+a.alert.km, 0)} km away`, esc(a.alert.alert_level), true) : ''}
         <div class="hint">${esc(a.ticker)} · ${COARSE ? 'tap again' : 'click'} for the company watch</div>`;
+    } else if (h.kind === 'farm') {
+      const f = h.item, x = f.ids || {};
+      html = `<div class="fn">${esc(f.name)}</div><div class="fr">${esc(f.company)} · salmon farm</div>
+        ${isNum(+x.mtb_t) && x.mtb_t != null ? fr('Allowed biomass (MTB)', fmt(+x.mtb_t, 0) + ' t') : ''}${x.prod_area ? fr('Production area', esc(x.prod_area)) : ''}
+        <div class="hint">Fiskeridirektoratet site ${esc(x.site_nr || '')} · ${COARSE ? 'tap again' : 'click'} for ${esc(f.ticker)}'s dossier</div>`;
     } else if (h.kind === 'ship') {
       const v = h.item;
       html = `<div class="fn">${esc(v.name || 'MMSI ' + v.mmsi)}</div><div class="fr">${esc(v.ship_class)} · ${isNum(+v.sog) ? fmt(+v.sog, 1) + ' kn' : '—'}</div>
@@ -1005,6 +1022,9 @@
       if (COARSE && lastTapKey !== h.item.asset_id) { lastTapKey = h.item.asset_id; return; }
       document.getElementById('companies').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
       flashAsset(h.item.asset_id);
+    } else if (h.kind === 'farm') {
+      if (COARSE && lastTapKey !== h.item.asset_id) { lastTapKey = h.item.asset_id; return; }
+      if (DOSSIER[h.item.ticker]) location.href = 'dossier.html?isin=' + DOSSIER[h.item.ticker] + '#secPhys';
     }
   }
 
@@ -1707,7 +1727,10 @@
      (api.asset_hazards), the alumina that feeds Hydro's smelters (World series tr.*), and how the airlines fly today
      from Avinor's departures (api.airline_day). Company colours: the page's validated categorical slots. */
   const CO_HEX = { NHY: '#cb7f00', EQNR: '#23a2d5', YAR: '#c14489' };
-  const CO_VAR = { NHY: 'var(--s2)', EQNR: 'var(--s1)', YAR: 'var(--s3)' };
+  const CO_VAR = { NHY: 'var(--s2)', EQNR: 'var(--s1)', YAR: 'var(--s3)', MOWI: '#fa8072', SALM: '#fa8072', LSG: '#fa8072', GSF: '#fa8072' };
+  // the dossier is keyed by ISIN (api.instruments); Norse Atlantic isn't in the instrument list
+  const DOSSIER = { NHY: 'NO0005052605', EQNR: 'NO0010096985', YAR: 'NO0010208051', MOWI: 'NO0003054108', SALM: 'NO0010310956',
+    LSG: 'NO0003096208', GSF: 'NO0010365521', NAS: 'NO0010196140', ODL: 'BMG671801022', BORR: 'BMG1466R1732' };
   const HZ_KIND = { TC: 'Tropical cyclone', EQ: 'Earthquake', FL: 'Flood', VO: 'Volcano', DR: 'Drought', WF: 'Wildfire' };
   const KIND_G = { smelter: '▣', refinery: '◍', mine: '△', port: '⚓', plant: '⚙', terminal: '◎' };
   function nearestHazard() {
@@ -1745,12 +1768,20 @@
       for (const a of sorted) { if (!groups.has(a.ticker)) groups.set(a.ticker, []); groups.get(a.ticker).push(a); }
       const hits = S.assets.filter((a) => near.has(a.asset_id)).length;
       $('#assetNote').textContent = `${S.assets.length} assets · ${groups.size} companies · ${hits ? hits + ' with a disaster near' : 'no disaster near any'}`;
-      box.innerHTML = [...groups.entries()].sort((x, y) => y[1].length - x[1].length).map(([tk, list]) => `<div class="co-g"><div class="co-h"><i style="background:${CO_VAR[tk] || 'var(--text3)'}"></i>${esc(list[0].company)} <span class="faint">${esc(tk)}</span></div>` +
+      box.innerHTML = [...groups.entries()].sort((x, y) => y[1].length - x[1].length).map(([tk, list]) => `<div class="co-g"><div class="co-h"><i style="background:${CO_VAR[tk] || 'var(--text3)'}"></i>${esc(list[0].company)} <span class="faint">${esc(tk)}</span>${DOSSIER[tk] ? ` <a class="co-d" href="dossier.html?isin=${DOSSIER[tk]}#secPhys">dossier →</a>` : ''}</div>` +
         list.map((a) => { const h = near.get(a.asset_id);
           return `<button type="button" class="co-a${h ? ' hot' : ''}" data-asset="${esc(a.asset_id)}" data-lon="${a.lon}" data-lat="${a.lat}">` +
             `<span class="g">${KIND_G[a.kind] || '◆'}</span><span class="n">${esc(a.name)}<small>${esc(a.detail || '')}</small></span>` +
             `<span class="r">${h ? `<b class="dn">${esc(HZ_KIND[h.eventtype] || 'Disaster')} · ${fmt(+h.km, 0)} km</b>` : atQuay.get(a.asset_id) ? `<span class="shipb" title="cargo ships or tankers lying at the site now (AIS)">⚓ ${atQuay.get(a.asset_id)}</span>` : `<span class="faint">${esc(a.country || '')}${a.precision === 'town' ? ' · town' : ''}</span>`}</span></button>`; }).join('') + '</div>').join('');
-      box.querySelectorAll('.co-a').forEach((b) => b.addEventListener('click', () => {
+      if (S.farms.length) {
+        const fb = new Map();
+        for (const f of S.farms) { const c = fb.get(f.ticker) || { company: f.company, n: 0, t: 0 }; c.n++; c.t += +((f.ids || {}).mtb_t) || 0; fb.set(f.ticker, c); }
+        box.innerHTML += `<div class="co-g"><div class="co-h"><i style="background:#fa8072"></i>Salmon farms <span class="faint">Fiskeridirektoratet</span></div>` +
+          [...fb.entries()].sort((x, y) => y[1].n - x[1].n).map(([tk, c]) => `<a class="co-a" href="dossier.html?isin=${DOSSIER[tk] || ''}#secPhys">` +
+            `<span class="g">≈</span><span class="n">${esc(c.company)}<small>${fmt(c.n, 0)} sea sites · ${fmt(c.t / 1000, 0)} kt site MTB summed (the sites' biomass limits)</small></span>` +
+            `<span class="r"><span class="faint">${esc(tk)} · dossier →</span></span></a>`).join('') + '</div>';
+      }
+      box.querySelectorAll('button.co-a').forEach((b) => b.addEventListener('click', () => {
         if (GLOBE) { GLOBE.setOverlay('assets', true); GLOBE.focus([+b.dataset.lon, +b.dataset.lat], 2.4); }
         document.getElementById('globe').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
       }));
@@ -2037,7 +2068,7 @@
       const f = d && FEATS.find((x) => docForFeature(x) === d);
       return { c: f ? f.c : null, spike: h.spike };
     }).filter((h) => h.c);
-    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots, assets: assetMarkers(), ships: S.ships, planes: S.planes });
+    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots, assets: assetMarkers(), ships: S.ships, planes: S.planes, farms: S.farms });
   }
 
   /* ═══ LOAD & REFRESH ═════════════════════════════════════════════════════ */
@@ -2054,10 +2085,11 @@
       api('world_hazards?is_current=is.true&order=alert_score.desc.nullslast&limit=40'),
       api('world_source_health'),
       api('world_runs?select=started_at,finished_at,status&order=run_id.desc&limit=1'),
-      api('company_assets?active=is.true&order=ticker,asset_id'),
+      api('company_assets?active=is.true&kind=not.in.(farm,hatchery)&order=ticker,asset_id'),
       api('asset_hazards?order=km.asc'),
       api('ships_now?select=mmsi,lat,lon,sog,cog,name,ship_class,destination,at'),
       api('fleet_status?state=eq.flying&select=reg,operator,ticker,type,callsign,lat,lon,alt_ft,gs_kt,track'),
+      S.farms.length ? Promise.resolve(S.farms) : api('company_assets?active=is.true&kind=eq.farm&select=asset_id,ticker,company,name,lat,lon,ids'),
     ]);
     const ok = (i) => (res[i].status === 'fulfilled' ? res[i].value : null);
     if (ok(0)) { S.boardList = ok(0); S.board = new Map(S.boardList.map((r) => [r.series_id, r])); }
@@ -2080,6 +2112,7 @@
     if (ok(11)) S.assetHaz = ok(11);
     if (ok(12)) S.ships = ok(12);
     if (ok(13)) S.planes = ok(13);
+    if (ok(14)) S.farms = ok(14);
     const failed = res.filter((r) => r.status === 'rejected').length;
     if (failed === res.length) throw new Error('API unreachable');
   }

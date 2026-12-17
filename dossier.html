@@ -203,6 +203,23 @@
   .tl-sig { margin-top:5px; display:flex; gap:5px; flex-wrap:wrap; }
 
   /* ── empty / pending states ── */
+  .phys { display: grid; gap: 12px; }
+  .phys-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+  .phys-k { border: 1px solid rgba(255,255,255,0.06); border-radius: 4px; padding: 8px 10px; }
+  .phys-k b { display: block; font-size: 18px; color: #e8eef7; font-weight: 500; }
+  .phys-k span { font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: #8a93a6; }
+  .phys-k.hot b { color: #f06060; }
+  .phys-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; }
+  @media (max-width: 760px) { .phys-body { grid-template-columns: 1fr; } }
+  .phys-map { width: 100%; height: 300px; background: rgba(255,255,255,0.015); border-radius: 4px; }
+  .phys-map circle:hover, .phys-map rect:hover { stroke: #fff; stroke-width: 1.2; }
+  .phys-list { max-height: 300px; overflow-y: auto; font-size: 11px; }
+  .phys-list table { width: 100%; border-collapse: collapse; }
+  .phys-list td, .phys-list th { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.04); text-align: left; }
+  .phys-list th { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #8a93a6; font-weight: 500; position: sticky; top: 0; background: #0b111c; }
+  .phys-list td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .phys-list small { color: #6b7487; }
+  .phys-src { font-size: 10px; color: #6b7487; }
   .empty-note {
     font-family:var(--mono); font-size:10px; letter-spacing:.1em; color:var(--text3);
     text-align:center; padding:28px 10px; border:1px dashed var(--border); border-radius:var(--radius); background:var(--bg2);
@@ -585,6 +602,21 @@
       <div id="rpInto"><div class="skeleton" style="height:280px"></div></div>
       <div class="rp-sub-h">Report by report</div>
       <div id="rpHistory"><div class="skeleton" style="height:200px"></div></div>
+    </div>
+  </div>
+
+  <!-- PHYSICAL WORLD (company watch: api.company_assets, asset_hazards, asset_ship_calls, fleet_status; T-62) -->
+  <div class="sec" id="secPhys" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title"><span class="glyph">◈</span>Physical World</span>
+        <span class="panel-meta" id="physMeta">the company's sites, farms, ships and aircraft from open sources · <a href="world.html#companies" style="color:var(--ice,#4fc3f7)">on the globe →</a></span>
+      </div>
+      <div class="phys">
+        <div class="phys-kpis" id="physKpis"></div>
+        <div class="phys-body"><svg id="physMap" class="phys-map" role="img" aria-label="Map of the company's sites"></svg><div id="physList" class="phys-list"></div></div>
+        <div class="phys-src" id="physSrc"></div>
+      </div>
     </div>
   </div>
 
@@ -998,6 +1030,71 @@ const venue  = (ti && ti.venue)   || (ins && ins.market) || '—';
 const ccy    = (ti && ti.currency)|| (ins && ins.currency) || 'NOK';
 document.title = `${ticker} · ${name} · Slensvik`;
 $('hName').textContent  = name;
+
+/* ══ PHYSICAL WORLD: what the company owns or flies, where, and what is near it now (T-62) ══ */
+(async function renderPhysical() {
+  if (!ticker || ticker === '—') return;
+  const T = encodeURIComponent(ticker);
+  const [assets, haz, calls, fleet] = await Promise.all([
+    safeGet(`company_assets?ticker=eq.${T}&active=is.true&select=asset_id,name,kind,lat,lon,country,detail,ids,source,precision`),
+    safeGet(`asset_hazards?ticker=eq.${T}&order=km.asc`),
+    safeGet(`asset_ship_calls?ticker=eq.${T}&present=is.true`),
+    safeGet(`fleet_status?ticker=eq.${T}&select=reg,type,state,silent_h,near_iata,near_name,lat,lon,seen_at`),
+  ]);
+  const A = assets || [], F = fleet || [];
+  if (!A.length && !F.length) return;
+  $('secPhys').style.display = '';
+  const jump = document.getElementById('jump');
+  if (jump && !jump.querySelector('a[href="#secPhys"]')) jump.insertAdjacentHTML('beforeend', '<a href="#secPhys">Physical world</a>');
+  const farms = A.filter(a => a.kind === 'farm'), hatch = A.filter(a => a.kind === 'hatchery');
+  const sites = A.filter(a => a.kind !== 'farm' && a.kind !== 'hatchery');
+  const mtb = farms.reduce((t, a) => t + (+(a.ids || {}).mtb_t || 0), 0);
+  const nearBy = new Map(); for (const h of haz || []) if (!nearBy.has(h.asset_id)) nearBy.set(h.asset_id, h);
+  const ships = (calls || []).filter(c => c.ship_class === 'cargo' || c.ship_class === 'tanker');
+  const n0 = (x) => Number(x).toLocaleString('en-GB', { maximumFractionDigits: 0 });
+  const k = [];
+  if (sites.length) k.push(['Sites', n0(sites.length), '']);
+  if (farms.length) k.push(['Sea farms', n0(farms.length), ''], ['Site MTB, summed', n0(mtb / 1000) + ' kt', ''], ['Smolt sites', n0(hatch.length), '']);
+  if (F.length) {
+    const st = (s) => F.filter(f => f.state === s).length;
+    k.push(['Aircraft seen', n0(F.length), ''], ['Flying now', n0(st('flying')), ''], ['Silent 2 days+', n0(F.filter(f => +f.silent_h >= 48).length), F.some(f => +f.silent_h >= 48) ? 'hot' : '']);
+  }
+  if (A.length) k.push(['Disasters near', n0(nearBy.size), nearBy.size ? 'hot' : ''], ['Ships at a site now', n0(ships.length), '']);
+  $('physKpis').innerHTML = k.map(([l, v, c]) => `<div class="phys-k ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  // the map: equirectangular with cos(lat) scaling around the points; farms trace the coast by themselves
+  const pts = A.concat(F.filter(f => f.lat != null).map(f => ({ name: f.reg, kind: 'aircraft', lat: +f.lat, lon: +f.lon, detail: `${f.type} · ${f.state}${f.near_name ? ' · ' + f.near_name : ''}` })));
+  const svg = $('physMap'), W = svg.clientWidth || 480, H = 300, pad = 14;
+  if (pts.length) {
+    const la = pts.map(p => +p.lat), lo = pts.map(p => +p.lon);
+    const mid = (Math.min(...la) + Math.max(...la)) / 2, cx = Math.cos(mid * Math.PI / 180);
+    const x0 = Math.min(...lo), x1 = Math.max(...lo), y0 = Math.min(...la), y1 = Math.max(...la);
+    const sc = Math.min((W - 2 * pad) / Math.max((x1 - x0) * cx, 0.5), (H - 2 * pad) / Math.max(y1 - y0, 0.5));
+    const ox = (W - (x1 - x0) * cx * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+    const px = (p) => [ox + (+p.lon - x0) * cx * sc, H - oy - (+p.lat - y0) * sc];
+    const col = { farm: '#fa8072', hatchery: '#c98b7f', aircraft: '#e8eef7' };
+    const order = (p) => p.kind === 'farm' || p.kind === 'hatchery' ? 0 : p.kind === 'aircraft' ? 1 : 2;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = pts.slice().sort((a, b) => order(a) - order(b)).map(p => {
+      const [x, y] = px(p), t = `<title>${esc(p.name)} · ${esc(p.detail || p.kind)}</title>`;
+      if (order(p) === 2) return `<rect x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})" fill="${nearBy.has(p.asset_id) ? C.red : C.amber}" stroke="#0b111c">${t}</rect>`;
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.kind === 'aircraft' ? 2.6 : 2.2}" fill="${col[p.kind]}" fill-opacity="0.85">${t}</circle>`;
+    }).join('');
+  }
+  // the list: sites first (with what is near them), then the biggest farms, then the aircraft that went quiet
+  const rows = [];
+  for (const a of sites) { const h = nearBy.get(a.asset_id), sh = ships.filter(c => c.asset_id === a.asset_id).length;
+    rows.push(`<tr><td>${esc(a.name)}<br><small>${esc(a.detail || '')}</small></td><td>${esc(a.kind)}</td><td class="n">${h ? `<span style="color:${C.red}">${esc(h.event)} · ${n0(h.km)} km</span>` : sh ? `⚓ ${sh} ship${sh > 1 ? 's' : ''}` : esc(a.country || '')}</td></tr>`); }
+  for (const a of farms.slice().sort((x, y) => (+(y.ids || {}).mtb_t || 0) - (+(x.ids || {}).mtb_t || 0)).slice(0, 25))
+    rows.push(`<tr><td>${esc(a.name)}<br><small>${esc(a.detail || '')}</small></td><td>farm</td><td class="n">${(a.ids || {}).mtb_t ? n0(a.ids.mtb_t) + ' t' : ''}</td></tr>`);
+  for (const f of F.filter(f => +f.silent_h >= 48).sort((a, b) => b.silent_h - a.silent_h).slice(0, 15))
+    rows.push(`<tr><td>${esc(f.reg)} <small>${esc(f.type)}</small><br><small>last seen near ${esc(f.near_name || '—')}</small></td><td>aircraft</td><td class="n" style="color:${C.amber}">silent ${n0(f.silent_h / 24)} d</td></tr>`);
+  $('physList').innerHTML = rows.length ? `<table><tr><th>Asset</th><th>Kind</th><th style="text-align:right">Now</th></tr>${rows.join('')}</table>`
+    : '<div class="empty-note">NO FIXED SITES · AIRCRAFT ON THE MAP</div>';
+  const src = [...new Set(A.map(a => a.source).filter(Boolean))];
+  if (F.length) src.push('adsb.lol (open ADS-B)');
+  if (sites.length) src.push('GDACS (disasters)', 'Kystverket AIS (ships at Norwegian sites)');
+  $('physSrc').textContent = 'Sources: ' + src.join(' · ') + (farms.length > 25 ? ` · list shows the 25 largest of ${farms.length} farms` : '');
+})();
 $('hName').classList.add('materialize');   // skeleton → content morph
 $('hTicker').textContent = ticker;
 $('hVenue').textContent  = venue;
