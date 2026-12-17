@@ -1726,13 +1726,13 @@
      The register (api.company_assets) on the globe and in a list, disasters within reach of an asset
      (api.asset_hazards), the alumina that feeds Hydro's smelters (World series tr.*), and how the airlines fly today
      from Avinor's departures (api.airline_day). Company colours: the page's validated categorical slots. */
-  const CO_HEX = { NHY: '#cb7f00', EQNR: '#23a2d5', YAR: '#c14489' };
+  const CO_HEX = { NHY: '#cb7f00', EQNR: '#23a2d5', YAR: '#c14489', ODL: '#9aa7bd' };
   const CO_VAR = { NHY: 'var(--s2)', EQNR: 'var(--s1)', YAR: 'var(--s3)', MOWI: '#fa8072', SALM: '#fa8072', LSG: '#fa8072', GSF: '#fa8072' };
   // the dossier is keyed by ISIN (api.instruments); Norse Atlantic isn't in the instrument list
   const DOSSIER = { NHY: 'NO0005052605', EQNR: 'NO0010096985', YAR: 'NO0010208051', MOWI: 'NO0003054108', SALM: 'NO0010310956',
     LSG: 'NO0003096208', GSF: 'NO0010365521', NAS: 'NO0010196140', ODL: 'BMG671801022', BORR: 'BMG1466R1732' };
   const HZ_KIND = { TC: 'Tropical cyclone', EQ: 'Earthquake', FL: 'Flood', VO: 'Volcano', DR: 'Drought', WF: 'Wildfire' };
-  const KIND_G = { smelter: '▣', refinery: '◍', mine: '△', port: '⚓', plant: '⚙', terminal: '◎' };
+  const KIND_G = { smelter: '▣', refinery: '◍', mine: '△', port: '⚓', plant: '⚙', terminal: '◎', rig: '⊤' };
   function nearestHazard() {
     const m = new Map();
     for (const h of S.assetHaz || []) { const c = m.get(h.asset_id); if (!c || +h.km < +c.km) m.set(h.asset_id, h); }
