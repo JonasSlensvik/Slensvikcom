@@ -1824,7 +1824,10 @@
       $('#aluNote').innerHTML = imp ? `${esc(dLong(imp[0]).replace(/^\d+ /, ''))}: Norway took in <b>${fmt(imp[1], 0)} kt</b>` +
         (br ? `, Brazil shipped <b>${fmt(br[1], 0)} kt</b> to Norway` : '') +
         `; ${fmt(yr('tr.no.alumina_imp_total'), 0)} kt over the last 12 months. About 2 t of alumina make 1 t of aluminium, and Hydro's five
-        Norwegian smelters are most of the demand. Monthly from Statistics Norway and Brazil's Comex Stat; ships in Norwegian waters come next.` : '';
+        Norwegian smelters are most of the demand. Checked against Hydro's reports (Q1 2024–Q3 2026): Norway's imports ran at 1.8–2.2 t per
+        tonne of Hydro's estimated Norwegian metal, so the level is right, but one ship (about 50 kt) moves a month by a quarter, and the quarterly
+        changes don't foretell Hydro's production. Read the 12-month sum, and treat a month far below 150 kt as a question to ask, not an answer.
+        Monthly from Statistics Norway and Brazil's Comex Stat.` : '';
     } catch (e) { $('#aluChart').innerHTML = '<div class="empty">Alumina series unavailable</div>'; }
     // ── airlines today ──
     try {
