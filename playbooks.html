@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playbooks · Slensvik</title>
+<meta name="description" content="Industry playbooks: every open-data observable we track per industry, its latest reading, the lead it should give and whether it has been tested.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/intel.css">
+<script src="assets/intel.js?v=20261216"></script>
+<script src="assets/playbooks.js?v=20261219" defer></script>
+<style>
+/* Playbooks (ENEXT T-60) — page-local layer on assets/intel.css, the World page's shell in miniature. */
+:root { --rail-h: 38px; --panel: rgba(11,15,23,0.72); }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--rail-h) + 14px); }
+body { background: var(--bg0); color: var(--text2); font-family: var(--mono); font-size: 12px; line-height: 1.5;
+       min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.page { max-width: 1480px; margin: 0 auto; padding: 0 24px 72px; }
+.num { font-variant-numeric: tabular-nums; }
+.faint { color: var(--text4); }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 34px 0 20px; }
+.logo { font-family: var(--sans); font-weight: 800; font-size: 28px; letter-spacing: -0.5px; color: var(--text1); }
+.logo span { color: var(--ice); }
+.logo-sub { font-size: 10px; letter-spacing: 0.14em; color: var(--text3); text-transform: uppercase; margin-top: 4px; }
+.rail { position: sticky; top: 0; z-index: 40; margin: 0 -24px 18px; padding: 0 24px; height: var(--rail-h); display: flex;
+        align-items: center; gap: 2px; background: rgba(6,8,12,0.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+        overflow-x: auto; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail a { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text3); text-decoration: none;
+          padding: 5px 10px; border-radius: 4px; white-space: nowrap; }
+.rail a:hover { color: var(--text1); background: var(--bg3); }
+.rail .asof { margin-left: auto; font-size: 9.5px; color: var(--text4); letter-spacing: .08em; white-space: nowrap; padding-left: 12px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; margin: 6px 0 26px; align-items: end; }
+.intro h1 { font-family: var(--sans); font-size: 26px; color: var(--text1); font-weight: 700; letter-spacing: -0.3px; margin-bottom: 8px; }
+.intro p { color: var(--text3); max-width: 76ch; }
+.intro .tally { font-size: 11px; color: var(--text3); text-align: right; }
+.intro .tally b { color: var(--text1); }
+.book { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px 10px; margin-bottom: 18px; }
+.book-h { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.book-h h2 { font-family: var(--sans); font-size: 19px; color: var(--text1); font-weight: 700; }
+.book-h .g { color: var(--amber); margin-right: 8px; }
+.book-h .tk { font-size: 10px; letter-spacing: .1em; color: var(--text4); text-transform: uppercase; }
+.drives { color: var(--text3); margin: 4px 0 12px; }
+.drives b { color: var(--text2); font-weight: 500; }
+.obs { display: grid; }
+.ob { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.9fr) 96px minmax(0, 1.8fr) minmax(0, 2fr) 92px;
+      gap: 14px; padding: 9px 0; border-top: 1px solid var(--border); align-items: start; }
+.ob.hd { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text4); border-top: 0; padding-top: 0; }
+.ob small { display: block; color: var(--text4); font-size: 10px; line-height: 1.4; margin-top: 2px; }
+.ob .nm b { color: var(--text1); font-weight: 500; }
+.ob .rd { color: var(--text1); }
+.ob .rd small { display: inline; margin-left: 4px; }
+.ob .dt { color: var(--text3); }
+.ob .ld { color: var(--text2); }
+.ob .go a { color: var(--ice); text-decoration: none; font-size: 10.5px; letter-spacing: .04em; }
+.ob .go a:hover { text-decoration: underline; }
+.st { display: inline-block; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; padding: 1px 7px; border-radius: 9px;
+      border: 1px solid currentColor; white-space: nowrap; }
+.st-u { color: var(--text3); }
+.st-s { color: var(--ice); }
+.st-l { color: var(--green); }
+.st-n { color: var(--amber); border-style: dashed; }
+.legend { color: var(--text3); font-size: 11px; margin-top: 6px; }
+.legend p { margin: 4px 0; }
+.foot { color: var(--text4); font-size: 10px; margin-top: 26px; }
+@media (max-width: 1000px) {
+  .intro { grid-template-columns: minmax(0, 1fr); }
+  .intro .tally { text-align: left; }
+  .ob { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; }
+  .ob.hd { display: none; }
+  .ob .nm { grid-column: 1 / -1; }
+  .ob .ld, .ob .ts { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) { .page { padding: 0 14px 60px; } .rail { margin: 0 -14px 14px; padding: 0 14px; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <div class="logo">Slensvik<span>playbooks</span></div>
+      <div class="logo-sub">Every observable per industry · open data before the report</div>
+    </div>
+    <div data-intel-nav></div>
+  </header>
+
+  <nav class="rail" id="pbRail" aria-label="Industries">
+    <a href="world.html">← World</a>
+    <span class="asof" id="pbAsof"></span>
+  </nav>
+
+  <div class="intro">
+    <div>
+      <h1>What we can see before the company reports.</h1>
+      <p>One panel per industry. Each line is something we measure from open data — registers, statistics, the companies'
+        own notices, ship traffic — with its latest reading, the lead it is supposed to give, and how far it has been tested.
+        The link on the right opens the page where it is drawn.</p>
+    </div>
+    <div class="tally" id="pbTally"></div>
+  </div>
+
+  <div id="pbBooks"></div>
+
+  <div class="legend">
+    <p><span class="st st-u">untested</span> collected, the lead not yet checked against history.
+      <span class="st st-s">in sample</span> checked point in time on past quarters; the result is in the line.
+      <span class="st st-l">live</span> a call frozen ahead of the coming reports, graded when they land.
+      <span class="st st-n">not collected</span> a planned source; the task is named.</p>
+  </div>
+  <div class="foot">Readings come straight from api.slensvik.com when the page loads; a dash means the table had nothing to give.
+    Illustrative intelligence, not investment advice.</div>
+</div>
+</body>
+</html>
