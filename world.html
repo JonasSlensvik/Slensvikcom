@@ -13,7 +13,7 @@
 <script src="assets/intel.js?v=20261216"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261217t66" defer></script>
+<script src="assets/world.js?v=20261219t65" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -341,6 +341,12 @@ table.pb { width: 100%; border-collapse: collapse; }
 .co-h { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--text2); display: flex; align-items: center;
         gap: 8px; margin: 6px 0 4px; }
 .co-h i { width: 8px; height: 8px; transform: rotate(45deg); display: inline-block; border-radius: 1px; }
+.nat-k { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 52px; gap: 8px; align-items: center; font-size: 11px; padding: 3px 0; }
+.nat-k .bar { height: 8px; background: var(--grid, rgba(255,255,255,0.06)); border-radius: 2px; overflow: hidden; }
+.nat-k .bar i { display: block; height: 100%; background: var(--s1); }
+.nat-k.other .bar i { background: var(--text4); }
+.nat-k .v { text-align: right; font-variant-numeric: tabular-nums; }
+.nat-lv { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
 .co-a { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; text-align: left;
         background: none; border: 0; border-bottom: 1px solid var(--border); padding: 6px 2px; cursor: pointer; color: var(--text2); }
 .co-a:hover { background: rgba(255,255,255,0.025); }
@@ -768,6 +774,10 @@ table.ht { width: 100%; border-collapse: collapse; }
           volcano 100 km, wildfire 50 km). Click an asset to find it on the globe.</p></div>
       <div class="panel span5"><h3><span><span class="g">⛴</span>Hydro: alumina into Norway</span><small>thousand tonnes a month</small></h3>
         <div class="legend-row" id="aluLegend"></div><div class="chart" id="aluChart" style="height:220px"></div><p class="note" id="aluNote"></p></div>
+      <div class="panel span12" id="natPanel"><h3><span><span class="g">☂</span>Natural perils: who pays</span><small id="natAsof"></small></h3>
+        <div class="grid g12" style="gap:14px"><div class="span5"><div id="natKey"><div class="empty">Loading …</div></div></div>
+          <div class="span7"><div id="natWarn"><div class="empty">Loading …</div></div></div></div>
+        <p class="note" id="natNote"></p></div>
       <div class="panel span12"><h3><span><span class="g">⚓</span>Ships at the sites</span><small id="shipAsof2"></small></h3>
         <div id="shipBox"><div class="empty">Loading …</div></div><p class="note" id="shipNote"></p></div>
       <div class="panel span12"><h3><span><span class="g">✈</span>Airlines today</span><small id="airAsof"></small></h3>

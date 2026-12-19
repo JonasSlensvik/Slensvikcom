@@ -1786,6 +1786,46 @@
         document.getElementById('globe').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
       }));
     }
+    // ── natural perils × the insurers who pay (ENEXT worldintel/sources/natperil.py, sql/natperil.sql; T-65) ──
+    try {
+      const nowIso = new Date().toISOString();
+      const [key, warn, ev] = await Promise.all([
+        api('natpool_key?order=year.desc,share_pct.desc&limit=200'),
+        api(`natperil_warnings?ends=gt.${nowIso}&order=level_n.desc,onset.asc&limit=200`),
+        api(`natperil_events?first_seen=gte.${iso(addDays(new Date(), -90))}&order=first_seen.desc&limit=400`)]);
+      const yr = key.length ? key[0].year : null, k = key.filter((r) => r.year === yr);
+      const owners = (r) => (r.listed || []).map((l) => l.ticker === 'SB1-alliance' ? `SpareBank 1 alliance ${Math.round(l.stake * 100)} %`
+        : `${l.ticker}${l.exchange && l.exchange !== 'OSE' ? ' (' + l.exchange + ')' : ''}${l.stake < 1 ? ' ' + Math.round(l.stake * 100) + ' %' : ''}`).join(' · ');
+      const top = k.slice(0, 9), rest = k.slice(9).reduce((t, r) => t + +r.share_pct, 0), mx = top.length ? +top[0].share_pct : 1;
+      const short = (n) => (n.startsWith('IF ') ? 'If (Sampo)' : n).replace(/ (Forsikring|Skadeforsikring|Forsikringsselskap)?\s*(ASA|AS|NUF|SA|SE)?\s*(\(.*\))?$/, '').replace(/ Forsikring$/, '');
+      $('#natKey').innerHTML = !k.length ? '<div class="empty">Pool key not loaded yet</div>' :
+        `<div class="faint" style="font-size:10px;margin-bottom:4px">Share of every natural-peril claim in Norway, key of 1 July ${yr}</div>` +
+        top.map((r) => `<div class="nat-k${(r.listed || []).length ? '' : ' other'}"><span>${esc(short(r.company))}<small class="faint" style="display:block;font-size:9.5px">${esc(owners(r) || 'not listed')}</small></span>` +
+          `<span class="bar"><i style="width:${(100 * r.share_pct / mx).toFixed(1)}%"></i></span><span class="v">${fmt(+r.share_pct, 1)} %</span></div>`).join('') +
+        `<div class="nat-k other"><span class="faint">${k.length - top.length} others</span><span class="bar"><i style="width:${(100 * rest / mx).toFixed(1)}%"></i></span><span class="v">${fmt(rest, 1)} %</span></div>`;
+      const LV = { yellow: '#e0c341', orange: '#e8833a', red: '#e5484d' };
+      const tkPay = new Map();                 // per ticker, its share (Tryg holds two pool codes)
+      for (const r of k) for (const l of r.listed || []) tkPay.set(l.ticker, (tkPay.get(l.ticker) || 0) + r.share_pct * l.stake);
+      const payLine = [...tkPay.entries()].sort((a, b) => b[1] - a[1]).map(([t, v]) => `<b>${esc(t === 'SB1-alliance' ? 'SpareBank 1' : t)}</b> ${fmt(v, 1)} %`).join(' · ');
+      const when = (t) => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' }) : '—';
+      const hi = warn.filter((w) => w.level_n >= 3);
+      const evs = [...new Map(ev.map((e) => [e.warning_id, e])).values()];
+      $('#natWarn').innerHTML = (!warn.length ? `<div class="empty">No storm, flood, storm-surge, landslide or avalanche warning in force in Norway</div>` :
+        '<div style="overflow-x:auto"><table class="air"><tr><th class="l">Level</th><th class="l">Hazard</th><th class="l">Area</th><th>From</th><th>To</th><th class="l">By</th></tr>' +
+        warn.slice(0, 14).map((w) => `<tr><td class="l"><i class="nat-lv" style="background:${LV[w.level]}"></i>${esc(w.level)}</td><td class="l">${esc(w.peril)}</td>` +
+          `<td class="l">${esc((w.area || '').slice(0, 90))}</td><td>${esc(when(w.onset))}</td><td>${esc(when(w.ends))}</td><td class="l faint">${w.source === 'met' ? 'MET' : 'NVE'}</td></tr>`).join('') + '</table></div>') +
+        `<div style="margin-top:8px;font-size:11px">${hi.length ? `<b class="dn">${hi.length} orange or red warning${hi.length === 1 ? '' : 's'} now.</b> ` : ''}Who pays for any of them: ${payLine || '—'}.</div>` +
+        `<div class="faint" style="margin-top:6px;font-size:10.5px">Events logged (orange or red, last 90 days): ${evs.length ? evs.slice(0, 8).map((e) => `${esc(when(e.first_seen))} ${esc(e.level)} ${esc(e.peril)}, ${esc((e.area || '').split(':')[0].slice(0, 40))}`).join(' · ') : 'none yet (the log started 19 Dec 2026)'}</div>`;
+      $('#natAsof').textContent = `${warn.length} warning${warn.length === 1 ? '' : 's'} in force · ${hi.length} orange/red`;
+      $('#natNote').innerHTML = `Every Norwegian building insured against fire is also insured against natural perils (storm, flood, storm surge,
+        landslide, avalanche, earthquake), and Norsk Naturskadepool splits every such claim between the insurers by their share of the
+        country's fire-insured values on 1 July. So wherever a storm hits, the bill is split the same way: the region decides whether there is
+        a loss, the key decides who carries it. Fremtind is owned 65 % by the SpareBank 1 alliance and 35 % by DNB; If belongs to Sampo, Tryg
+        is listed in Copenhagen. Warnings from MET Norway (land only: wind, polar low, storm surge, rain and rain-flood, avalanches) and NVE (flood,
+        landslide), yellow and up; an orange or red one is logged as an event for each insurer when first seen and pushed, to be graded on the
+        insurers' next-day moves like the radar. Snow, icing and forest fire are left out: those claims stay with each insurer, not the pool.
+        Key: the pool's published utlikningsgrunnlag.`;
+    } catch (e) { $('#natKey').innerHTML = '<div class="empty">Natural-peril data unavailable</div>'; $('#natWarn').innerHTML = ''; }
     // ── ships at the sites (Kystverket AIS, sampled; api.asset_ship_calls) ──
     {
       const shown = calls.filter(big);
