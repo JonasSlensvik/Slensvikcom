@@ -259,6 +259,13 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   04 the call (his 6C gate × our drift score, Stereo rules v0.1) → 05 the method. Colours: banks.html's validated palette,
   Even `#cb7f00`, slensvik `#23a2d5`, derived `#c14489`. Extending to another of his names means a new `EVEN` lock; the bank
   maths (9.2, capital, levers) only fits banks.
+- `money.html` — **Money** (2026-12-20), Jonas's own finances. **Unlisted and passcode-gated**: nothing links to it, `noindex,
+  nofollow`, no `intel.css` / `intel.js` (no traffic beacon), and **the file holds no data — never put a personal number or
+  name in it** (labels like the flat, family and company come from the data's `labels`). Everything comes from
+  `api.slensvik.com/fin/*` (session cookie, `credentials: 'include'`) served by the iMac from `~/finance` (outside every repo;
+  runbook `~/finance/README.md`). Chart.js 4.4.1; palette = the dataviz reference, validated per chart order in both themes
+  (debts in the order student loan, mortgage, family loan — magenta beside red failed). QA: serve this folder on
+  127.0.0.1:8000 (the page then talks to 127.0.0.1:8791).
 - `traffic.html` — **Traffic** (2026-12-16), in the nav and ⌘K: who reads the site. Counted first-party by the beacon at the end of
   `assets/intel.js` (and `strikk/assets/tella.js`): a text/plain POST to `api.slensvik.com/rpc/hit` on load, and the visible
   seconds on hide. No cookie; `?notrack=1` opts a browser out (`localStorage['slensvik.notrack']`), `?notrack=0` undoes it. The
