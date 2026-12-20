@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Money</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M8 22V10l8 7 8-7v12' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  // Private page: nothing links here, no traffic beacon, and the HTML holds no data. Everything personal comes from
+  // api.slensvik.com/fin (the iMac, behind a passcode). Theme: localStorage money.theme, else the system.
+  (function () {
+    try { var t = localStorage.getItem('money.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  })();
+</script>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --plane: #f9f9f7; --surface: #fcfcfb; --raise: #ffffff;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --tip-bg: #ffffff;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #4a3aa7; --s8: #e34948;
+    --other: #b4b2a9; --good: #006300; --good-mark: #0ca30c; --warn: #fab219; --bad: #d03b3b;
+    --btn: #0b0b0b; --btn-ink: #ffffff; --field: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --plane: #0d0d0d; --surface: #1a1a19; --raise: #20201f;
+      --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --tip-bg: #242423;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+      --other: #5d5c57; --good: #0ca30c; --good-mark: #0ca30c;
+      --btn: #ffffff; --btn-ink: #0b0b0b; --field: #141413;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --plane: #0d0d0d; --surface: #1a1a19; --raise: #20201f;
+    --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --tip-bg: #242423;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+    --other: #5d5c57; --good: #0ca30c; --good-mark: #0ca30c;
+    --btn: #ffffff; --btn-ink: #0b0b0b; --field: #141413;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { background: #f9f9f7; }
+  :root[data-theme="dark"] body { background: #0d0d0d; }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) body { background: #0d0d0d; } }
+  .viz-root { background: var(--plane); color: var(--text-primary); min-height: 100vh;
+    font: 15px/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 80px; }
+  a { color: inherit; }
+  .num, table { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  button, input, select { font: inherit; color: inherit; }
+
+  /* gate */
+  #gate { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+  .gate-card { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
+  .gate-card h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .gate-card p { margin: 0 0 18px; color: var(--text-secondary); font-size: 14px; }
+  .gate-card input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--axis); background: var(--field); font-size: 16px; }
+  .gate-card button { margin-top: 12px; width: 100%; padding: 12px; border: 0; border-radius: 10px; background: var(--btn); color: var(--btn-ink); font-weight: 600; cursor: pointer; }
+  .gate-msg { min-height: 20px; margin-top: 10px; font-size: 13px; color: var(--bad); }
+
+  /* header */
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 0 8px; }
+  header.top h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  header.top .sub { color: var(--muted); font-size: 13px; }
+  .tools { display: flex; gap: 8px; }
+  .ghost { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 0 18px; font-size: 13px; color: var(--text-secondary); }
+  nav.toc a { text-decoration: none; border-bottom: 1px solid var(--grid); }
+
+  /* tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 6px 0 8px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .tile .k { font-size: 12px; color: var(--text-secondary); }
+  .tile .v { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin-top: 2px; }
+  .tile .d { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tile.hero .v { font-size: 30px; }
+
+  /* sections */
+  section.ch { margin-top: 38px; }
+  section.ch > h2 { font-size: 20px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; display: flex; gap: 10px; align-items: baseline; }
+  section.ch > h2 .n { font: 500 12px "IBM Plex Mono", monospace; color: var(--muted); }
+  .lede { color: var(--text-secondary); margin: 0 0 14px; max-width: 760px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .chart { position: relative; height: 340px; }
+  .chart.short { height: 260px; }
+  .cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; }
+  .cols.even { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 860px) { .cols, .cols.even { grid-template-columns: 1fr; } }
+  .note { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .note li { margin: 2px 0; }
+  details.tbl { margin-top: 10px; }
+  details.tbl summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+  .tbl-wrap { overflow-x: auto; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 500; }
+
+  /* bar lists */
+  .blist { display: grid; gap: 6px; font-size: 13px; }
+  .brow { display: grid; grid-template-columns: 150px 1fr 86px; gap: 8px; align-items: center; }
+  .brow .lab { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brow .bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--s1); min-width: 2px; }
+  .brow .val { text-align: right; }
+  .brow .bar.mtd { background: var(--s2); }
+
+  /* planners */
+  .plan { display: grid; grid-template-columns: 340px 1fr; gap: 12px; align-items: start; }
+  @media (max-width: 900px) { .plan { grid-template-columns: 1fr; } }
+  .plan > *, .cols > * { min-width: 0; }
+  table.wed td:first-child { width: 44%; min-width: 220px; }
+  .form { display: grid; gap: 10px; }
+  .form fieldset { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px 12px; margin: 0; display: grid; gap: 8px; }
+  .form legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
+  .fld { display: grid; grid-template-columns: 1fr 128px; gap: 8px; align-items: center; font-size: 13px; color: var(--text-secondary); }
+  .fld input, .fld select { width: 100%; padding: 6px 8px; border: 1px solid var(--axis); border-radius: 8px; background: var(--field); text-align: right; font-family: "IBM Plex Mono", monospace; font-size: 13px; }
+  .fld input[type=checkbox] { width: auto; justify-self: end; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+  .seg button.on { background: var(--btn); color: var(--btn-ink); }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-family: "IBM Plex Sans", sans-serif; }
+  .status i { font-style: normal; width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; color: #fff; }
+  .status.ok i { background: var(--good-mark); } .status.tight i { background: var(--warn); color: #0b0b0b; } .status.over i { background: var(--bad); }
+  .why { font-size: 13px; color: var(--text-secondary); margin: 10px 0 0; }
+  .why b { color: var(--text-primary); font-weight: 600; }
+  .wed td input { width: 100%; border: 1px solid transparent; background: transparent; padding: 4px 6px; border-radius: 6px; font-family: inherit; font-size: 12.5px; text-align: right; }
+  .wed td:first-child input { text-align: left; font-family: "IBM Plex Sans", sans-serif; }
+  .wed td input:hover, .wed td input:focus { border-color: var(--axis); background: var(--field); }
+  .wed select { border: 1px solid var(--axis); border-radius: 6px; background: var(--field); font-size: 12px; padding: 3px; }
+  .ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+  .idea { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .idea h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .idea p { margin: 0; font-size: 13.5px; color: var(--text-secondary); }
+  .idea .num { color: var(--text-primary); }
+  .saved-flag { font-size: 12px; color: var(--muted); margin-left: 8px; }
+  @media (max-width: 560px) { .brow { grid-template-columns: 110px 1fr 76px; } .tile .v { font-size: 22px; } .fld { grid-template-columns: 1fr 112px; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <section id="gate" hidden>
+    <form class="gate-card" id="gateForm" autocomplete="on">
+      <h1>Money</h1>
+      <p>Private. Type the passcode.</p>
+      <input id="pass" type="password" name="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode" required>
+      <button type="submit">Open</button>
+      <div class="gate-msg" id="gateMsg" role="alert"></div>
+    </form>
+  </section>
+
+  <main id="app" hidden>
+    <div class="wrap">
+      <header class="top">
+        <div><h1>Money</h1><div class="sub" id="asof"></div></div>
+        <div class="tools">
+          <button class="ghost" id="themeBtn" type="button" aria-label="Switch light or dark">◐</button>
+          <button class="ghost" id="logoutBtn" type="button">Lock</button>
+        </div>
+      </header>
+      <nav class="toc" aria-label="Sections">
+        <a href="#years">The years</a><a href="#flows">Saving</a><a href="#spend">Spending</a><a href="#salary">Salary</a>
+        <a href="#debt">Debt</a><a href="#move">Moving</a><a href="#cabin">Cabin</a><a href="#wedding">Wedding</a>
+        <a href="#month">This month</a><a href="#method">Method</a>
+      </nav>
+      <div class="tiles" id="tiles"></div>
+
+      <section class="ch" id="years">
+        <h2><span class="n">01</span>The years</h2>
+        <p class="lede" id="yearsLede"></p>
+        <div class="card"><div class="chart"><canvas id="cNetworth" aria-label="Net worth by year"></canvas></div>
+          <details class="tbl"><summary>Table</summary><div class="tbl-wrap" id="tNetworth"></div></details>
+          <ul class="note" id="estNotes"></ul></div>
+      </section>
+
+      <section class="ch" id="flows">
+        <h2><span class="n">02</span>What came in, what went out, what stayed</h2>
+        <p class="lede">Saved = money that ended up in your accounts, investments, the mortgage and student-loan principal, and
+          the home equity you bought. Spent = everything else that came in. Your share of anything you settle with
+          others is already netted, so this is your money only. The percentage is your savings rate.</p>
+        <div class="card"><div class="chart"><canvas id="cFlows" aria-label="Income split into spent and saved"></canvas></div>
+          <details class="tbl"><summary>Table</summary><div class="tbl-wrap" id="tFlows"></div></details></div>
+      </section>
+
+      <section class="ch" id="spend">
+        <h2><span class="n">03</span>Where it goes</h2>
+        <p class="lede" id="spendLede"></p>
+        <div class="cols">
+          <div class="card"><div class="chart"><canvas id="cSpend" aria-label="Spending by category and year"></canvas></div>
+            <details class="tbl"><summary>Table</summary><div class="tbl-wrap" id="tSpend"></div></details></div>
+          <div class="card"><div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px">A normal month, last 12 months
+            <span class="saved-flag">· December so far in orange</span></div><div class="blist" id="everyday"></div></div>
+        </div>
+        <div class="cols even" style="margin-top:12px">
+          <div class="card"><div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px" id="merchTitleA"></div><div class="blist" id="merchA"></div></div>
+          <div class="card"><div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px" id="merchTitleB"></div><div class="blist" id="merchB"></div></div>
+        </div>
+      </section>
+
+      <section class="ch" id="salary">
+        <h2><span class="n">04</span>Salary</h2>
+        <p class="lede" id="salaryLede"></p>
+        <div class="cols">
+          <div class="card"><div class="chart short"><canvas id="cSalary" aria-label="Gross pay by year"></canvas></div>
+            <details class="tbl"><summary>Table</summary><div class="tbl-wrap" id="tSalary"></div></details></div>
+          <div class="card"><div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px">Raises (fixed salary per year)</div>
+            <div class="tbl-wrap" id="raises"></div><div class="note" id="pensionNote"></div></div>
+        </div>
+      </section>
+
+      <section class="ch" id="debt">
+        <h2><span class="n">05</span>Debt</h2>
+        <p class="lede" id="debtLede"></p>
+        <div class="card"><div class="chart short"><canvas id="cDebt" aria-label="Debt by year"></canvas></div>
+          <details class="tbl"><summary>Table</summary><div class="tbl-wrap" id="tDebt"></div></details></div>
+      </section>
+
+      <section class="ch" id="move">
+        <h2><span class="n">06</span>Moving: what can you afford?</h2>
+        <p class="lede">Sell the flat, buy something better nearby. Three ceilings: what the bank allows (5× income, 10 %
+          equity), what fits your actual spending at today's rate, and what still fits if rates rise 3 points (the
+          bank's own stress test). The one to plan on is the lowest. Change any number and it's saved.</p>
+        <div class="plan">
+          <form class="form card" id="fMove" onsubmit="return false"></form>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <div class="seg" id="moveYear" role="group" aria-label="Year you buy"></div><span class="saved-flag" id="moveSaved"></span></div>
+            <div class="tiles" id="moveTiles"></div>
+            <div class="card" style="margin-top:10px"><div class="tbl-wrap" id="movePrices"></div><p class="why" id="moveWhy"></p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ch" id="cabin">
+        <h2><span class="n">07</span>A cabin instead</h2>
+        <p class="lede" id="cabinLede"></p>
+        <div class="plan">
+          <form class="form card" id="fCabin" onsubmit="return false"></form>
+          <div>
+            <div class="tiles" id="cabinTiles"></div>
+            <div class="card" style="margin-top:10px"><div class="tbl-wrap" id="cabinList"></div><p class="why" id="cabinWhy"></p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ch" id="wedding">
+        <h2><span class="n">08</span>The wedding</h2>
+        <p class="lede" id="wedLede"></p>
+        <div class="cols">
+          <div class="card"><div class="tbl-wrap"><table class="wed" id="wedTable"></table></div>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="ghost" type="button" id="wedAdd">+ Line</button>
+              <button class="ghost" type="button" id="wedReset">Reset to my first guess</button></div></div>
+          <div><div class="tiles" id="wedTiles" style="grid-template-columns:1fr 1fr"></div><div class="form card" id="fWed" style="margin-top:10px"></div></div>
+        </div>
+      </section>
+
+      <section class="ch" id="month">
+        <h2><span class="n">09</span>This month, and ideas</h2>
+        <div class="ideas" id="ideas"></div>
+      </section>
+
+      <section class="ch" id="method">
+        <h2><span class="n">10</span>How this is built</h2>
+        <div class="card"><div class="note" id="methodBody" style="margin:0"></div></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(() => {
+  const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  const API = LOCAL ? 'http://127.0.0.1:8791/fin' : 'https://api.slensvik.com/fin';
+  const root = document.querySelector('.viz-root');
+  const $ = (s) => document.querySelector(s);
+  const NF = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 0 });
+  const kr = (v) => (v == null || isNaN(v) ? '–' : NF.format(Math.round(v)) + ' kr');
+  const short = (v) => {
+    if (v == null || isNaN(v)) return '–';
+    const a = Math.abs(v), s = v < 0 ? '−' : '';
+    if (a >= 1e6) return s + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2) + 'M';
+    if (a >= 1e3) return s + Math.round(a / 1e3) + 'k';
+    return s + Math.round(a);
+  };
+  const pct = (v, d = 0) => (v == null || isNaN(v) ? '–' : (v * 100).toFixed(d) + ' %');
+  const tok = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let D = null, S = {}, charts = [];
+
+  async function api(path, opts = {}) {
+    return fetch(API + path, { credentials: 'include', cache: 'no-store', ...opts,
+      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+  }
+
+  // ── gate ────────────────────────────────────────────────────────────────────────────────────────────────────
+  async function boot() {
+    let inside = false;
+    try { inside = (await (await api('/session')).json()).in; } catch (e) {}
+    if (inside) return load();
+    $('#gate').hidden = false;
+    $('#pass').focus();
+  }
+  $('#gateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#gateMsg'); msg.textContent = '';
+    try {
+      const r = await api('/login', { method: 'POST', body: JSON.stringify({ passcode: $('#pass').value }) });
+      if (r.ok) { $('#pass').value = ''; return load(); }
+      msg.textContent = (await r.json()).error || 'No.';
+    } catch (err) { msg.textContent = 'The iMac isn’t answering.'; }
+  });
+  $('#logoutBtn').addEventListener('click', async () => { await api('/logout', { method: 'POST' }); location.reload(); });
+
+  async function load() {
+    const r = await api('/data');
+    if (r.status === 401) { $('#gate').hidden = false; return; }
+    D = await r.json();
+    try { S = await (await api('/state')).json(); } catch (e) { S = {}; }
+    $('#gate').hidden = true; $('#app').hidden = false;
+    renderAll();
+  }
+
+  let saveT = null;
+  function saveState() {
+    clearTimeout(saveT);
+    saveT = setTimeout(async () => {
+      try {
+        const r = await api('/state', { method: 'PUT', body: JSON.stringify(S) });
+        document.querySelectorAll('.saved-flag.st').forEach((el) => (el.textContent = r.ok ? 'saved' : 'not saved'));
+      } catch (e) {}
+    }, 700);
+  }
+
+  // ── theme ───────────────────────────────────────────────────────────────────────────────────────────────────
+  $('#themeBtn').addEventListener('click', () => {
+    const dark = getComputedStyle(root).colorScheme === 'dark';
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('money.theme', document.documentElement.dataset.theme); } catch (e) {}
+    if (D) renderCharts();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => D && renderCharts());
+
+  // ── chart plumbing ──────────────────────────────────────────────────────────────────────────────────────────
+  function baseOpts(stacked = true) {
+    return {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 6 } },
+      plugins: {
+        legend: { position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10, color: tok('--text-secondary'), font: { size: 12 } } },
+        tooltip: {
+          backgroundColor: tok('--tip-bg'), titleColor: tok('--text-primary'), bodyColor: tok('--text-secondary'),
+          borderColor: tok('--border'), borderWidth: 1, padding: 10, boxPadding: 4,
+          filter: (i) => i.raw != null && i.raw !== 0,
+          callbacks: { label: (c) => ` ${c.dataset.label}: ${kr(c.raw)}` },
+        },
+      },
+      scales: {
+        x: { stacked, grid: { display: false }, border: { color: tok('--axis') }, ticks: { color: tok('--muted') } },
+        y: { stacked, grid: { color: tok('--grid') }, border: { display: false }, ticks: { color: tok('--muted'), callback: (v) => short(v) } },
+      },
+    };
+  }
+  const bar = (label, data, color, extra = {}) => ({ type: 'bar', label, data, backgroundColor: color, borderColor: tok('--surface'),
+    borderWidth: 1, borderRadius: 3, borderSkipped: false, maxBarThickness: 40, stack: 's', ...extra });
+  function mk(id, cfg) { const c = new Chart(document.getElementById(id), cfg); charts.push(c); return c; }
+  function table(el, head, rows) {
+    $(el).innerHTML = '<table><thead><tr>' + head.map((h) => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
+      rows.map((r) => '<tr>' + r.map((v, i) => `<td>${i === 0 ? esc(v) : typeof v === 'number' ? esc(kr(v)) : esc(v ?? '–')}</td>`).join('') + '</tr>').join('') +
+      '</tbody></table>';
+  }
+  const L = (k, fallback) => (D.labels && D.labels[k]) || fallback;
+
+  // ── render ──────────────────────────────────────────────────────────────────────────────────────────────────
+  function renderAll() {
+    const A = D.assume;
+    $('#asof').textContent = `Bank data to ${D.meta.asof} · built ${D.meta.generated.replace('T', ' ')}`;
+    const nw = D.networth, now = nw[nw.length - 1], y26 = D.yearly.find((r) => r.y === 2026), y25 = D.yearly.find((r) => r.y === 2025);
+    const first = nw.find((r) => r.total != null);
+    $('#tiles').innerHTML = [
+      ['hero', 'Net worth now (est.)', short(now.total), `from ${short(first.total)} at the end of ${first.y}`],
+      ['', 'Cash + investments', short(now.liquid + now.ips), `${short(now.cash)} cash · ${short(now.invest + now.ips)} invested`],
+      ['', 'Saved in 2026 so far', short(y26.saved), `${pct(y26.rate)} of income (2025: ${pct(y25.rate)})`],
+      ['', 'A normal month costs you', short(A.jonas_living), 'everything but housing, last two years'],
+      ['', 'Your debt', short(-(now.mortgage + (now.student || 0))), `${short(-now.mortgage)} mortgage · ${short(-(now.student || 0))} student loan`],
+    ].map(([c, k, v, d]) => `<div class="tile ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+    $('#yearsLede').textContent = `Everything you own minus everything you owe, at each year-end. Your half of the flat ` +
+      `counts from the purchase; the bars below zero are what you owe. The line is net worth.`;
+    $('#estNotes').innerHTML = D.meta.estimates.map((e) => `<li>${esc(e)}</li>`).join('');
+    renderCharts();
+    renderSpendLists();
+    renderSalaryText();
+    renderMove();
+    renderCabin();
+    renderWedding();
+    renderIdeas();
+    renderMethod();
+  }
+
+  function renderCharts() {
+    charts.forEach((c) => c.destroy()); charts = [];
+    Chart.defaults.font.family = '"IBM Plex Sans", system-ui, sans-serif';
+    Chart.defaults.color = tok('--muted');
+    const c = (i) => tok('--s' + i);
+
+    // 01 net worth
+    const nw = D.networth;
+    mk('cNetworth', { data: { labels: nw.map((r) => r.y), datasets: [
+      bar('Cash', nw.map((r) => r.cash), c(1)),
+      bar(L('home', 'Your half of the flat'), nw.map((r) => r.home || null), c(2)),
+      bar('Investments & IPS', nw.map((r) => (r.invest + r.ips) || null), c(3)),
+      bar(L('lscm', 'Company stake (at cost)'), nw.map((r) => r.lscm || null), c(4)),
+      bar('Student loan', nw.map((r) => r.student || null), c(5)),
+      bar('Your half of the mortgage', nw.map((r) => r.mortgage || null), c(7)),
+      bar(L('baba', 'Family loan'), nw.map((r) => r.baba || null), c(8)),
+      { type: 'line', label: 'Net worth', data: nw.map((r) => r.total), stack: 'line', borderColor: tok('--text-primary'),
+        backgroundColor: tok('--text-primary'), borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, pointBorderColor: tok('--surface'),
+        pointBorderWidth: 2, spanGaps: false, order: -1 },
+    ] }, options: baseOpts() });
+    table('#tNetworth', ['Year', 'Cash', 'Flat (½)', 'Investments', 'IPS', 'Company', 'Mortgage (½)', 'Student loan', 'Family loan', 'Net worth'],
+      nw.map((r) => [String(r.y), r.cash, r.home, r.invest, r.ips, r.lscm, r.mortgage, r.student, r.baba, r.total]));
+
+    // 02 flows
+    const ys = D.yearly;
+    const rateLabels = { id: 'rateLabels', afterDatasetsDraw(ch) {
+      const { ctx } = ch, meta0 = ch.getDatasetMeta(0), meta1 = ch.getDatasetMeta(1);
+      ctx.save(); ctx.font = '500 11px "IBM Plex Mono", monospace'; ctx.fillStyle = tok('--text-secondary'); ctx.textAlign = 'center';
+      ys.forEach((r, i) => {
+        const a = meta0.data[i], b = meta1.data[i]; if (!a || r.rate == null) return;
+        const top = Math.min(a.y, b ? b.y : a.y, a.base);
+        ctx.fillText(pct(r.rate), a.x, top - 6);
+      });
+      ctx.restore();
+    } };
+    mk('cFlows', { data: { labels: ys.map((r) => r.y), datasets: [
+      bar('Spent', ys.map((r) => r.spend), c(2)),
+      bar('Saved', ys.map((r) => r.saved), c(1)),
+    ] }, options: { ...baseOpts(), layout: { padding: { top: 22 } } }, plugins: [rateLabels] });
+    table('#tFlows', ['Year', 'Income', 'of which student aid', 'Spent', 'Saved', 'Savings rate'],
+      ys.map((r) => [String(r.y), r.income, r.aid, r.spend, r.saved, pct(r.rate)]));
+
+    // 03 spending composition: top seven categories over the working years, the rest folded into Other
+    const tot = {};
+    ys.forEach((r) => Object.entries(r.comp).forEach(([k, v]) => { if (k !== 'Other') tot[k] = (tot[k] || 0) + v; }));
+    const top = Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 7).map((x) => x[0]);
+    const sets = top.map((k, i) => bar(k, ys.map((r) => Math.max(0, r.comp[k] || 0) || null), c(i + 1)));
+    sets.push(bar('Other', ys.map((r) => Object.entries(r.comp).reduce((s, [k, v]) => s + (top.includes(k) ? 0 : v), 0)), tok('--other')));
+    mk('cSpend', { data: { labels: ys.map((r) => r.y), datasets: sets }, options: baseOpts() });
+    table('#tSpend', ['Year', ...top, 'Other'], ys.map((r) => [String(r.y), ...top.map((k) => r.comp[k] || 0),
+      Object.entries(r.comp).reduce((s, [k, v]) => s + (top.includes(k) ? 0 : v), 0)]));
+    const t26 = ys.find((r) => r.y === 2026), t24 = ys.find((r) => r.y === 2024);
+    $('#spendLede').textContent = `What you paid for, by year. Housing is your half of what the flat costs (interest, ` +
+      `fees, common costs, power) or the rent you paid; the principal counts as saving. Since 2024 travel went from ` +
+      `${short(t24.comp.Travel)} to ${short(t26.comp.Travel)} a year.`;
+
+    // 04 salary
+    const sy = D.salary.yearly;
+    mk('cSalary', { data: { labels: sy.map((r) => r.y), datasets: [
+      bar('Fixed', sy.map((r) => r.base), c(1)), bar('Overtime', sy.map((r) => r.ot || null), c(2)),
+      bar('Bonus', sy.map((r) => r.bonus || null), c(3)), bar('Holiday pay', sy.map((r) => r.hp || null), c(4)),
+    ] }, options: baseOpts() });
+    table('#tSalary', ['Year', 'Fixed', 'Overtime', 'Bonus', 'Holiday pay', 'Gross', 'Tax', 'Net'],
+      sy.map((r) => [String(r.y), r.base, r.ot, r.bonus, r.hp, r.gross, r.tax, r.net]));
+
+    // 05 debt (what you owe, as positive amounts)
+    const dy = nw.filter((r) => r.y >= 2021);
+    const estStudent = new Set(D.student.est.map(String));
+    mk('cDebt', { type: 'line', data: { labels: dy.map((r) => r.y), datasets: [
+      { label: 'Student loan', data: dy.map((r) => -(r.student || 0)), borderColor: c(5), backgroundColor: c(5), borderWidth: 2, pointRadius: 4,
+        segment: { borderDash: (s) => (estStudent.has(String(dy[s.p1DataIndex].y)) ? [5, 4] : undefined) } },
+      { label: 'Your half of the mortgage', data: dy.map((r) => (r.y < 2023 ? null : -(r.mortgage || 0))), borderColor: c(7), backgroundColor: c(7), borderWidth: 2, pointRadius: 4 },
+      { label: L('baba', 'Family loan'), data: dy.map((r) => (r.y < 2023 ? null : -(r.baba || 0))), borderColor: c(8), backgroundColor: c(8), borderWidth: 2, pointRadius: 4 },
+    ] }, options: baseOpts(false) });
+    table('#tDebt', ['Year', 'Student loan', 'Mortgage (½)', 'Family loan', 'Mortgage interest (both)'],
+      dy.map((r) => [String(r.y), -(r.student || 0), -(r.mortgage || 0), -(r.baba || 0), (D.mortgage.interest || {})[r.y] ?? null]));
+    const st = D.student.ye;
+    $('#debtLede').textContent = `Your half of the mortgage and your student loan at each year-end (dashed = estimated). ` +
+      `The student loan fell ${short(st[2024] - st[2026])} in two years, ${short(D.facts.student_break_gain)} of it from ` +
+      `breaking the fixed rate on ${D.facts.student_break_date}. The family loan for the flat was paid off in December 2025.`;
+  }
+
+  function blist(el, rows, maxV, cls = '') {
+    $(el).innerHTML = rows.map(([lab, v, v2]) => `<div class="brow"><div class="lab" title="${esc(lab)}">${esc(lab)}</div>` +
+      `<div><div class="bar" style="width:${Math.max(0.5, (100 * v) / maxV)}%"></div>` +
+      (v2 != null ? `<div class="bar mtd" style="width:${Math.max(0.5, (100 * v2) / maxV)}%;margin-top:2px"></div>` : '') +
+      `</div><div class="val num">${short(v)}${v2 != null ? ' / ' + short(v2) : ''}</div></div>`).join('');
+  }
+  function renderSpendLists() {
+    const ev = Object.entries(D.everyday_month).filter(([, v]) => v > 0);
+    const mx = Math.max(...ev.map((x) => x[1]), ...Object.values(D.mtd));
+    const nice = (k) => ({ 'Friends & others (transfers)': 'Friends & shared (net)', 'Revolut top-ups': 'Revolut (abroad)' }[k] || k);
+    blist('#everyday', ev.map(([k, v]) => [nice(k), v, D.mtd[k] || 0]), mx);
+    const yrs = Object.keys(D.top_merchants).map(Number).sort((a, b) => b - a);
+    [['#merchA', '#merchTitleA', yrs[0]], ['#merchB', '#merchTitleB', yrs[1]]].forEach(([el, t, y]) => {
+      const rows = D.top_merchants[y] || [];
+      $(t).textContent = `Where the money went in ${y}: biggest places`;
+      blist(el, rows.slice(0, 10), Math.max(...rows.map((r) => r[1])));
+    });
+  }
+
+  function renderSalaryText() {
+    const steps = D.salary.base_steps, sy = D.salary.yearly;
+    const g = sy.find((r) => r.y === 2022), l = sy.find((r) => r.y === 2026);
+    $('#salaryLede').textContent = `Gross pay ${short(g.gross)} in 2022 → ${short(l.gross)} in 2026, from the payslips in your ` +
+      `sheet (they match the bank to the krone in 59 of 64 months). Fixed pay rises every September; bonus lands in July.`;
+    const rows = steps.map((s, i) => [s.m, s.annual, i ? pct(s.annual / steps[i - 1].annual - 1, 1) : '']);
+    const plan = D.salary.plans && D.salary.plans['2027'];
+    if (plan) rows.push(['2027-09 (your plan)', plan.salary[11] * 12, pct((plan.salary[11] * 12) / steps[steps.length - 1].annual - 1, 1)]);
+    table('#raises', ['From', 'Fixed / year', 'Raise'], rows);
+    const pc = D.pension_check || [];
+    if (pc.length) $('#pensionNote').innerHTML = 'Your pension check: the employer paid ' + pc.map((p) =>
+      `<span class="num">${pct(p.pct, 1)}</span> of ${p.basis === 'FS' ? 'fixed pay' : 'fixed pay + bonus'} in ${p.year} ` +
+      `(<span class="num">${kr(p.diff)}</span> against 5 %)`).join('; ') + '. Worth asking HR which basis the agreement uses.';
+  }
+
+  // ── planning maths ──────────────────────────────────────────────────────────────────────────────────────────
+  const annuity = (L, r, n = 30) => { const i = r / 12, m = n * 12; return L > 0 ? (L * i) / (1 - Math.pow(1 + i, -m)) : 0; };
+  const afterTax = (L, r) => annuity(L, r) - (0.22 * L * r) / 12; // first-year interest deduction (22 %)
+  const loanFor = (room, r) => (room > 0 ? room / (annuity(1, r) - (0.22 * r) / 12) : 0);
+  function avgTax(g) { // rough Norwegian average tax on wages, 2026: matches Jonas's own 26 % (2022) and 30 % (2025)
+    const pts = [[0, 0], [200e3, 0.12], [400e3, 0.22], [600e3, 0.26], [800e3, 0.29], [1e6, 0.31], [1.3e6, 0.34], [2e6, 0.38]];
+    for (let i = 1; i < pts.length; i++) if (g <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + ((y1 - y0) * (g - x0)) / (x1 - x0); }
+    return 0.4;
+  }
+
+  function form(el, key, fields, onChange) {
+    S[key] = S[key] || {};
+    const v = (f) => (S[key][f.k] ?? D.assume[f.k] ?? f.def);
+    $(el).innerHTML = fields.map((grp) => `<fieldset><legend>${grp[0]}</legend>` + grp[1].map((f) => {
+      const val = v(f);
+      if (f.type === 'check') return `<label class="fld">${f.label}<input type="checkbox" data-k="${f.k}" ${val ? 'checked' : ''}></label>`;
+      const shown = f.pct ? +(val * 100).toFixed(2) : Math.round(val);
+      return `<label class="fld">${f.label}<input inputmode="decimal" data-k="${f.k}" data-pct="${f.pct ? 1 : ''}" value="${shown}"></label>`;
+    }).join('') + '</fieldset>').join('');
+    $(el).addEventListener('input', (e) => {
+      const i = e.target; if (!i.dataset.k) return;
+      S[key][i.dataset.k] = i.type === 'checkbox' ? i.checked : (parseFloat(String(i.value).replace(/\s/g, '').replace(',', '.')) || 0) / (i.dataset.pct ? 100 : 1);
+      onChange(); saveState();
+    });
+    return () => { const o = {}; fields.forEach((g) => g[1].forEach((f) => (o[f.k] = v(f)))); return o; };
+  }
+  const status = (ok, tight) => (ok ? '<span class="status ok"><i>✓</i>fits</span>' : tight ? '<span class="status tight"><i>!</i>tight</span>' : '<span class="status over"><i>✕</i>over</span>');
+
+  let moveGet = null;
+  function renderMove() {
+    moveGet = form('#fMove', 'move', [
+      ['Income', [{ k: 'jonas_fixed', label: 'Your fixed salary' }, { k: 'jonas_variable', label: 'Your bonus + overtime' },
+        { k: 'count_variable', label: 'Bank counts bonus + overtime', type: 'check', def: true },
+        { k: 'yifan_gross', label: `${L('partner', 'Partner')}'s gross pay` }, { k: 'growth_jonas', label: 'Your raise per year %', pct: true },
+        { k: 'growth_yifan', label: `${L('partner', 'Partner')}'s raise per year %`, pct: true }]],
+      ['Selling the flat', [{ k: 'og2_value', label: 'Sale price' }, { k: 'og2_mortgage', label: 'Mortgage to repay' },
+        { k: 'sell_pct', label: 'Agent + costs %', pct: true }, { k: 'extra_savings', label: 'Savings you add' }]],
+      ['The new loan', [{ k: 'rate', label: 'Interest rate %', pct: true }, { k: 'doc_fee', label: 'Document fee % (0 for co-op)', pct: true },
+        { k: 'student_balance', label: 'Your student loan' }, { k: 'yifan_debts', label: `${L('partner', 'Partner')}'s other debts` },
+        { k: 'card_limits', label: 'Credit card limits' }]],
+      ['A month', [{ k: 'jonas_living', label: 'Your living costs' }, { k: 'yifan_living', label: `${L('partner', 'Partner')}'s living costs` },
+        { k: 'running_new', label: 'New home: common costs, power' }, { k: 'student_payment', label: 'Student loan payment' },
+        { k: 'save_target', label: 'Saving you want to keep' }]],
+    ], calcMove);
+    S.move.year = S.move.year || 2027;
+    $('#moveYear').innerHTML = [2027, 2028, 2029].map((y) => `<button type="button" data-y="${y}" class="${S.move.year === y ? 'on' : ''}">Buy in ${y}</button>`).join('');
+    $('#moveYear').onclick = (e) => { const y = +e.target.dataset.y; if (!y) return; S.move.year = y;
+      [...$('#moveYear').children].forEach((b) => b.classList.toggle('on', +b.dataset.y === y)); calcMove(); saveState(); };
+    $('#moveSaved').className = 'saved-flag st';
+    calcMove();
+  }
+
+  function moveModel(p, year) {
+    const t = Math.max(0, year - 2026);
+    const jF = p.jonas_fixed * Math.pow(1 + p.growth_jonas, t), jV = p.jonas_variable * Math.pow(1 + p.growth_jonas, t);
+    const yG = p.yifan_gross * Math.pow(1 + p.growth_yifan, t);
+    const pace = (D.mortgage.ye[2025] - D.mortgage.ye[2026]) || 100000;
+    const mortgage = Math.max(0, p.og2_mortgage - pace * t);
+    const student = Math.max(0, p.student_balance - (D.assume.student_paydown_year || 0) * t);
+    const equity = p.og2_value * (1 - p.sell_pct) - (D.assume.sell_fixed || 40000) - mortgage + p.extra_savings + p.save_target * 12 * t;
+    const fees = D.assume.buy_fixed || 15000;
+    const incomeBank = jF + (p.count_variable ? jV : 0) + yG;
+    const maxLoanDti = 5 * incomeBank - student - p.card_limits - p.yifan_debts;
+    const jNet = D.assume.jonas_net_month * Math.pow(1 + p.growth_jonas, t);
+    const yNet = (yG * (1 - avgTax(yG))) / 12;
+    const room = jNet + yNet - p.jonas_living - p.yifan_living - p.running_new - p.student_payment - p.save_target;
+    const price = (Lo) => (Lo + equity - fees) / (1 + p.doc_fee);
+    const ltvCap = (equity - fees) / (p.doc_fee + 0.1);
+    const bank = Math.min(price(maxLoanDti), ltvCap);
+    const comfy = Math.min(price(loanFor(room, p.rate)), ltvCap, bank);
+    const stress = Math.min(price(loanFor(room, p.rate + 0.03)), ltvCap, bank);
+    return { t, equity, room, jNet, yNet, bank, comfy, stress, ceiling: Math.min(bank, stress), maxLoanDti, fees, incomeBank };
+  }
+
+  function calcMove() {
+    const p = moveGet(), year = S.move.year || 2027, m = moveModel(p, year);
+    $('#moveTiles').innerHTML = [
+      ['The bank allows', short(m.bank), `5 × ${short(m.incomeBank)} income, 10 % equity`],
+      ['Fits your spending today', short(m.comfy), `at ${pct(p.rate, 2)}`],
+      ['Still fits at +3 points', short(m.stress), `at ${pct(p.rate + 0.03, 2)} (the bank's stress test)`],
+      ['Plan on', short(m.ceiling), `equity ${short(m.equity)} · ${year}`],
+    ].map(([k, v, d], i) => `<div class="tile ${i === 3 ? 'hero' : ''}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+    const prices = [];
+    const lo = Math.max(5e6, Math.floor((m.ceiling - 2e6) / 5e5) * 5e5);
+    for (let x = lo; x <= lo + 5e6; x += 5e5) prices.push(x);
+    const rows = prices.map((P) => {
+      const loan = Math.max(0, P * (1 + p.doc_fee) + m.fees - m.equity);
+      const pay = afterTax(loan, p.rate), payS = afterTax(loan, p.rate + 0.03);
+      const left = m.room - pay, leftS = m.room - payS;
+      const okBank = loan <= m.maxLoanDti && loan <= 0.9 * P;
+      return `<tr><td>${short(P)}</td><td>${kr(loan)}</td><td>${kr(pay)}</td><td>${kr(payS)}</td><td>${kr(left)}</td><td>${status(okBank && leftS >= 0, okBank && left >= 0)}</td></tr>`;
+    });
+    $('#movePrices').innerHTML = `<table><thead><tr><th>Price</th><th>Loan</th><th>A month (after tax)</th><th>… at +3 pts</th><th>Left over / month</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    const years = [2027, 2028, 2029].map((y) => [y, moveModel(p, y)]);
+    $('#moveWhy').innerHTML = `Left over = your two net incomes (<b class="num">${short(m.jNet)}</b> + <b class="num">${short(m.yNet)}</b> a month, ` +
+      `${L('partner', 'partner')}'s estimated from gross) minus living costs, the new home's running costs, the student loan and the saving you keep. ` +
+      `Ceiling by year: ` + years.map(([y, x]) => `${y} <b class="num">${short(x.ceiling)}</b>`).join(' · ') +
+      `. Today the flat costs you two <b class="num">${kr(D.assume.og2_housing_month)}</b> a month in total.`;
+  }
+
+  let cabinGet = null;
+  function renderCabin() {
+    $('#cabinLede').textContent = `Keep the flat and add a cabin ${L('cabin_place', 'by the boat')}. The bank counts the full ` +
+      `limit of your mortgage line, so the room is 5 × income minus everything you already owe; cabins usually need ` +
+      `more equity than homes (set it below).`;
+    cabinGet = form('#fCabin', 'cabin', [
+      ['The cabin', [{ k: 'cabin_price', label: 'Price' }, { k: 'cabin_equity', label: 'Equity you two put in' },
+        { k: 'cabin_ltv', label: 'Bank lends up to %', pct: true }, { k: 'cabin_rate_add', label: 'Rate on top of home loan %', pct: true },
+        { k: 'cabin_running', label: 'Running costs / month' }, { k: 'boat_spot_saving', label: 'Boat spot you stop paying / month' }]],
+    ], calcCabin);
+    calcCabin();
+  }
+  function calcCabin() {
+    const q = cabinGet(), p = { ...D.assume, ...(S.move || {}) }, A = D.assume;
+    const incomeBank = p.jonas_fixed + (p.count_variable === false ? 0 : p.jonas_variable) + p.yifan_gross;
+    const owed = A.og2_limit + p.student_balance + p.card_limits + p.yifan_debts;
+    const headroom = 5 * incomeBank - owed;
+    const yNet = (p.yifan_gross * (1 - avgTax(p.yifan_gross))) / 12;
+    const room = A.jonas_net_month + yNet - p.jonas_living - p.yifan_living - A.og2_housing_month - p.student_payment - p.save_target;
+    const fees = A.buy_fixed || 15000, doc = A.doc_fee, r = p.rate + q.cabin_rate_add;
+    const byEquity = (q.cabin_equity - fees) / (1 - q.cabin_ltv + doc);
+    const byDti = (headroom + q.cabin_equity - fees) / (1 + doc);
+    const bank = Math.min(byEquity, byDti);
+    const room2 = room - q.cabin_running + q.boat_spot_saving;
+    const comfy = Math.min(bank, (loanFor(room2, r) + q.cabin_equity - fees) / (1 + doc));
+    const stress = Math.min(bank, (loanFor(room2, r + 0.03) + q.cabin_equity - fees) / (1 + doc));
+    const one = (P) => { const loan = Math.max(0, P * (1 + doc) + fees - q.cabin_equity); const cost = afterTax(loan, r) + q.cabin_running - q.boat_spot_saving;
+      return { loan, cost, costS: afterTax(loan, r + 0.03) + q.cabin_running - q.boat_spot_saving, ok: loan <= headroom && loan <= q.cabin_ltv * P }; };
+    $('#cabinTiles').innerHTML = [
+      ['The bank allows', short(bank), byEquity < byDti ? 'limited by your equity' : 'limited by 5 × income'],
+      ['Fits your spending today', short(comfy), `at ${pct(r, 2)}`],
+      ['Still fits at +3 points', short(stress), 'plan on this one'],
+      ['Room left under 5 × income', short(headroom), `${short(owed)} already counted`],
+    ].map(([k, v, d], i) => `<div class="tile ${i === 2 ? 'hero' : ''}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+    const sel = one(q.cabin_price);
+    const list = [{ label: 'Your price above', price: q.cabin_price }, ...(D.listings || [])];
+    $('#cabinList').innerHTML = `<table><thead><tr><th>Listed now</th><th>Price</th><th>Equity needed</th><th>A month (after tax)</th><th>… at +3 pts</th><th></th></tr></thead><tbody>` +
+      list.map((x) => { const o = one(x.price); const need = x.price * (1 - q.cabin_ltv + doc) + fees;
+        return `<tr><td>${esc(x.label)}</td><td>${short(x.price)}</td><td>${kr(need)}</td><td>${kr(o.cost)}</td><td>${kr(o.costS)}</td><td>${status(o.ok && room - o.costS >= 0, o.ok && room - o.cost >= 0)}</td></tr>`; }).join('') +
+      `</tbody></table>`;
+    $('#cabinWhy').innerHTML = `Your month today, keeping the flat: <b class="num">${kr(room)}</b> left after living costs, the flat, the student loan and saving. ` +
+      `A ${short(q.cabin_price)} cabin costs <b class="num">${kr(sel.cost)}</b> a month (<b class="num">${kr(sel.costS)}</b> at +3 points). ` +
+      `Prices: listings on Finn.no this year (<a href="${D.sources.finn}" target="_blank" rel="noopener">search</a>).`;
+  }
+
+  function renderWedding() {
+    const A = D.assume;
+    S.wedding = S.wedding || {};
+    if (!S.wedding.rows) S.wedding.rows = A.wedding_rows.map((r) => [...r]);
+    const draw = () => {
+      $('#wedTable').innerHTML = `<thead><tr><th>Item</th><th>Amount</th><th>Currency</th><th>In NOK</th><th></th></tr></thead><tbody>` +
+        S.wedding.rows.map((r, i) => `<tr><td><input data-i="${i}" data-c="0" value="${esc(r[0])}"></td><td><input data-i="${i}" data-c="1" inputmode="decimal" value="${r[1]}"></td>` +
+          `<td><select data-i="${i}" data-c="2"><option ${r[2] === 'NOK' ? 'selected' : ''}>NOK</option><option ${r[2] === 'CNY' ? 'selected' : ''}>CNY</option></select></td>` +
+          `<td>${kr(nok(r) || 0)}</td><td><button class="ghost" type="button" data-del="${i}" aria-label="Remove line">✕</button></td></tr>`).join('') + `</tbody>`;
+      calc();
+    };
+    const rate = () => S.wedding.cny_nok ?? A.cny_nok;
+    const nok = (r) => (+r[1] || 0) * (r[2] === 'CNY' ? rate() : 1) * (/minus|红包/i.test(r[0]) ? -1 : 1);
+    const calc = () => {
+      const total = S.wedding.rows.reduce((s, r) => s + nok(r), 0);
+      const share = S.wedding.share ?? A.wedding_share;
+      const months = Math.max(1, (new Date(A.wedding_date) - new Date()) / (30.44 * 864e5));
+      const mine = total * share, saved = A.wedding_saved;
+      const need = Math.max(0, mine - saved) / months;
+      $('#wedTiles').innerHTML = [
+        ['All in', short(total), `${S.wedding.rows.length} lines`],
+        ['Your share', short(mine), `${pct(share)} of it`],
+        ['Saved so far', short(saved), 'the Wedding account'],
+        ['Put aside a month', short(need), `${Math.round(months)} months to go`],
+      ].map(([k, v, d], i) => `<div class="tile ${i === 3 ? 'hero' : ''}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+    };
+    $('#wedLede').textContent = `${A.wedding_date.split('-').reverse().join('.')} in Luoyang. A first guess to fill in together — ` +
+      `banquet prices in Chinese hotels run from about 4,000 CNY a table; ask the hotel. Gifts (红包) can go in as a minus line.`;
+    $('#fWed').innerHTML = `<label class="fld">CNY → NOK<input id="wRate" inputmode="decimal" value="${rate()}"></label>` +
+      `<label class="fld">Your share %<input id="wShare" inputmode="decimal" value="${Math.round((S.wedding.share ?? A.wedding_share) * 100)}"></label>` +
+      `<div class="note">Saved per line as you type <span class="saved-flag st"></span></div>`;
+    $('#wedTable').oninput = $('#wedTable').onchange = (e) => {
+      const i = +e.target.dataset.i, cIdx = +e.target.dataset.c; if (isNaN(i)) return;
+      S.wedding.rows[i][cIdx] = cIdx === 1 ? parseFloat(String(e.target.value).replace(/\s/g, '').replace(',', '.')) || 0 : e.target.value;
+      if (cIdx === 2 || e.type === 'change') draw(); else calc();
+      saveState();
+    };
+    $('#wedTable').onclick = (e) => { const d = e.target.dataset.del; if (d == null) return; S.wedding.rows.splice(+d, 1); draw(); saveState(); };
+    $('#wedAdd').onclick = () => { S.wedding.rows.push(['New line', 0, 'NOK']); draw(); saveState(); };
+    $('#wedReset').onclick = () => { S.wedding.rows = A.wedding_rows.map((r) => [...r]); draw(); saveState(); };
+    $('#fWed').oninput = () => { S.wedding.cny_nok = parseFloat($('#wRate').value.replace(',', '.')) || A.cny_nok;
+      S.wedding.share = (parseFloat($('#wShare').value) || 50) / 100; draw(); saveState(); };
+    draw();
+  }
+
+  function renderIdeas() {
+    const A = D.assume, nw = D.networth, now = nw[nw.length - 1];
+    const ev = D.everyday_month, mtd = D.mtd;
+    const mtdTot = Object.values(mtd).reduce((s, v) => s + v, 0), evTot = Object.entries(ev).filter(([, v]) => v > 0).reduce((s, [, v]) => s + v, 0);
+    const nice = (k) => ({ 'Friends & others (transfers)': 'friends (net)', 'Revolut top-ups': 'Revolut' }[k] || k);
+    const over = Object.entries(mtd).map(([k, v]) => [nice(k), v - (ev[k] || 0)]).filter(([, d]) => d > 1500).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const y = Object.fromEntries(D.yearly.map((r) => [r.y, r]));
+    const items = [
+      ['December so far', `<span class="num">${kr(mtdTot)}</span> spent against a normal month of <span class="num">${kr(evTot)}</span>` +
+        (over.length ? `. Above normal: ${over.map(([k, d]) => `${esc(k)} <span class="num">+${short(d)}</span>`).join(', ')}.` : '.') +
+        ` Salary lands at the end of the month.`],
+      ['Your buffer could sit in the mortgage line', `You hold <span class="num">${short(now.cash)}</span> in accounts. The mortgage line costs ` +
+        `<span class="num">${pct(A.rate, 2)}</span> (after the 22 % deduction <span class="num">${pct(A.rate * 0.78, 2)}</span>), and money put into it can be ` +
+        `taken out again up to the limit. Savings interest is taxed 22 % and usually pays less. It's a joint loan, so agree with ${esc(L('partner', 'your partner'))} how to count it.`],
+      ['Spending moved up', `Spent <span class="num">${short(y[2024].spend)}</span> (2024) → <span class="num">${short(y[2025].spend)}</span> (2025) → ` +
+        `<span class="num">${short(y[2026].spend)}</span> (2026, to mid-December). Biggest movers: travel and clothing. Savings rate ` +
+        `<span class="num">${pct(y[2024].rate)}</span> → <span class="num">${pct(y[2026].rate)}</span>.`],
+      ['Pension contributions', (D.pension_check || []).length ? `Your own sheet shows the employer paying <span class="num">${pct(D.pension_check[3].pct, 1)}</span>–` +
+        `<span class="num">${pct(D.pension_check[0].pct, 1)}</span> against an agreed 5 %. Ask HR whether bonus counts; if it does the gap is ` +
+        `<span class="num">${kr(-D.pension_check[3].diff)}</span> for 2025.` : 'Add norskpensjon.no to see the employer pension.'],
+      ['IPS: room for more', `You put <span class="num">${kr(A.ips_paid_year)}</span> into IPS last year. The deduction covers up to 15,000 a year at 22 %, so topping up ` +
+        `the rest would cut your tax by <span class="num">${kr(0.22 * Math.max(0, 15000 - A.ips_paid_year))}</span> a year. The catch: it's locked until 62.`],
+      ['Wedding pot', `The Wedding account holds <span class="num">${kr(A.wedding_saved)}</span>, filled mostly by 10-kroner round-ups. ` +
+        `See section 08 for what a month needs to be from now.`],
+    ];
+    $('#ideas').innerHTML = items.map(([h, p]) => `<div class="idea"><h3>${h}</h3><p>${p}</p></div>`).join('');
+  }
+
+  function renderMethod() {
+    const chk = Object.entries(D.meta.balance_check).map(([yy, c]) => `${yy} ${short(c.ours)}/${short(c.dnb)}`).join(' · ');
+    $('#methodBody').innerHTML = `<p>Built on the iMac from DNB's own exports (every account and the card, ten years back), DNB's ` +
+      `annual statements, and the payslips and loan notes in your Google Sheet. Nothing leaves the iMac except this page's data, ` +
+      `and only after the passcode.</p><p>Year-end cash rebuilt from today's balances vs DNB's own statements (ours/DNB, the gaps are accounts closed since): ${esc(chk)}.</p>` +
+      `<p>Estimates:</p><ul>${D.meta.estimates.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` +
+      `<p>Lending rules (5 × income, 10 % equity, +3 points stress test): <a href="${D.sources.rules}" target="_blank" rel="noopener">regjeringen.no</a>. ` +
+      `Refresh: log in to DNB in the private Chrome, then <span class="num">~/finance/pipeline/build.py</span>.</p>`;
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
