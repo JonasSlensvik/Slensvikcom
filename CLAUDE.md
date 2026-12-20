@@ -149,6 +149,12 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   counted as identifying; ⚓ n in the asset list) and **the fleets right now** under the airline table (`api.fleet_status`: flying /
   ground / silent per operator, aircraft silent ≥ 2 days with where they were last seen). Backend: ENEXT
   `worldintel/sources/company.py`, `sql/company_watch.sql`.
+- `playbooks.html` + `assets/playbooks.js` — **Industry playbooks** (2026-12-19, ENEXT T-60; in the nav and ⌘K since 2026-12-20): one
+  panel per industry (banks, shipping, seafood, energy, aluminium), one line per observable: its source, latest reading and
+  date, the lead it should give, its test status with the task behind it, and a link to where it is drawn. Each line fetches
+  on its own, so one failing table blanks one line. **Every new intel task adds its line to `BOOKS` in `assets/playbooks.js`**
+  (status: not collected → untested → in sample → live). The research notes are in the private ENEXT repo, so a line names its
+  task id instead of linking the note.
 - `banks.html` — Nordic banks, rebuilt 2026-12-02 into one story with a **country switch** (Jonas: the Nordic-for-some,
   Norway-for-others split was "not very intuitive"; "include all IRB entities under the capital and models sections"). World
   shell; the sticky rail holds the switch (Nordics · NO · SE · DK · FI · IS) and the chapter links. Four scripts:
