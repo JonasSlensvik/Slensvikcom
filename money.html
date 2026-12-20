@@ -317,8 +317,10 @@
     try {
       const r = await api('/login', { method: 'POST', body: JSON.stringify({ passcode: $('#pass').value }) });
       if (r.ok) { $('#pass').value = ''; return load(); }
-      msg.textContent = (await r.json()).error || 'No.';
-    } catch (err) { msg.textContent = 'The iMac isn’t answering.'; }
+      // a JSON answer is the service's own (wrong passcode, too many tries); anything else came from on the way there
+      let j = {}; try { j = JSON.parse(await r.text()); } catch (e) {}
+      msg.textContent = j.error || `The iMac answered ${r.status} instead of the money service. Try again in a minute.`;
+    } catch (err) { msg.textContent = `Can’t reach the iMac (${(err && err.message) || 'network error'}). Try again in a minute.`; }
   });
   $('#logoutBtn').addEventListener('click', async () => { await api('/logout', { method: 'POST' }); location.reload(); });
 
