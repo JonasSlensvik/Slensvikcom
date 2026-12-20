@@ -6,7 +6,7 @@
    reports and our next-quarter EPS against consensus for the league, and the margins the banks publish, the products they
    post and the supervision reports for the bank drawer.
    Data: rpc/world_history (cr.no.* = World Intel source `credit`, cr.no.brreg_* = source `brreg`), api.world_board, api.bank_metrics,
-   api.bank_sector_loans, api.bank_supervision, api.bank_pricing, api.bank_pricing_events, api.nowcast_latest,
+   cr.no.frn_* = source `firds`, api.bank_sector_loans, api.bank_supervision, api.bank_pricing, api.bank_pricing_events, api.nowcast_latest,
    api.instruments, api.bank_rate_notices (the banks' own rate notices, T-35) and api.bank_npl_sale (bad-loan sales, T-51). Runbook: ../ENEXT/docs/banks.md. The sector list mirrors ENEXT research/banks/sectors.py and NOT_HEAD
    mirrors research/banks/pricing.py's NOT_HEADLINE: keep them in step. */
 (() => {
@@ -30,6 +30,8 @@
     rogaland: ['Rogaland', ['SB1NO', 'ROGS', 'JAREN', 'HGSB']], agder: ['Agder', ['SBNOR', 'SB1NO']] };
   const BRREG = [BR, BR_MTD, BR_YOY, ...Object.keys(HOME).map((c) => 'cr.no.brreg_konkurs_30d_' + c)];
   const homeOf = (t) => Object.keys(HOME).filter((c) => HOME[c][1].includes(t));
+  // bank funding gauge (World Intel source `firds`, ENEXT T-58): NOK bank FRN spreads at issue from ESMA FIRDS
+  const FUND = ['cr.no.frn_senior_new', 'cr.no.frn_covered_new', 'cr.no.frn_senior_n', 'cr.no.frn_covered_n'];
   const MARKET = ['pol.no', 'nor.salmon', 'cmd.brent', 'pwr.no2', 'sh.bdry'];
   const BANKS = ['DNB', 'SB1NO', 'MING', 'NONG', 'SPOL', 'SBNOR', 'MORG', 'HELG', 'SOAG', 'RING', 'SPOG', 'PARB', 'INSTA', 'KRAB',
                  'JAREN', 'SKUE', 'MELG', 'AURG', 'BIEN', 'GRONG', 'NISB', 'SNOR', 'ROGS', 'SOGN', 'TINDE', 'TRSB', 'VVL', 'HSPG', 'HGSB', 'AASB'];
@@ -768,6 +770,35 @@
     lineChart($('#hhGjr'), gjr, { yFmt: (v) => v.toFixed(0), unit: ' bn' }); legend($('#hhGjrLeg'), gjr);
   }
 
+  // ── bank funding: NOK FRN spreads at issue (T-58) ─────────────────────────────────────────────────────────────────
+  // Monthly medians on few deals (senior ~6, covered ~2 a month), so the line is the deal-weighted mean of the last
+  // three months' medians; covered dashed. A credit gauge, not a margin predictor (ENEXT docs/notes/T-44).
+  function roll3(id, nid) {
+    const m = monthly(id), n = monthly(nid), out = [];
+    for (const k of m.keys()) {
+      if (k < '2018-02') continue;                 // FIRDS began Jan 2018 (ENEXT sources/firds.py)
+      let sw = 0, sv = 0, nn = 0;
+      for (const i of [0, -1, -2]) { const v = m.get(ymShift(k, i)), w = n.get(ymShift(k, i)) || 0; if (v != null && w) { sv += v * w; sw += w; nn += w; } }
+      if (sw) out.push({ k, t: kToT(k), v: sv / sw, n: nn });
+    }
+    return out;
+  }
+  function renderFunding() {
+    const el = $('#fundChart'); if (!el) return;
+    const sen = roll3('cr.no.frn_senior_new', 'cr.no.frn_senior_n'), cov = roll3('cr.no.frn_covered_new', 'cr.no.frn_covered_n');
+    const lines = [{ name: 'Senior FRNs', color: 'var(--s1)', pts: sen, w: 1.8 },
+                   { name: 'Covered FRNs', color: 'var(--s3)', pts: cov, dash: '4 3' }];
+    lineChart(el, lines, { yFmt: (v) => v.toFixed(0), zero: true, bands: true, unit: ' bp' }); legend($('#fundLeg'), lines);
+    const note = $('#fundNote'); if (!note) return;
+    const ls = last(sen), lc = last(cov);
+    if (!ls) { note.innerHTML = '<span class="muted">No FIRDS prints yet.</span>'; return; }
+    const lo = sen.filter((p) => p.t >= Date.UTC(2021, 6, 1) && p.t <= Date.UTC(2022, 0, 1)).map((p) => p.v);
+    const pk = sen.filter((p) => p.t >= Date.UTC(2022, 6, 1) && p.t <= Date.UTC(2024, 0, 1)).map((p) => p.v);
+    note.innerHTML = `Latest three months to ${esc(monthName(ls.k))}: senior <b>NIBOR + ${ls.v.toFixed(0)} bp</b> (${ls.n} deals)` +
+      (lc ? `, covered <b>+ ${lc.v.toFixed(0)} bp</b> (${lc.n}${lc.n < 5 ? ', too few to trust' : ''})` : '') + '.' +
+      (lo.length && pk.length ? ` The 2022–23 squeeze took senior from ${Math.min(...lo).toFixed(0)} to ${Math.max(...pk).toFixed(0)} bp.` : '');
+  }
+
   // ── start ──────────────────────────────────────────────────────────────────────────────────────────────────────
   // The chapter is hidden while another country is chosen, so the charts that size themselves to their panel are drawn
   // when it shows (and again on a resize).
@@ -778,7 +809,7 @@
     const w = (document.getElementById('histChart') || {}).clientWidth || 0;
     if (!force && DRAWN && Math.abs(DRAWN - w) < 2) return;
     DRAWN = w;
-    for (const f of [renderHistory, renderHouseholds, () => renderExposure(LOANS, NAMES), () => renderPricing(PRICE_ROWS, EVENTS, NAMES)]) {
+    for (const f of [renderHistory, renderFunding, renderHouseholds, () => renderExposure(LOANS, NAMES), () => renderPricing(PRICE_ROWS, EVENTS, NAMES)]) {
       try { f(); } catch (e) { console.error(e); }
     }
   }
@@ -788,11 +819,12 @@
     const ids = (a) => encodeURIComponent('{' + a.join(',') + '}');
     const pricingP = get('bank_pricing?select=obs_date&order=obs_date.desc&limit=1').then((d) => d && d[0]
       ? get(`bank_pricing?obs_date=eq.${d[0].obs_date}&select=obs_date,ticker,kind,lender,product,category,rate_eff,headline,n_offers`) : []);
-    const [credit, brreg, market, board, metrics, loans, inst, nc, fsa, priced, repricing, rbanks, fte, notices, npl] = await Promise.all([
+    const [credit, brreg, market, fund, board, metrics, loans, inst, nc, fsa, priced, repricing, rbanks, fte, notices, npl] = await Promise.all([
       get(`rpc/world_history?ids=${ids(CREDIT)}&since=1995-01-01`),
       get(`rpc/world_history?ids=${ids(BRREG)}&since=2025-09-01`),
       get(`rpc/world_history?ids=${ids(MARKET)}&since=2014-01-01`),
-      get(`world_board?series_id=in.(${[...CREDIT, ...BRREG, ...MARKET].join(',')})&select=series_id,short,unit,frequency,last_date,stale`),
+      get(`rpc/world_history?ids=${ids(FUND)}&since=2018-01-01`),
+      get(`world_board?series_id=in.(${[...CREDIT, ...BRREG, ...MARKET, ...FUND].join(',')})&select=series_id,short,unit,frequency,last_date,stale`),
       get('bank_metrics?select=ticker,period,metric,value,status,alt_value,flags,source'),
       get('bank_sector_loans?select=ticker,period,row_label,sector,gross_amortised,fair_value,ecl_s1,ecl_s2,ecl_s3,net,note,source'),
       get(`instruments?ticker=in.(${BANKS.join(',')})&select=ticker,name,isin`),
@@ -806,7 +838,7 @@
       get('bank_npl_sale?select=bank,period,stage3,d_stage3_pct,npl_sale,implied_sold'),
     ]);
     fteBuild(fte); noticeBuild(notices); nplBuild(npl);
-    for (const r of [...(credit || []), ...(brreg || []), ...(market || [])]) S[r.series_id] = r.dates.map((d, i) => ({ k: d.slice(0, 7), t: Date.parse(d + 'T00:00:00Z'), v: +r.vals[i] })).filter((o) => isFinite(o.v));
+    for (const r of [...(credit || []), ...(brreg || []), ...(market || []), ...(fund || [])]) S[r.series_id] = r.dates.map((d, i) => ({ k: d.slice(0, 7), t: Date.parse(d + 'T00:00:00Z'), v: +r.vals[i] })).filter((o) => isFinite(o.v));
     for (const r of board || []) META[r.series_id] = r;
     ISIN = Object.fromEntries((inst || []).map((r) => [r.ticker, r.isin]));
     const hub = new Set(((await get('nordic_banks?select=*')) || []).map((b) => b.lei));
