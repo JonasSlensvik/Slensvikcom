@@ -15,7 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
 <script src="assets/banks-nordic.js?v=20261212a" defer></script>
 <script src="assets/banks-models.js?v=20261202b" defer></script>
-<script src="assets/banks-norway.js?v=20261216b" defer></script>
+<script src="assets/banks-norway.js?v=20261220a" defer></script>
 
 <style>
 /* ═══ BANKS — page-local layer on top of assets/intel.css ═══════════════════
@@ -865,7 +865,7 @@ table.md-meth td { text-align: left; }
       <button type="button" class="btn-fold" id="normalShow">Show it anyway</button>
     </div>
     <div class="ch-body">
-      <nav class="ch-sub" aria-label="Norway in depth"><a href="#ladder">Credit cycle</a><a href="#history">Three decades</a><a href="#sectors">Sector stress</a>
+      <nav class="ch-sub" aria-label="Norway in depth"><a href="#ladder">Credit cycle</a><a href="#funding">Bank funding</a><a href="#history">Three decades</a><a href="#sectors">Sector stress</a>
         <a href="#exposure">Who lends to what</a><a href="#pricing">What they charge</a><a href="#supervision">Finanstilsynet</a><a href="#households">Households</a></nav>
 
   <section class="sec" id="ladder" aria-label="The credit-stress ladder">
@@ -880,6 +880,26 @@ table.md-meth td { text-align: left; }
         <div class="chips" id="heroChips"></div>
       </div>
       <div class="panel ladder" id="ladderBox" aria-live="polite"><div class="empty">Loading the ladder …</div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="funding">
+    <div class="sec-title">
+      <h2><span class="g">₪</span>What the banks pay for money</h2>
+      <p>The spread over 3-month NIBOR on the floating-rate bonds Norwegian banks and their mortgage companies list each
+        month, at issue. It widened through the 2022–23 hikes and tells when bank funding gets dearer or cheaper. It did
+        not lead the banks' margins: deposits moved them far more.</p>
+    </div>
+    <div class="grid g12">
+      <div class="panel span12">
+        <h3><span><span class="g">∿</span>NOK bank FRN spreads at issue</span><small>bp over 3m NIBOR, deal-weighted over three months</small></h3>
+        <div class="chart" id="fundChart" style="height:240px"></div>
+        <div class="legend-row" id="fundLeg"></div>
+        <p class="muted" id="fundNote" style="margin:8px 0 0;font-size:12px"></p>
+        <p class="muted" style="margin:4px 0 0;font-size:11px">Source: ESMA FIRDS (Financial Instruments Reference Data System), new
+          NOK FRN listings by Norwegian bank and boligkreditt issuers, dated at first listing. Our computation from material
+          downloaded from ESMA's website; not endorsed by ESMA. Covered taps of existing bonds don't show, so covered rests on few deals.</p>
+      </div>
     </div>
   </section>
 
