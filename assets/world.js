@@ -1917,6 +1917,34 @@
               : `<div class="fl-q faint">No aircraft silent for two days yet; the watch started on 16 Dec 2026.</div>`) + '</div>');
         }
       } catch (e) { /* the fleet is optional */ }
+      // stuck aircraft (api.fleet_stuck): > 48 h at an airport outside the airline's usual network while the fleet flies
+      try {
+        const st = await api('fleet_stuck?select=reg,ticker,operator,type,state,near_iata,near_name,near_city,near_country,since,hours_there,fleet_seen_6h,stops_since&order=since.asc');
+        if (Array.isArray(st)) {
+          const young = st.length && st[0].stops_since && (Date.now() - new Date(st[0].stops_since)) < 7 * 864e5;
+          $('#airBox').insertAdjacentHTML('beforeend', `<div class="fleet"><div class="fl-h">Stuck aircraft <span class="faint">· > 48 h outside the airline's usual airports while the fleet flies</span></div>` +
+            (st.length ? st.map((a) => `<div class="fl-q"><span class="dn">●</span> <b>${esc(a.reg)}</b> <span class="faint">${esc(a.type)}</span> <span class="tag">${esc(a.ticker)}</span> ` +
+              `${esc(a.operator)} at <b>${esc(a.near_city || a.near_name)}</b> (${esc(a.near_iata)}, ${esc(a.near_country)}) for ${fmt(+a.hours_there / 24, 1)} days, ${esc(a.state)}</div>`).join('') +
+              (young ? '<div class="fl-q faint">The usual network is still being learnt (under a week of stops), so some of these are routine.</div>' : '')
+              : '<div class="fl-q faint">None: every aircraft is at an airport its airline uses, or has moved within 48 h.</div>') + '</div>');
+        }
+      } catch (e) { /* not applied yet */ }
+      // the frozen monthly index beside the airline's own traffic report (api.airline_month_grade)
+      try {
+        const gm = await api('airline_month_grade?carrier=in.(Norwegian,Widerøe)&order=month.desc,carrier.asc&limit=6');
+        if (Array.isArray(gm) && gm.length) {
+          const pc = (v) => isNum(+v) && v != null ? fmt(+v, 1) + ' %' : '—';
+          const er = (v) => isNum(+v) && v != null ? `<span class="${Math.abs(+v) > 3 ? 'dn' : ''}">${+v > 0 ? '+' : ''}${fmt(+v, 1)}</span>` : '<span class="faint">waiting</span>';
+          const mname = (m) => new Date(m + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+          $('#airBox').insertAdjacentHTML('beforeend', `<div class="fleet"><div class="fl-h">Our monthly index, graded <span class="faint">· frozen each morning, against the airline's traffic report</span></div>` +
+            '<div style="overflow-x:auto"><table class="air"><tr><th class="l">Month</th><th class="l">Carrier</th><th>Days</th><th>On time, ours</th><th>Reported</th><th>Error, pp</th><th>Regularity, ours</th><th>Reported</th><th>Error, pp</th></tr>' +
+            gm.map((r) => `<tr><td class="l">${esc(mname(r.month))}</td><td class="l">${esc(r.carrier)}</td><td>${fmt(r.days, 0)}${r.full_days < r.days ? '<span class="faint">*</span>' : ''}</td>` +
+              `<td><b>${pc(r.on_time_pct)}</b></td><td>${pc(r.reported_on_time_pct)}</td><td>${er(r.on_time_err)}</td>` +
+              `<td><b>${pc(r.reg_pct)}</b></td><td>${pc(r.reported_reg_pct)}</td><td>${er(r.reg_err)}</td></tr>`).join('') +
+            '</table></div><div class="fl-q faint">Norwegian = DY + D8, departures from 16 Norwegian airports only; the airline reports its whole network. ' +
+            'Norwegian publishes punctuality and regularity in its monthly traffic report on NewsWeb in the first days of the next month. * a partial first day.</div></div>');
+        }
+      } catch (e) { /* not applied yet */ }
       const first = days[0];
       $('#airAsof').textContent = `departures from 16 Norwegian airports · today so far`;
       $('#airNote').innerHTML = `On time = departed within 15 minutes of schedule. "Late" includes flights given a new time that haven't left yet.
