@@ -13,7 +13,7 @@
 <script src="assets/intel.js?v=20261220"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261220r" defer></script>
+<script src="assets/world.js?v=20261220z2" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -154,8 +154,26 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .flyout .row b { font-weight: 500; color: var(--text1); font-variant-numeric: tabular-nums; }
 .flyout .row.hl span:first-child { color: var(--amber); }
 .flyout .hint { color: var(--text4); font-size: 9px; margin-top: 6px; letter-spacing: .08em; }
-.hero-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; font-size: 9px;
+.hero-hint { position: absolute; left: 46%; bottom: 14px; transform: translateX(-50%); z-index: 3; font-size: 9px;
              letter-spacing: .14em; color: var(--text4); text-transform: uppercase; pointer-events: none; white-space: nowrap; }
+/* zoom: + / − / whole globe, and a scale bar once zoomed in (world.js buildZoom, globeView) */
+.zoombox { position: absolute; left: 20px; top: 50%; transform: translateY(-30%); z-index: 4; display: flex; flex-direction: column;
+           align-items: flex-start; gap: 4px; }
+.zb { width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; font: 500 16px/1 var(--mono); color: var(--text2);
+      background: rgba(5,8,16,.72); border: 1px solid var(--border); border-radius: 5px; padding: 0; transition: color .15s, border-color .15s; }
+.zb:hover:not(:disabled) { color: var(--text1); border-color: var(--border2); }
+.zb:disabled { opacity: .35; cursor: default; }
+.zb[data-z="home"] { font-size: 14px; }
+.zscale { margin-top: 6px; font-size: 9px; letter-spacing: .1em; color: var(--text3); pointer-events: none; opacity: 0;
+          transition: opacity .3s; white-space: nowrap; }
+.zscale.on { opacity: 1; }
+.zscale i { display: block; height: 5px; border: 1px solid rgba(200,215,235,.6); border-top: 0; margin-bottom: 3px; }
+.zhint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none;
+         font-size: 10px; letter-spacing: .1em; color: var(--text1); background: rgba(5,8,16,.86); border: 1px solid var(--border2);
+         border-radius: 6px; padding: 9px 14px; opacity: 0; transition: opacity .25s; white-space: nowrap; }
+.zhint.on { opacity: 1; }
+.hero-lede, .hero-copy, .legend { transition: opacity .35s; }
+.hero.zoomed .hero-lede { opacity: 0; }
 
 /* country table view (the globe's accessible twin) */
 .ctable-wrap { display: none; margin: -2px 0 20px; max-height: 520px; overflow: auto; border: 1px solid var(--border);
@@ -423,6 +441,7 @@ table.ht { width: 100%; border-collapse: collapse; }
   .brief { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g12 > * { grid-column: span 12 !important; }
   .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-hint { display: none; }          /* no room between the legend and the toggles */
 }
 @media (max-width: 860px) {
   .page { padding: 0 16px 56px; }
@@ -438,6 +457,8 @@ table.ht { width: 100%; border-collapse: collapse; }
   .legend { left: 10px; bottom: 10px; width: 200px; }
   .toggles { display: none; }
   .hero-hint { display: none; }
+  .zoombox { left: auto; right: 10px; top: 42%; transform: none; align-items: flex-end; }
+  .zb { width: 34px; height: 34px; }
   .g2, .g3 { grid-template-columns: minmax(0, 1fr); }
   .method { columns: 1; }
   .hs-row { grid-template-columns: 18px minmax(0, 1fr) 70px 54px; }
@@ -460,6 +481,8 @@ table.ht { width: 100%; border-collapse: collapse; }
   .layer-btn { flex: 0 0 auto; }
   .legend { left: 10px; right: 10px; width: auto; bottom: 48px; padding: 7px 10px 6px; }
   .legend .lg-nd { display: none; }
+  .hero.zoomed .hero-copy, .hero.zoomed .legend { opacity: 0; pointer-events: none; }
+  .hero.zoomed .hero-regime { pointer-events: none; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sec-title h2 { font-size: 17px; }
 }
@@ -499,13 +522,20 @@ table.ht { width: 100%; border-collapse: collapse; }
       <div class="hero-kicker">◉ Global intelligence</div>
       <h1 class="hero-title">The world, one picture.</h1>
       <p class="hero-lede">Markets, rates, central banks, conflict, shipping and sanctions from primary sources,
-        refreshed every 15 minutes and fused into a ranked daily brief. Drag to turn the globe; click a country for its dossier.</p>
+        refreshed every 15 minutes and fused into a ranked daily brief. Drag to turn the globe, zoom in down to the fjords; click a country for its dossier.</p>
       <a class="hero-regime" href="#regime" id="heroRegime"><span class="lab">Risk regime</span><span class="val" id="heroRegimeVal">—</span><span class="sc num" id="heroRegimeSc"></span></a>
     </div>
     <div class="layers" id="layers" role="group" aria-label="Globe layer"><div class="lt">Colour countries by</div></div>
     <div class="legend" id="legend" aria-live="polite"></div>
     <div class="toggles" id="toggles" role="group" aria-label="Globe overlays"></div>
-    <div class="hero-hint">Drag to rotate · double-click to zoom · click a country</div>
+    <div class="zoombox" id="zoombox" role="group" aria-label="Zoom the globe">
+      <button type="button" class="zb" data-z="in" aria-label="Zoom in" title="Zoom in (+, or scroll on the globe)">+</button>
+      <button type="button" class="zb" data-z="out" aria-label="Zoom out" title="Zoom out (−)" disabled>−</button>
+      <button type="button" class="zb" data-z="home" aria-label="The whole globe" title="Back to the whole globe (0)" disabled>⌂</button>
+      <div class="zscale" id="zscale" aria-hidden="true"><i></i><span></span></div>
+    </div>
+    <div class="zhint" id="zhint" role="status" aria-live="polite"></div>
+    <div class="hero-hint">Drag · scroll or pinch to zoom · click a country</div>
     <div class="flyout" id="flyout"></div>
   </section>
   <div style="display:flex;justify-content:flex-end;margin:-6px 0 8px">

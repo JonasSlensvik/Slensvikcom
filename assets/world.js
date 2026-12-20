@@ -416,6 +416,13 @@
     const grat = d3.geoGraticule10();
     let W = 0, H = 0, R = 0, zoom = 1, zoomTo = 1;
     let rot = [-14, -30], rotTo = null;
+    // Deep zoom (2026-12-20, Jonas: "the zoom only zooms a little bit"): up to ×80, a fjord or a harbour. The land gets
+    // finer as you zoom (world-atlas 110m → 50m → 10m, fetched on demand), only what is in view is drawn, and the land
+    // is cached between frames, so idle animation costs only the markers.
+    const ZMAX = 80, LAT = 85;
+    const LOD = { '110m': null, '50m': null, '10m': null };
+    let landCv = null, landKey = '', fillVer = 0, places = [];
+    const slowMs = {};
     let spinning = !REDUCE, lastTouch = 0, vx = 0, vy = 0;
     let feats = [], mesh = null, fill = () => null;
     let hoverKey = null, stars = null, starsFar = null;
@@ -429,6 +436,11 @@
       // phones: the globe sits between the stacked copy (top) and the legend + layer row (bottom)
       R = Math.min(wide ? W * 0.33 : phone ? W * 0.42 : W * 0.44, H * (phone ? 0.29 : 0.43)) * zoom;
       proj.scale(R).translate([wide ? W * 0.55 : W / 2, phone ? H * 0.47 : H / 2 + (wide ? 0 : 18)]).rotate([rot[0], rot[1], 0]);
+      const pr = zoom >= 3 ? 0 : 0.6;        // zoomed in, a segment between two vertices is straight enough on screen
+      if (proj.precision() !== pr) proj.precision(pr);
+      const ce = zoom >= 3 ? [[-30, -30], [W + 30, H + 30]] : null;     // …and what falls off the canvas is cut early
+      const ce0 = proj.clipExtent();
+      if (!ce !== !ce0 || (ce && (ce0[1][0] !== ce[1][0] || ce0[1][1] !== ce[1][1]))) proj.clipExtent(ce);
     }
     function resize() {
       const r = canvas.getBoundingClientRect();
@@ -459,16 +471,33 @@
       g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R);
       g.addColorStop(0, '#12233a'); g.addColorStop(0.55, '#0a1526'); g.addColorStop(1, '#050a14');
       ctx.fillStyle = g; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
-      // graticule
-      ctx.beginPath(); path(grat); ctx.strokeStyle = 'rgba(120,160,220,0.07)'; ctx.lineWidth = 0.6; ctx.stroke();
-      // countries
-      for (const f of feats) {
-        const c = fill(f);
-        ctx.beginPath(); path(f);
-        ctx.fillStyle = c || '#141b27';
-        ctx.fill();
+      // graticule, countries and borders: from the cache when the view hasn't changed
+      const win = viewWin(cx, cy);
+      const want = lodFor(zoom, win), use = moving(now) && (slowMs[want] || 0) > 22 ? coarser(want) : want;
+      drawnLOD = use;
+      const key = `${use}|${rot[0].toFixed(4)}|${rot[1].toFixed(4)}|${zoom.toFixed(5)}|${W}x${H}|${fillVer}`;
+      if (key !== landKey) {
+        const t1 = performance.now();
+        renderLand(use, win);
+        slowMs[use] = performance.now() - t1; landKey = key;
       }
-      if (mesh) { ctx.beginPath(); path(mesh); ctx.strokeStyle = 'rgba(170,200,240,0.16)'; ctx.lineWidth = 0.55; ctx.stroke(); }
+      ctx.drawImage(landCv, 0, 0, W, H);
+      if (zoom > 1.6 && hooks.needLOD) hooks.needLOD('50m');
+      if (zoom > 4.5 && hooks.needLOD) hooks.needLOD('10m');
+      if (zoom > 2 && hooks.needPlaces) hooks.needPlaces();
+      const kmpp = 6371 / R;                                                    // km per pixel at the centre
+      const zf = Math.min(2, 1 + Math.log2(Math.max(1, zoom)) * 0.18);         // markers grow a little with the zoom
+      const boxes = hooks.uiBoxes ? uiBoxes(now) : [];                          // label boxes this frame (the page's
+      const onScreen = (x, y) => x > -24 && x < W + 24 && y > -24 && y < H + 24;  // buttons and copy first)
+      const label = (txt, x, y, font, color, dx = 7, dy = 3) => {
+        ctx.font = font;
+        const w = ctx.measureText(txt).width, bx = [x + dx - 5, y + dy - 11, x + dx + w + 5, y + dy + 5];
+        if (boxes.some((p) => bx[0] < p[2] && bx[2] > p[0] && bx[1] < p[3] && bx[3] > p[1])) return false;
+        boxes.push(bx); ctx.textAlign = 'left';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,10,20,0.75)'; ctx.strokeText(txt, x + dx, y + dy);
+        ctx.fillStyle = color; ctx.fillText(txt, x + dx, y + dy);
+        return true;
+      };
       // night side
       if (over.night) {
         const [slon, slat] = sunPos(new Date());
@@ -479,8 +508,9 @@
         }
       }
       // lanes
-      if (over.lanes) {
+      if (over.lanes && zoom < 16) {
         ctx.save();
+        ctx.globalAlpha = zoom > 6 ? clamp(1 - Math.log2(zoom / 6) / Math.log2(16 / 6), 0, 1) : 1;
         ctx.setLineDash([1.6, 7.5]);
         ctx.lineDashOffset = REDUCE ? 0 : -(s * 16) % 1000;
         ctx.lineCap = 'round';
@@ -520,10 +550,7 @@
           ctx.beginPath(); ctx.moveTo(x, y - k); ctx.lineTo(x + k * 0.9, y + k * 0.7); ctx.lineTo(x - k * 0.9, y + k * 0.7); ctx.closePath();
           ctx.fillStyle = `rgba(${col},0.95)`; ctx.fill();
           ctx.strokeStyle = '#050a14'; ctx.lineWidth = 1; ctx.stroke();
-          if (zoom > 1.35 && big) {
-            ctx.font = '500 9px IBM Plex Mono, monospace'; ctx.fillStyle = 'rgba(200,215,235,0.8)'; ctx.textAlign = 'left';
-            ctx.fillText(c.name, x + 7, y + 3);
-          }
+          if (zoom > 1.35 && big) label(c.name, x, y, '500 9px IBM Plex Mono, monospace', 'rgba(200,215,235,0.85)', 7, 3);
         }
       }
       // hazards
@@ -539,14 +566,16 @@
           ctx.strokeStyle = `rgba(${col},0.95)`; ctx.lineWidth = 1.6; ctx.stroke();
         }
       }
-      // salmon farms (Fiskeridirektoratet's register): a small salmon-pink dot per sea site, bigger when zoomed in
+      // salmon farms (Fiskeridirektoratet's register): a small salmon-pink dot per sea site, named when zoomed far in
       if (over.farms) {
-        const r = zoom > 2.4 ? 2.6 : zoom > 1.6 ? 1.9 : 1.3;
-        ctx.fillStyle = 'rgba(250,128,114,0.85)';
+        const r = (zoom > 2.4 ? 2.6 : zoom > 1.6 ? 1.9 : 1.3) * Math.min(zf, 1.6);
         for (const f of farms) {
           if (!visible([f.lon, f.lat])) { f.px = null; continue; }
-          const [x, y] = proj([f.lon, f.lat]); f.px = [x, y];
-          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+          const [x, y] = proj([f.lon, f.lat]);
+          if (!onScreen(x, y)) { f.px = null; continue; }
+          f.px = [x, y];
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(250,128,114,0.85)'; ctx.fill();
+          if (kmpp < 0.2 && f.name) label(f.name, x, y, '500 9px IBM Plex Mono, monospace', 'rgba(250,160,148,0.9)', 5, 3);
         }
       }
       // company assets (company watch): a small square per asset in its company's colour, a red ring when a disaster is near
@@ -560,7 +589,7 @@
             ctx.beginPath(); ctx.arc(x, y, 4 + ph * 11, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(240,96,96,${(0.8 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = 1.3; ctx.stroke();
           }
-          const k = zoom > 1.6 ? 4.2 : 3.6;
+          const k = (zoom > 1.6 ? 4.2 : 3.6) * Math.min(zf, 1.5);
           const gl = ctx.createRadialGradient(x, y, 0, x, y, k * 3);
           gl.addColorStop(0, a.color + '66'); gl.addColorStop(1, a.color + '00');
           ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, k * 3, 0, Math.PI * 2); ctx.fill();
@@ -570,27 +599,45 @@
           const lab = zoom > 1.9 ? a.short : a.ticker;       // zoomed out: the company's ticker, once per cluster
           ctx.font = (zoom > 1.9 ? '500' : '600') + ' 9px IBM Plex Mono, monospace';
           const w = ctx.measureText(lab).width, bx = [x + 7, y - 6, x + 9 + w, y + 6];
-          if (!placed.some((p) => bx[0] < p[2] + 6 && bx[2] > p[0] - 6 && bx[1] < p[3] + 2 && bx[3] > p[1] - 2)) {
-            placed.push(bx); ctx.fillStyle = zoom > 1.9 ? 'rgba(210,222,240,0.9)' : a.color; ctx.textAlign = 'left'; ctx.fillText(lab, x + 7, y + 3);
+          if (!placed.some((p) => bx[0] < p[2] + 6 && bx[2] > p[0] - 6 && bx[1] < p[3] + 2 && bx[3] > p[1] - 2) &&
+              !boxes.some((p) => bx[0] < p[2] && bx[2] > p[0] && bx[1] < p[3] && bx[3] > p[1])) {
+            placed.push(bx); boxes.push(bx); ctx.fillStyle = zoom > 1.9 ? 'rgba(210,222,240,0.9)' : a.color; ctx.textAlign = 'left'; ctx.fillText(lab, x + 7, y + 3);
           }
         }
       }
-      // ships in Norwegian waters (Kystverket AIS): a dot, cargo ice-blue, tanker amber
+      // ships in Norwegian waters (Kystverket AIS): a dot, cargo ice-blue, tanker amber; zoomed in, a hull along the
+      // course (a ring when moored) and, deeper still, the ship's name
       if (over.ships) {
-        const r = zoom > 1.9 ? 2.4 : zoom > 1.3 ? 1.9 : 1.5;
+        const r = (zoom > 1.9 ? 2.4 : zoom > 1.3 ? 1.9 : 1.5) * Math.min(zf, 1.5);
         for (const sh of ships) {
           if (!visible([sh.lon, sh.lat])) { sh.px = null; continue; }
-          const [x, y] = proj([sh.lon, sh.lat]); sh.px = [x, y];
-          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.fillStyle = sh.ship_class === 'tanker' ? 'rgba(245,166,35,0.95)' : 'rgba(126,210,250,0.9)'; ctx.fill();
+          const [x, y] = proj([sh.lon, sh.lat]);
+          if (!onScreen(x, y)) { sh.px = null; continue; }
+          sh.px = [x, y];
+          const col = sh.ship_class === 'tanker' ? 'rgba(245,166,35,0.95)' : 'rgba(126,210,250,0.9)';
+          if (kmpp < 2.5 && isNum(sh.cog) && (sh.sog || 0) >= 0.5) {
+            const k = 3.4 * zf;
+            ctx.save(); ctx.translate(x, y); ctx.rotate((sh.cog * Math.PI) / 180);
+            ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k * 0.42, k * 0.15); ctx.lineTo(k * 0.32, k * 0.8); ctx.lineTo(-k * 0.32, k * 0.8); ctx.lineTo(-k * 0.42, k * 0.15); ctx.closePath();
+            ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#050a14'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore();
+          } else if (kmpp < 2.5) {
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+          }
+          if (kmpp < 0.5 && sh.name) label(sh.name, x, y, '500 9px IBM Plex Mono, monospace', col, 8, 3);
         }
       }
       // aircraft (adsb.lol): an arrow along the track; the Norwegian group white, Norse green
       if (over.planes) {
-        const k = zoom > 1.9 ? 5.5 : zoom > 1.3 ? 4.8 : 4.2;
+        const k = (zoom > 1.9 ? 5.5 : zoom > 1.3 ? 4.8 : 4.2) * Math.min(zf, 1.5);
         for (const pl of planes) {
           if (!visible([pl.lon, pl.lat])) { pl.px = null; continue; }
-          const [x, y] = proj([pl.lon, pl.lat]); pl.px = [x, y];
+          const [x, y] = proj([pl.lon, pl.lat]);
+          if (!onScreen(x, y)) { pl.px = null; continue; }
+          pl.px = [x, y];
+          if (kmpp < 3) label(pl.callsign || pl.reg || '', x, y, '500 9px IBM Plex Mono, monospace',
+                               pl.ticker === 'NORSE' ? 'rgba(67,224,151,0.95)' : 'rgba(240,244,250,0.92)', 8, 4);
           const col = pl.ticker === 'NORSE' ? '67,224,151' : '240,244,250';
           ctx.save(); ctx.translate(x, y); ctx.rotate(((pl.track || 0) * Math.PI) / 180);
           ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k * 0.62, k * 0.78); ctx.lineTo(0, k * 0.32); ctx.lineTo(-k * 0.62, k * 0.78); ctx.closePath();
@@ -615,21 +662,308 @@
           ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${col},${inten.toFixed(3)})`; ctx.fill();
-          if (zoom > 1.3) {
-            ctx.font = '500 9px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
-            ctx.fillStyle = 'rgba(210,222,240,0.85)';
-            ctx.fillText(`${b.city} ${b.chgTxt}`, x + 7, y - 5);
+          if (zoom > 1.3) label(`${b.city} ${b.chgTxt}`, x, y, '500 9px IBM Plex Mono, monospace', 'rgba(210,222,240,0.88)', 7, -5);
+        }
+      }
+      // place names (Natural Earth): a label appears at the zoom where it belongs, after the markers' own labels
+      if (places.length && zoom > 2) {
+        const lz = Math.log2(R / 40.7) + 0.5;     // our scale as a web map's zoom (+½: those are Mercator, stretched up north)
+        for (const pl of places) {
+          if (pl[3] > lz) break;                                                // sorted by min_zoom
+          if (!visible([pl[1], pl[2]])) continue;
+          const [x, y] = proj([pl[1], pl[2]]);
+          if (!onScreen(x, y)) continue;
+          const cap = pl[4] === 1;
+          if (label(pl[0], x, y, `${cap ? 600 : 500} ${cap ? 10.5 : 9.5}px IBM Plex Mono, monospace`,
+                    cap ? 'rgba(236,241,248,0.92)' : 'rgba(196,208,226,0.82)', 5, 3)) {
+            ctx.beginPath(); ctx.arc(x, y, cap ? 2.2 : 1.6, 0, Math.PI * 2);
+            ctx.fillStyle = cap ? 'rgba(236,241,248,0.9)' : 'rgba(196,208,226,0.75)'; ctx.fill();
           }
         }
       }
       // hovered country outline
       if (hoverKey) {
-        const f = feats.find((x) => x.key === hoverKey);
-        if (f) { ctx.beginPath(); path(f); ctx.strokeStyle = 'rgba(245,166,35,0.95)'; ctx.lineWidth = 1.3; ctx.stroke(); }
+        const L = LOD[use] || LOD['110m'];
+        const gr = L && L.groups.find((x) => x.f.key === hoverKey);
+        if (gr) {
+          ctx.beginPath();
+          for (const e of gr.edges) if (inWin(win, e.bb)) path(e.g);
+          ctx.strokeStyle = 'rgba(245,166,35,0.95)'; ctx.lineWidth = 1.3; ctx.stroke();
+        }
       }
+      if (hooks.onView) hooks.onView(zoom, 6371 / R, zoomTo, ZMAX);
+      const ta = zoomTo > 1.02 ? 'none' : '';
+      if (canvas.style.touchAction !== ta) canvas.style.touchAction = ta;
       // rim light
       ctx.beginPath(); path({ type: 'Sphere' }); ctx.strokeStyle = 'rgba(79,195,247,0.28)'; ctx.lineWidth = 1; ctx.stroke();
     }
+    function bboxOf(c) {                  // [minLon, minLat, maxLon, maxLat] of a ring or a line
+      let a = 360, b = 90, x2 = -360, y2 = -90;
+      for (const [x, y] of c) { if (x < a) a = x; if (x > x2) x2 = x; if (y < b) b = y; if (y > y2) y2 = y; }
+      return [a, b, x2, y2];
+    }
+    // A zoomed-in frame should only project what is near the view. Big polygons (Norway's mainland is 7,900 points in
+    // the 10m data) are cut into tiles by bisection (≤ 300 points or 2° a tile), clipping in lon/lat; the cut edges are
+    // densified every 0.1° so neighbouring tiles meet without a seam. Tiles are only filled: the outlines (coasts, the
+    // hover outline, borders) are the original rings in runs of ≤ 200 points.
+    function clipHalf(ring, ax, v, below) {   // Sutherland–Hodgman against one line, lon (ax 0) or lat (ax 1) = v
+      const n = ring.length - 1, out = [];   // rings are closed: the last point repeats the first
+      if (n < 3) return null;
+      const ins = (p) => (below ? p[ax] <= v : p[ax] >= v);
+      const cut = (a, b) => {
+        const t = (v - a[ax]) / (b[ax] - a[ax]), q = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+        q[ax] = v; return q;
+      };
+      for (let i = 0; i < n; i++) {
+        const cur = ring[i], prev = ring[(i + n - 1) % n];
+        if (ins(cur)) { if (!ins(prev)) out.push(cut(prev, cur)); out.push(cur); }
+        else if (ins(prev)) out.push(cut(prev, cur));
+      }
+      if (out.length < 3) return null;
+      const dense = [];                      // along the cut line, a point every 0.5°
+      for (let i = 0; i < out.length; i++) {
+        const a = out[i], b = out[(i + 1) % out.length];
+        dense.push(a);
+        if (a[ax] === v && b[ax] === v) {     // an edge along this cut
+          const o = 1 - ax, k = Math.floor(Math.abs(b[o] - a[o]) / 0.5);
+          for (let j = 1; j < k; j++) { const q = [0, 0]; q[ax] = v; q[o] = a[o] + ((b[o] - a[o]) * j) / k; dense.push(q); }
+        }
+      }
+      dense.push(dense[0]);
+      return dense;
+    }
+    function ringArea(r) { let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
+    function tile(rings, bb, sign, out, depth) {
+      let n = 0;
+      for (const r of rings) n += r.length;
+      const w = bb[2] - bb[0], h = bb[3] - bb[1];
+      if (n <= 300 || (w <= 2 && h <= 2) || depth > 18) { out.push({ bb, g: { type: 'Polygon', coordinates: rings } }); return; }
+      const ax = w >= h ? 0 : 1, mid = (bb[ax] + bb[ax + 2]) / 2;
+      for (const below of [true, false]) {
+        const outer = clipHalf(rings[0], ax, mid, below);
+        if (!outer || Math.sign(ringArea(outer)) !== sign || Math.abs(ringArea(outer)) < 1e-9) continue;
+        const rs = [outer];
+        for (let i = 1; i < rings.length; i++) { const c = clipHalf(rings[i], ax, mid, below); if (c) rs.push(c); }
+        tile(rs, bboxOf(outer), sign, out, depth + 1);
+      }
+    }
+    function runsOf(line, out) {
+      for (let i = 0; i < line.length - 1; i += 199) {
+        const seg = line.slice(i, Math.min(line.length, i + 200));
+        if (seg.length > 1) out.push({ bb: bboxOf(seg), g: { type: 'LineString', coordinates: seg } });
+      }
+    }
+    // Fast path for land wholly on the near side: each point's unit vector is kept (once, when first drawn) and turned
+    // with one 3 × 3 matrix a frame instead of going through d3's stream (≈ 1 µs a point). What may cross the limb still
+    // goes through d3, which clips it.
+    const D2R = Math.PI / 180;
+    function xyzOf(rings) {
+      return rings.map((r) => {
+        const a = new Float64Array(r.length * 3);
+        for (let i = 0; i < r.length; i++) {
+          const l = r[i][0] * D2R, f = r[i][1] * D2R, cf = Math.cos(f);
+          a[i * 3] = cf * Math.cos(l); a[i * 3 + 1] = cf * Math.sin(l); a[i * 3 + 2] = Math.sin(f);
+        }
+        return a;
+      });
+    }
+    let FM = null;                         // this frame's matrix: the screen position of a unit vector
+    function frameMatrix() {
+      const r = d3.geoRotation([rot[0], rot[1], 0]);
+      const col = (ll) => { const q = r(ll), l = q[0] * D2R, f = q[1] * D2R; return [Math.cos(f) * Math.cos(l), Math.cos(f) * Math.sin(l), Math.sin(f)]; };
+      const ex = col([0, 0]), ey = col([90, 0]), ez = col([0, 90]);   // where the axes go; orthographic: x' = y, y' = z
+      const [tx, ty] = proj.translate(), k = proj.scale();
+      FM = [ex[1] * k, ey[1] * k, ez[1] * k, tx, -ex[2] * k, -ey[2] * k, -ez[2] * k, ty];
+    }
+    function fastRings(g, rings, closed) {
+      const [a0, a1, a2, tx, b0, b1, b2, ty] = FM;
+      for (const a of rings) {
+        let lx = 0, ly = 0;
+        for (let i = 0, n = a.length; i < n; i += 3) {
+          const x = tx + a0 * a[i] + a1 * a[i + 1] + a2 * a[i + 2], y = ty + b0 * a[i] + b1 * a[i + 1] + b2 * a[i + 2];
+          if (i === 0) { g.moveTo(x, y); lx = x; ly = y; }
+          else if (Math.abs(x - lx) + Math.abs(y - ly) >= 0.6) { g.lineTo(x, y); lx = x; ly = y; }
+        }
+        if (closed) g.closePath();
+      }
+    }
+    // a box's centre and a generous radius (radians), to drop what is on the far side of the globe
+    function capOf(bb) {
+      const c = [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2];
+      const r = (Math.hypot((bb[2] - bb[0]) * Math.cos((Math.min(Math.abs(bb[1]), Math.abs(bb[3])) * Math.PI) / 180), bb[3] - bb[1]) / 2) * (Math.PI / 180);
+      return { c, r: Math.min(Math.PI, r * 1.05 + 0.002) };
+    }
+    function mkGroup(f, cut) {           // each polygon whole, and cut into tiles when it is big
+      const coords = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
+      const polys = [], edges = [];
+      for (const poly of coords) {
+        const bb = bboxOf(poly[0]);
+        let n = 0;
+        for (const r of poly) { n += r.length; runsOf(r, edges); }
+        const P = { bb, cap: capOf(bb), g: { type: 'Polygon', coordinates: poly }, tiles: null };
+        if (cut && n > 300) {
+          let tp = poly, tb = bb;
+          if (bb[2] - bb[0] >= 180) {        // across the date line (Russia): tile it in 0…360° (d3 takes 190° as −170°)
+            const sh = poly.map((r) => r.map((q) => (q[0] < 0 ? [q[0] + 360, q[1]] : q)));
+            const b2 = bboxOf(sh[0]);
+            if (b2[2] - b2[0] < 180) { tp = sh; tb = b2; } else tp = null;
+          }
+          if (tp) { P.tiles = []; tile(tp, tb, Math.sign(ringArea(tp[0])), P.tiles, 0); }
+        }
+        polys.push(P);
+      }
+      const bb = polys.reduce((u, p) => [Math.min(u[0], p.bb[0]), Math.min(u[1], p.bb[1]), Math.max(u[2], p.bb[2]), Math.max(u[3], p.bb[3])], [360, 90, -360, -90]);
+      return { f, bb, polys, edges };
+    }
+    function meshRuns(borderMesh) {
+      const lines = [];
+      if (borderMesh) for (const l of borderMesh.type === 'MultiLineString' ? borderMesh.coordinates : [borderMesh.coordinates]) runsOf(l, lines);
+      return lines;
+    }
+    const mkLOD = (features, borderMesh) => ({ groups: features.map((f) => mkGroup(f, false)), lines: meshRuns(borderMesh) });
+    async function mkLODSliced(features, borderMesh) {   // the same, in slices of ~10 ms so a phone never freezes
+      const groups = [];
+      let t = performance.now();
+      for (const f of features) {
+        groups.push(mkGroup(f, true));
+        if (performance.now() - t > 10) { await new Promise((r) => setTimeout(r, 0)); t = performance.now(); }
+      }
+      return { groups, lines: meshRuns(borderMesh) };
+    }
+    const spanOf = (w) => (w ? w.latHi - w.latLo : 180);
+    // by km per pixel, so a phone and a desktop switch at the same sharpness
+    const lodFor = (z, w) => { const k = 6371 / R; return k < 1.8 && LOD['10m'] && spanOf(w) < 30 ? '10m' : k < 12 && LOD['50m'] ? '50m' : '110m'; };
+    let drawnLOD = '110m';
+    const coarser = (n) => (n === '10m' && LOD['50m'] ? '50m' : '110m');
+    function viewWin(cx, cy) {            // the lon/lat box the canvas shows, or null when the whole disc is in view
+      const far = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy));
+      if (far >= R * 0.97) return null;
+      const lon0 = -rot[0], lat0 = -rot[1], rho = (Math.asin(far / R) * 180) / Math.PI + 0.5;
+      if (Math.abs(lat0) + rho >= 88) {      // a pole in view: every longitude
+        return lat0 > 0 ? { lon0, latLo: lat0 - rho, latHi: 90, dlon: 180 } : { lon0, latLo: -90, latHi: lat0 + rho, dlon: 180 };
+      }
+      // the canvas's corners and the edge points level with the centre: the box's extremes lie among them
+      let lo = 90, hi = -90, dl = 0;
+      for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H], [cx, 0], [cx, H], [0, cy], [W, cy]]) {
+        const ll = proj.invert([x, y]);
+        if (!ll || !isFinite(ll[0]) || !isFinite(ll[1])) return { lon0, latLo: lat0 - rho, latHi: lat0 + rho, dlon: 180 };
+        lo = Math.min(lo, ll[1]); hi = Math.max(hi, ll[1]); dl = Math.max(dl, Math.abs(wrap(ll[0] - lon0)));
+      }
+      const m = 0.08 * (hi - lo) + 0.02;
+      return { lon0, latLo: lo - m, latHi: hi + m, dlon: Math.min(180, dl * 1.08 + m) };
+    }
+    function inWin(w, bb) {
+      if (!w) return true;
+      if (bb[3] < w.latLo || bb[1] > w.latHi) return false;
+      if (w.dlon >= 180 || bb[2] - bb[0] >= 300) return true;
+      const mid = (bb[0] + bb[2]) / 2, half = (bb[2] - bb[0]) / 2;
+      return Math.abs((((mid - w.lon0) % 360) + 540) % 360 - 180) <= w.dlon + half;
+    }
+    function renderLand(name, win) {
+      const L = LOD[name] || LOD['110m'];
+      if (!landCv) landCv = document.createElement('canvas');
+      if (landCv.width !== canvas.width || landCv.height !== canvas.height) { landCv.width = canvas.width; landCv.height = canvas.height; }
+      const g = landCv.getContext('2d'), dpr = canvas.width / Math.max(1, W);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      // a path that skips points less than ~0.6 px from the last one it kept: the detailed coasts carry far more
+      // vertices than pixels until zoomed in close
+      let lx = NaN, ly = NaN;
+      const thin = {
+        beginPath() { g.beginPath(); }, closePath() { g.closePath(); lx = NaN; },
+        moveTo(x, y) { g.moveTo(x, y); lx = x; ly = y; },
+        lineTo(x, y) { if (Math.abs(x - lx) + Math.abs(y - ly) < 0.6) return; g.lineTo(x, y); lx = x; ly = y; },
+        arc(x, y, r, a0, a1) { g.arc(x, y, r, a0, a1); },
+      };
+      const p = d3.geoPath(proj, thin);
+      g.beginPath(); p(grat); g.strokeStyle = 'rgba(120,160,220,0.07)'; g.lineWidth = 0.6; g.stroke();
+      if (win && zoom >= 6) {                // a finer graticule when zoomed in: 2°, then 1°
+        const st = zoom >= 15 ? 1 : 2;
+        g.beginPath();
+        p(d3.geoGraticule().extent([[Math.floor(win.lon0 - win.dlon), Math.max(-89, Math.floor(win.latLo))],
+                                    [Math.ceil(win.lon0 + win.dlon), Math.min(89, Math.ceil(win.latHi))]]).step([st, st])());
+        g.strokeStyle = 'rgba(120,160,220,0.06)'; g.lineWidth = 0.5; g.stroke();
+      }
+      if (!L) return;
+      const span = spanOf(win);
+      const coast = zoom >= 2.5 && span < 60;  // zoomed in, the coastline drawn: land and sea are close in colour
+      const tiny = (0.7 / R) * (180 / Math.PI);  // a polygon smaller than ~0.7 px across is skipped
+      const big = (bb) => bb[2] - bb[0] > tiny * 2.5 || bb[3] - bb[1] > tiny;
+      const ctr = [-rot[0], -rot[1]];
+      const near = (cap) => d3.geoDistance(ctr, cap.c) - cap.r < Math.PI / 2;      // not wholly on the far side
+      const wlon = win ? 2 * win.dlon : 360;
+      frameMatrix();
+      const front = (it) => { if (!it.cap) it.cap = capOf(it.bb); return d3.geoDistance(ctr, it.cap.c) + it.cap.r < Math.PI / 2 - 0.01; };
+      const poly = (it) => { if (front(it)) fastRings(g, it.xyz || (it.xyz = xyzOf(it.g.coordinates)), true); else p(it.g); };
+      const line = (it) => { if (front(it)) fastRings(g, it.xyz || (it.xyz = xyzOf([it.g.coordinates])), false); else p(it.g); };
+      for (const gr of L.groups) {
+        if (!inWin(win, gr.bb)) continue;
+        let any = false;
+        g.beginPath();
+        for (const P of gr.polys) {
+          if (!inWin(win, P.bb) || !big(P.bb) || (!win && !near(P.cap))) continue;
+          // a big polygon that crosses the globe's edge, or is much bigger than the view, is drawn from its tiles: those
+          // in view, wholly in front ones by the fast path, only the tiles at the edge through d3
+          if (P.tiles && (!front(P) || (win && (P.bb[3] - P.bb[1] > 2 * span || P.bb[2] - P.bb[0] > 2 * wlon)))) {
+            for (const t of P.tiles) {
+              if (win ? !inWin(win, t.bb) : !near(t.cap || (t.cap = capOf(t.bb)))) continue;
+              poly(t); any = true;
+            }
+          } else { poly(P); any = true; }
+        }
+        if (!any) continue;
+        g.fillStyle = fill(gr.f) || '#141b27'; g.fill();
+        if (coast) {
+          g.beginPath();
+          for (const e of gr.edges) if (inWin(win, e.bb) && big(e.bb)) line(e);   // (coasts only drawn with a window)
+          g.strokeStyle = 'rgba(150,185,230,0.34)'; g.lineWidth = 0.7; g.stroke();
+        }
+      }
+      g.beginPath();
+      for (const ln of L.lines) if (inWin(win, ln.bb) && (win || near(ln.cap || (ln.cap = capOf(ln.bb))))) line(ln);
+      g.strokeStyle = 'rgba(170,200,240,0.16)'; g.lineWidth = zoom >= 7 ? 0.8 : 0.55; g.stroke();
+    }
+    let ui = [], uiAt = -1e9;
+    function uiBoxes(now) {
+      if (now - uiAt > 500) { uiAt = now; try { ui = hooks.uiBoxes() || []; } catch (_) { ui = []; } }
+      return ui.slice();
+    }
+    const coasting = () => (Math.abs(vx) + Math.abs(vy)) * R > 2.9;   // still gliding after a drag (> 0.05 px a frame)
+    function moving(now) {
+      return !!rotTo || !!anchor || Math.abs(zoomTo / zoom - 1) > 0.002 || coasting() ||
+             !!(drag && drag.moved) || pinch != null || (spinning && zoom < 1.3 && now - lastTouch > 3500);
+    }
+    // Zooming in goes toward a point: the place under the cursor (or between two fingers) stays under it while the
+    // zoom eases. Zooming out with the wheel or a button goes about the centre.
+    let anchor = null;                     // { p: [lon, lat], px: [x, y] }
+    const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
+    const near0 = (lon) => rot[0] + wrap(lon - rot[0]);      // a rotation target the short way round
+    const pickAt = (px, py) => {           // the place under a pixel, if it is on the near side of the globe
+      place();
+      const ll = proj.invert([px, py]);
+      return ll && isFinite(ll[0]) && isFinite(ll[1]) && d3.geoDistance(ll, [-rot[0], -rot[1]]) < Math.PI / 2 - 0.02 ? ll : null;
+    };
+    function holdAnchor(a) {               // turn the globe until a's place is back under its pixel
+      for (let i = 0; i < 10; i++) {
+        place();
+        const ll = proj.invert(a.px);
+        if (!ll || !isFinite(ll[0]) || !isFinite(ll[1])) return false;
+        const dl = wrap(a.p[0] - ll[0]), dp = a.p[1] - ll[1];
+        if (Math.abs(dl) < 1e-7 && Math.abs(dp) < 1e-7) break;
+        rot[0] -= dl; rot[1] = clamp(rot[1] - dp, -LAT, LAT);
+      }
+      place();
+      return true;
+    }
+    function zoomAt(px, py, factor) {
+      const z1 = clamp(zoomTo * factor, 1, ZMAX);
+      if (Math.abs(z1 - zoomTo) < 1e-6) return;
+      zoomTo = z1; lastTouch = performance.now(); rotTo = null; vx = vy = 0;
+      const ll = factor > 1 ? pickAt(px, py) : null;
+      anchor = ll ? { p: ll, px: [px, py] } : null;
+      if (REDUCE) { zoom = zoomTo; if (anchor) holdAnchor(anchor); anchor = null; draw(performance.now()); }
+      else start();
+    }
+
     function worstStatus(ids) {
       let st = 'normal';
       for (const id of ids) {
@@ -646,15 +980,23 @@
       if (now - lastDraw < 33) return;
       const dt = Math.min(0.1, (now - (lastDraw || now)) / 1000);
       lastDraw = now;
+      let zt = zoomTo;
       if (rotTo) {
-        rot[0] += (rotTo[0] - rot[0]) * 0.12; rot[1] += (rotTo[1] - rot[1]) * 0.12;
-        if (Math.abs(rotTo[0] - rot[0]) < 0.05 && Math.abs(rotTo[1] - rot[1]) < 0.05) rotTo = null;
-      } else if (Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01) {
-        rot[0] += vx; rot[1] = clamp(rot[1] + vy, -72, 72); vx *= 0.93; vy *= 0.93;
-      } else if (spinning && now - lastTouch > 3500) {
+        const d0 = rotTo[0] - rot[0], d1 = rotTo[1] - rot[1], left = Math.hypot(d0, d1);
+        if (left * R < 17) { rot = rotTo.slice(); rotTo = null; }          // within ~0.3 px
+        else {
+          const step = Math.min(0.12 * left, 25 / zoom);                     // never more than a slice of the view a frame
+          rot[0] += (d0 / left) * step; rot[1] += (d1 / left) * step;
+          zt = Math.min(zoomTo, Math.max(1, 40 / (left - step)));          // far to go: pull back first, dive in on arrival
+        }
+      } else if (coasting() && !(drag && drag.moved) && !pinch) {          // a fling glides on once the pointer lets go
+        const k = zoom < 2 ? 0.93 : 0.88;
+        rot[0] += vx; rot[1] = clamp(rot[1] + vy, -LAT, LAT); vx *= k; vy *= k;
+      } else if (spinning && zoom < 1.3 && now - lastTouch > 3500) {
         rot[0] += 3.2 * dt;
       }
-      zoom += (zoomTo - zoom) * 0.14;
+      zoom = Math.abs(zt / zoom - 1) < 0.002 ? zt : Math.exp(Math.log(zoom) + (Math.log(zt) - Math.log(zoom)) * 0.2);
+      if (anchor) { if (!holdAnchor(anchor) || zoom === zoomTo) anchor = null; }
       draw(now);
     }
     function start() {
@@ -684,18 +1026,75 @@
       if (over.beacons) { const b = near(beacons, lim); if (b) return { kind: 'beacon', item: b }; }
       const ll = proj.invert([px, py]);
       if (!ll || d3.geoDistance(ll, [-rot[0], -rot[1]]) > Math.PI / 2) return null;
-      for (const f of feats) if (d3.geoContains(f, ll)) return { kind: 'country', item: f };
+      const L = LOD[drawnLOD] || LOD['110m'];
+      if (!L) return null;
+      const inBB = (bb) => ll[1] >= bb[1] - 0.01 && ll[1] <= bb[3] + 0.01 && ((((ll[0] - bb[0] + 0.01) % 360) + 360) % 360) <= bb[2] - bb[0] + 0.02;
+      for (const gr of L.groups) {
+        if (!inBB(gr.bb)) continue;
+        for (const P of gr.polys) if (inBB(P.bb) && d3.geoContains(P.g, ll)) return { kind: 'country', item: gr.f };
+      }
       return null;
     }
 
     // ── pointer interaction ──
-    let drag = null;
+    let drag = null, pinch = null, engaged = false;
+    const pts = new Map();                 // pointers down on the canvas, for a two-finger pinch
     canvas.addEventListener('pointerdown', (e) => {
-      drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId };
-      lastTouch = performance.now(); vx = vy = 0; rotTo = null;
+      engaged = true;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const r = canvas.getBoundingClientRect();
+      if (pts.size === 2) {                // a second finger: pinch to zoom, the place between the fingers follows them
+        const [a, b] = [...pts.values()];
+        const m = [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top];
+        pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: zoom, p: pickAt(m[0], m[1]) };
+        zoomTo = zoom; anchor = null; rotTo = null; vx = vy = 0;
+        drag = null; canvas.classList.remove('dragging');
+        return;
+      }
+      drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId,
+               p: pickAt(e.clientX - r.left, e.clientY - r.top) };
+      lastTouch = performance.now(); vx = vy = 0; rotTo = null; anchor = null;
     });
+    const endPointer = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+    canvas.addEventListener('pointercancel', endPointer);
+    window.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pinch || !pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+      const r = canvas.getBoundingClientRect();
+      zoom = zoomTo = clamp(pinch.z0 * d / pinch.d0, 1, ZMAX);
+      if (pinch.p) holdAnchor({ p: pinch.p, px: [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top] });
+      lastTouch = performance.now();
+      if (!raf) draw(performance.now());
+    });
+    // Safari's trackpad pinch arrives as gesture events; on an iPhone the same events come with the fingers' pointer
+    // events (the pinch above handles those), so there they only stop the page from zooming
+    let gesture = null;
+    canvas.addEventListener('gesturestart', (e) => { e.preventDefault(); gesture = pts.size ? null : { s: 1 }; });
+    canvas.addEventListener('gesturechange', (e) => {
+      e.preventDefault();
+      if (!gesture) return;
+      const r = canvas.getBoundingClientRect();
+      zoomAt(e.clientX - r.left, e.clientY - r.top, e.scale / gesture.s);
+      gesture.s = e.scale;
+    });
+    canvas.addEventListener('gestureend', () => { gesture = null; });
+    // the wheel zooms once the globe is in use (a click or a drag on it), or always with a pinch on a trackpad
+    // (ctrl + wheel) or ⌘/Ctrl held; otherwise the page scrolls and a hint says how
+    canvas.addEventListener('wheel', (e) => {
+      if (gesture) { e.preventDefault(); return; }
+      if (!(engaged || zoomTo > 1.02 || e.ctrlKey || e.metaKey)) { if (hooks.onHint) hooks.onHint(); return; }
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      if (dy > 0 && zoomTo <= 1.0001 && !e.ctrlKey) return;  // all the way out: the wheel scrolls the page again
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-clamp(dy, -240, 240) * (e.ctrlKey ? 0.012 : 0.003)));
+    }, { passive: false });
+    canvas.closest('.hero') && canvas.closest('.hero').addEventListener('pointerleave', () => { engaged = false; });
     window.addEventListener('pointermove', (e) => {
       const r = canvas.getBoundingClientRect();
+      if (pinch) return;
       if (drag && e.pointerId === drag.id) {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4) {
@@ -704,10 +1103,15 @@
           hooks.onHover(null);
         }
         if (drag.moved) {
-          const k = 0.26 / zoom;
-          rot[0] += dx * k; rot[1] = clamp(rot[1] - dy * k, -72, 72);
-          vx = dx * k * 0.6; vy = -dy * k * 0.6;
-          drag.x = e.clientX; drag.y = e.clientY; lastTouch = performance.now();
+          const r0 = rot.slice();
+          // zoomed in, the place you grabbed stays under the pointer (a map); at the whole globe, a spin
+          if (!(zoom >= 2 && drag.p && holdAnchor({ p: drag.p, px: [e.clientX - r.left, e.clientY - r.top] }))) {
+            const k = 0.26 / zoom;
+            rot[0] += dx * k; rot[1] = clamp(rot[1] - dy * k, -LAT, LAT);
+          }
+          const tnow = performance.now(), per = 33 / Math.max(8, tnow - (drag.t || tnow - 33));   // per frame, not per event
+          vx = clamp((rot[0] - r0[0]) * per * 0.5, -6, 6); vy = clamp((rot[1] - r0[1]) * per * 0.5, -6, 6);
+          drag.x = e.clientX; drag.y = e.clientY; drag.t = tnow; lastTouch = tnow;
           if (!raf) draw(performance.now());
         }
         return;
@@ -723,6 +1127,7 @@
     window.addEventListener('pointerup', (e) => {
       if (!drag || e.pointerId !== drag.id) return;
       const wasMoved = drag.moved;
+      if (!drag.t || performance.now() - drag.t > 90) vx = vy = 0;          // it stopped before letting go: no fling
       canvas.classList.remove('dragging');
       if (!wasMoved) {
         const r = canvas.getBoundingClientRect();
@@ -732,20 +1137,18 @@
       drag = null;
     });
     canvas.addEventListener('pointerleave', () => { if (!drag) { hoverKey = null; hooks.onHover(null); if (!raf) draw(performance.now()); } });
-    canvas.addEventListener('dblclick', (e) => {
+    canvas.addEventListener('dblclick', (e) => {        // ×2.5 toward the point; with shift, back out
       const r = canvas.getBoundingClientRect();
-      const ll = proj.invert([e.clientX - r.left, e.clientY - r.top]);
-      zoomTo = zoomTo < 1.5 ? 1.8 : zoomTo < 2.4 ? 2.7 : 1;
-      if (ll && zoomTo > 1) rotTo = [-ll[0], clamp(-ll[1], -72, 72)];
-      lastTouch = performance.now();
-      if (REDUCE) { zoom = zoomTo; if (rotTo) { rot = rotTo.slice(); rotTo = null; } draw(performance.now()); }
+      zoomAt(e.clientX - r.left, e.clientY - r.top, e.shiftKey ? 1 / 2.5 : 2.5);
     });
     canvas.tabIndex = 0;
     canvas.addEventListener('keydown', (e) => {
       const k = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] }[e.key];
-      if (k) { e.preventDefault(); rot[0] += k[0]; rot[1] = clamp(rot[1] + k[1], -72, 72); lastTouch = performance.now(); draw(performance.now()); }
-      if (e.key === '+' || e.key === '=') { zoomTo = Math.min(2.8, zoomTo + 0.4); if (REDUCE) { zoom = zoomTo; draw(performance.now()); } }
-      if (e.key === '-') { zoomTo = Math.max(1, zoomTo - 0.4); if (REDUCE) { zoom = zoomTo; draw(performance.now()); } }
+      if (k) { e.preventDefault(); const f = 1 / Math.sqrt(zoom); rot[0] += k[0] * f; rot[1] = clamp(rot[1] + k[1] * f, -LAT, LAT); lastTouch = performance.now(); draw(performance.now()); }
+      const [mx, my] = proj.translate();
+      if (e.key === '+' || e.key === '=') zoomAt(mx, my, 1.6);
+      if (e.key === '-') zoomAt(mx, my, 1 / 1.6);
+      if (e.key === '0') api.home();
     });
 
     let rz = 0;
@@ -757,9 +1160,22 @@
     document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
     resize();
 
-    return {
-      setWorld(features, borderMesh) { feats = features; mesh = borderMesh; draw(performance.now()); start(); },
-      setFill(fn) { fill = fn; draw(performance.now()); },
+    const api = {
+      setWorld(features, borderMesh) { feats = features; mesh = borderMesh; LOD['110m'] = mkLOD(features, borderMesh); landKey = ''; draw(performance.now()); start(); },
+      async setLOD(name, features, borderMesh) {
+        const t1 = performance.now();
+        LOD[name] = await mkLODSliced(features, borderMesh);
+        slowMs['build' + name] = performance.now() - t1;
+        landKey = ''; draw(performance.now());
+      },
+      setPlaces(list) { places = list || []; draw(performance.now()); },
+      setFill(fn) { fill = fn; fillVer++; draw(performance.now()); },
+      zoomBy(f) { const [mx, my] = proj.translate(); zoomAt(mx, my, f); },
+      home() { zoomTo = 1; anchor = null; rotTo = [rot[0], -30]; lastTouch = performance.now(); if (REDUCE) { zoom = 1; rot = rotTo.slice(); rotTo = null; draw(performance.now()); } else start(); },
+      get zoom() { return zoom; },
+      pick: (x, y) => pickAt(x, y),                             // test hooks: the place under a pixel, the land detail
+      get detail() { return { loaded: Object.keys(LOD).filter((k) => LOD[k]), ms: Object.assign({}, slowMs), places: places.length }; },
+      get state() { return { pts: pts.size, pinch: !!pinch, drag: !!drag, anchor: !!anchor, engaged }; },
       setMarkers(m) {
         const ph = () => Math.random();
         if (m.chokes) chokes = m.chokes.map((c) => Object.assign({ ph: ph() }, c));
@@ -774,10 +1190,11 @@
       },
       setOverlay(k, v) { over[k] = v; draw(performance.now()); },
       overlays: over,
-      focus(lonlat, z = 1.6) { rotTo = [-lonlat[0], clamp(-lonlat[1], -72, 72)]; zoomTo = z; lastTouch = performance.now();
-        if (REDUCE) { rot = rotTo.slice(); rotTo = null; zoom = z; draw(performance.now()); } },
+      focus(lonlat, z = 1.6) { rotTo = [near0(-lonlat[0]), clamp(-lonlat[1], -LAT, LAT)]; zoomTo = clamp(z, 1, ZMAX); anchor = null; lastTouch = performance.now();
+        if (REDUCE) { rot = rotTo.slice(); rotTo = null; zoom = zoomTo; draw(performance.now()); } else start(); },
       redraw() { draw(performance.now()); },
     };
+    return api;
   }
 
   /* ── globe layers ── */
@@ -825,16 +1242,21 @@
   }
 
   let GLOBE = null, LAYER = 'tension', FEATS = [];
-  const TOPO_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json';
+  const ATLAS = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/';
+  const TOPO_URL = ATLAS + 'countries-110m.json';
+  const MAC = /Mac|iP(hone|ad|od)/i.test(navigator.platform || '');
   const NAME_KEY = { 'Kosovo': 'XK', 'N. Cyprus': 'CY', 'Somaliland': 'SO' };
 
   async function initGlobe() {
     const status = $('#globeStatus');
     if (!window.d3 || !window.topojson) { status.textContent = 'Globe unavailable (map libraries blocked)'; return; }
     const canvas = $('#globeCanvas');
-    GLOBE = makeGlobe(canvas, { onHover: globeHover, onClick: globeClick });
+    GLOBE = makeGlobe(canvas, { onHover: globeHover, onClick: globeClick, needLOD, needPlaces, onView: globeView, onHint: globeHint,
+                                uiBoxes: globeUiBoxes });
+    window.__globe = GLOBE;                                   // for headless checks
     buildLayerButtons();
     buildToggles();
+    buildZoom();
     try {
       const topo = await (await fetch(TOPO_URL)).json();
       const fc = topojson.feature(topo, topo.objects.countries);
@@ -861,6 +1283,88 @@
       status.textContent = 'Map data unavailable';
       console.error('globe', e);
     }
+  }
+  // finer land as the globe zooms in (fetched once each, when first needed: 50m ≈ 230 KB, 10m ≈ 0.9 MB)
+  const lodAsked = {};
+  function needLOD(name) {
+    if (lodAsked[name] || !GLOBE) return;
+    lodAsked[name] = true;
+    fetch(ATLAS + `countries-${name}.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(async (topo) => {
+      const o = topo.objects.countries, feats = [];
+      let t = performance.now();
+      for (const g of o.geometries) {        // one country at a time, yielding every ~10 ms
+        const f = topojson.feature(topo, g);
+        if (f.properties.name === 'Antarctica') continue;
+        f.key = f.id || NAME_KEY[f.properties.name] || f.properties.name;
+        feats.push(f);
+        if (performance.now() - t > 10) { await new Promise((r) => setTimeout(r, 0)); t = performance.now(); }
+      }
+      const mesh = topojson.mesh(topo, o, (a, b) => a !== b);
+      await GLOBE.setLOD(name, feats, mesh);
+    }).catch((e) => console.warn('globe detail', name, e));
+  }
+  // place names (Natural Earth, public domain; ENEXT research/world/places.py)
+  let placesAsked = false;
+  function needPlaces() {
+    if (placesAsked || !GLOBE) return;
+    placesAsked = true;
+    fetch('data/world/places.json?v=1').then((r) => r.json()).then((j) => GLOBE.setPlaces(j.places))
+      .catch((e) => console.warn('globe places', e));
+  }
+  // zoom buttons and the scale bar
+  function buildZoom() {
+    const box = $('#zoombox');
+    if (!box) return;
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-z]');
+      if (!b || !GLOBE) return;
+      if (b.dataset.z === 'in') GLOBE.zoomBy(2);
+      else if (b.dataset.z === 'out') GLOBE.zoomBy(0.5);
+      else GLOBE.home();
+    });
+  }
+  const NICE_KM = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
+  let viewKey = '';
+  function globeView(z, kmpp, zTo, zMax) {
+    const km = NICE_KM.filter((n) => n <= kmpp * 110).pop() || NICE_KM[0];
+    const w = Math.round(km / kmpp);
+    const key = `${z > 1.4 ? km + '|' + w : '-'}|${zTo >= zMax - 0.01}|${zTo <= 1.0001}`;
+    if (key === viewKey) return;
+    viewKey = key;
+    const hero = $('#globe');
+    if (hero) hero.classList.toggle('zoomed', z > 1.4);       // zoomed in, the copy steps back to give the map room
+    const sc = $('#zscale');
+    if (sc) {
+      sc.classList.toggle('on', z > 1.4);
+      sc.querySelector('i').style.width = w + 'px';
+      sc.querySelector('span').textContent = km >= 1 ? `${km.toLocaleString('en-GB')} km` : `${km * 1000} m`;
+    }
+    const zin = $('#zoombox [data-z="in"]'), zout = $('#zoombox [data-z="out"]'), zh = $('#zoombox [data-z="home"]');
+    if (zin) zin.disabled = zTo >= zMax - 0.01;
+    if (zout) zout.disabled = zTo <= 1.0001;
+    if (zh) zh.disabled = zTo <= 1.0001;
+  }
+  // where the page's own buttons and copy sit over the globe: no map label goes there
+  const UI_OVER = '.hero-kicker, .hero-title, .hero-lede, .hero-regime, #layers, #legend, #toggles, #zoombox';
+  function globeUiBoxes() {
+    const c = $('#globeCanvas').getBoundingClientRect(), out = [];
+    for (const el of document.querySelectorAll(UI_OVER)) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || getComputedStyle(el).opacity === '0') continue;
+      out.push([r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]);
+    }
+    return out;
+  }
+  // the wheel over an untouched globe scrolls the page; say once in a while how to zoom instead
+  let hintAt = 0;
+  function globeHint() {
+    const el = $('#zhint');
+    if (!el || Date.now() - hintAt < 8000) return;
+    hintAt = Date.now();
+    el.textContent = `Click the globe to zoom with the wheel · or hold ${MAC ? '⌘' : 'Ctrl'} and scroll`;
+    el.classList.add('on');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('on'), 2400);
   }
   function docForFeature(f) {
     if (!f) return null;
@@ -909,7 +1413,7 @@
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'tg tg-no'; b.textContent = '◎ Norway';
     b.title = 'Turn the globe to Norway: company sites, ships along the coast and the airlines';
-    b.addEventListener('click', () => { if (GLOBE) GLOBE.focus([12, 64], 2.7); });
+    b.addEventListener('click', () => { if (GLOBE) GLOBE.focus([14, 65], 6); });
     box.insertBefore(b, box.firstChild);
   }
   function renderLegend() {
@@ -1782,7 +2286,7 @@
             `<span class="r"><span class="faint">${esc(tk)} · dossier →</span></span></a>`).join('') + '</div>';
       }
       box.querySelectorAll('button.co-a').forEach((b) => b.addEventListener('click', () => {
-        if (GLOBE) { GLOBE.setOverlay('assets', true); GLOBE.focus([+b.dataset.lon, +b.dataset.lat], 2.4); }
+        if (GLOBE) { GLOBE.setOverlay('assets', true); GLOBE.focus([+b.dataset.lon, +b.dataset.lat], 14); }
         document.getElementById('globe').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
       }));
     }

@@ -145,10 +145,21 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   overlapping ones skipped (zoomed out: the ticker). Since the same evening the globe also draws **Ships** (cargo ships and tankers
   in Norwegian waters from the last 90 min of AIS samples, `api.ships_now`; ice = cargo, amber = tanker) and **Aircraft** (the
   Norwegian group white, Norse green, arrows along the track, `api.fleet_status?state=eq.flying`), each with its own toggle, and a
-  **◎ Norway** button that turns the globe to Norway (`GLOBE.focus([12, 64], 2.7)`). **Ships at the sites** (`api.asset_ship_calls`: identified cargo ships and tankers only, the rest
+  **◎ Norway** button that flies the globe to Norway (`GLOBE.focus([14, 65], 6)`). **Ships at the sites** (`api.asset_ship_calls`: identified cargo ships and tankers only, the rest
   counted as identifying; ⚓ n in the asset list) and **the fleets right now** under the airline table (`api.fleet_status`: flying /
   ground / silent per operator, aircraft silent ≥ 2 days with where they were last seen). Backend: ENEXT
   `worldintel/sources/company.py`, `sql/company_watch.sql`.
+  **Deep zoom** (2026-12-20):
+  - Range ×1–80. Wheel zoom after a click on the globe; ⌘/Ctrl + wheel and a trackpad pinch work any time. Also a
+    two-finger pinch, double-click, the `#zoombox` buttons (+ / − / ⌂, with a scale bar) and the +, −, 0 keys.
+  - Zooming goes toward the pointer, and the place under it stays put. Zoomed in, a drag carries the grabbed place.
+  - Land is world-atlas 110m / 50m / 10m, picked by km per pixel and fetched on first need. Big polygons are tiled,
+    and land on the near side goes through a 3 × 3-matrix fast path.
+  - Place names: `data/world/places.json`, from ENEXT `research/world/places.py`.
+  - Labels go by km per pixel and stay off the page's buttons (`globeUiBoxes`). `.hero.zoomed` hides the lede
+    (phones: the copy and the legend).
+  - Test hooks: `window.__globe` (`pick`, `detail`, `state`). Real-input test: ENEXT `research/world/globe_test.py`.
+  - Runbook: ENEXT `docs/world-intel.md` → Frontend.
 - `playbooks.html` + `assets/playbooks.js` — **Industry playbooks** (2026-12-19, ENEXT T-60; in the nav and ⌘K since 2026-12-20): one
   panel per industry (banks, shipping, seafood, energy, aluminium), one line per observable: its source, latest reading and
   date, the lead it should give, its test status with the task behind it, and a link to where it is drawn. Each line fetches
