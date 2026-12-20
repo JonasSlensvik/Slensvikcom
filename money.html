@@ -236,7 +236,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
               <div class="seg" id="moveYear" role="group" aria-label="Year you buy"></div><span class="saved-flag" id="moveSaved"></span></div>
             <div class="tiles" id="moveTiles"></div>
-            <div class="card" style="margin-top:10px"><div class="tbl-wrap" id="movePrices"></div><p class="why" id="moveWhy"></p></div>
+            <div class="card" style="margin-top:10px"><div class="tbl-wrap" id="moveYears"></div><div class="tbl-wrap" id="movePrices" style="margin-top:14px"></div><p class="why" id="moveWhy"></p></div>
           </div>
         </div>
       </section>
@@ -561,8 +561,10 @@
         { k: 'count_variable', label: 'Bank counts bonus + overtime', type: 'check', def: true },
         { k: 'yifan_gross', label: `${L('partner', 'Partner')}'s gross pay` }, { k: 'growth_jonas', label: 'Your raise per year %', pct: true },
         { k: 'growth_yifan', label: `${L('partner', 'Partner')}'s raise per year %`, pct: true }]],
-      ['Selling the flat', [{ k: 'og2_value', label: 'Sale price' }, { k: 'og2_mortgage', label: 'Mortgage to repay' },
+      ['Selling the flat', [{ k: 'og2_value', label: 'Sale price today' }, { k: 'og2_mortgage', label: 'Mortgage today' },
         { k: 'sell_pct', label: 'Agent + costs %', pct: true }, { k: 'extra_savings', label: 'Savings you add' }]],
+      ['Until you buy', [{ k: 'pre_save', label: 'You two save / month' }, { k: 'extra_mortgage', label: 'Extra on the mortgage / month' },
+        { k: 'house_growth', label: 'House prices per year %', pct: true }, { k: 'living_growth', label: 'Living costs grow per year %', pct: true }]],
       ['The new loan', [{ k: 'rate', label: 'Interest rate %', pct: true }, { k: 'doc_fee', label: 'Document fee % (0 for co-op)', pct: true },
         { k: 'student_balance', label: 'Your student loan' }, { k: 'yifan_debts', label: `${L('partner', 'Partner')}'s other debts` },
         { k: 'card_limits', label: 'Credit card limits' }]],
@@ -571,33 +573,44 @@
         { k: 'save_target', label: 'Saving you want to keep' }]],
     ], calcMove);
     S.move.year = S.move.year || 2027;
-    $('#moveYear').innerHTML = [2027, 2028, 2029].map((y) => `<button type="button" data-y="${y}" class="${S.move.year === y ? 'on' : ''}">Buy in ${y}</button>`).join('');
+    $('#moveYear').innerHTML = [2027, 2028, 2029, 2030, 2031].map((y) => `<button type="button" data-y="${y}" class="${S.move.year === y ? 'on' : ''}">Buy in ${y}</button>`).join('');
     $('#moveYear').onclick = (e) => { const y = +e.target.dataset.y; if (!y) return; S.move.year = y;
       [...$('#moveYear').children].forEach((b) => b.classList.toggle('on', +b.dataset.y === y)); calcMove(); saveState(); };
     $('#moveSaved').className = 'saved-flag st';
     calcMove();
   }
 
+  function weddingReserve() { // the wedding's all-in cost (both of you) less what the Wedding account already holds
+    const A = D.assume, W = S.wedding || {}, rate = W.cny_nok ?? A.cny_nok;
+    const total = (W.rows || A.wedding_rows).reduce((s, r) => s + (+r[1] || 0) * (r[2] === 'CNY' ? rate : 1) * (/minus|红包/i.test(r[0]) ? -1 : 1), 0);
+    return Math.max(0, total - A.wedding_saved);
+  }
   function moveModel(p, year) {
-    const t = Math.max(0, year - 2026);
-    const jF = p.jonas_fixed * Math.pow(1 + p.growth_jonas, t), jV = p.jonas_variable * Math.pow(1 + p.growth_jonas, t);
+    const A = D.assume, t = Math.max(0, year - 2026), r = p.rate;
+    const j0 = p.jonas_fixed + p.jonas_variable, jG = j0 * Math.pow(1 + p.growth_jonas, t);
     const yG = p.yifan_gross * Math.pow(1 + p.growth_yifan, t);
-    const pace = (D.mortgage.ye[2025] - D.mortgage.ye[2026]) || 100000;
-    const mortgage = Math.max(0, p.og2_mortgage - pace * t);
-    const student = Math.max(0, p.student_balance - (D.assume.student_paydown_year || 0) * t);
-    const equity = p.og2_value * (1 - p.sell_pct) - (D.assume.sell_fixed || 40000) - mortgage + p.extra_savings + p.save_target * 12 * t;
-    const fees = D.assume.buy_fixed || 15000;
-    const incomeBank = jF + (p.count_variable ? jV : 0) + yG;
+    const netOf = (g) => g * (1 - avgTax(g));
+    const jNet = A.jonas_net_month * netOf(jG) / netOf(j0);  // raises are taxed at the margin, so net grows slower than gross
+    const yNet = netOf(yG) / 12;
+    let mortgage = p.og2_mortgage;  // today's payment plus the extra, month by month
+    for (let i = 0; i < 12 * t; i++) mortgage = Math.max(0, mortgage - (A.og2_payment - (mortgage * r) / 12 + p.extra_mortgage));
+    const value = p.og2_value * Math.pow(1 + p.house_growth, t);
+    const student = Math.max(0, p.student_balance - (A.student_paydown_year || 0) * t);
+    const wedding = weddingReserve();
+    const equity = value * (1 - p.sell_pct) - (A.sell_fixed || 40000) - mortgage + p.extra_savings + p.pre_save * 12 * t - wedding;
+    const fees = A.buy_fixed || 15000;
+    const incomeBank = p.jonas_fixed * Math.pow(1 + p.growth_jonas, t) + (p.count_variable ? p.jonas_variable * Math.pow(1 + p.growth_jonas, t) : 0) + yG;
     const maxLoanDti = 5 * incomeBank - student - p.card_limits - p.yifan_debts;
-    const jNet = D.assume.jonas_net_month * Math.pow(1 + p.growth_jonas, t);
-    const yNet = (yG * (1 - avgTax(yG))) / 12;
-    const room = jNet + yNet - p.jonas_living - p.yifan_living - p.running_new - p.student_payment - p.save_target;
+    const living = (p.jonas_living + p.yifan_living) * Math.pow(1 + p.living_growth, t);
+    const room = jNet + yNet - living - p.running_new * Math.pow(1.03, t) - p.student_payment - p.save_target;
     const price = (Lo) => (Lo + equity - fees) / (1 + p.doc_fee);
     const ltvCap = (equity - fees) / (p.doc_fee + 0.1);
     const bank = Math.min(price(maxLoanDti), ltvCap);
-    const comfy = Math.min(price(loanFor(room, p.rate)), ltvCap, bank);
-    const stress = Math.min(price(loanFor(room, p.rate + 0.03)), ltvCap, bank);
-    return { t, equity, room, jNet, yNet, bank, comfy, stress, ceiling: Math.min(bank, stress), maxLoanDti, fees, incomeBank };
+    const comfy = Math.min(price(loanFor(room, r)), ltvCap, bank);
+    const stress = Math.min(price(loanFor(room, r + 0.03)), ltvCap, bank);
+    const ceiling = Math.min(bank, stress);
+    return { t, equity, room, jNet, yNet, bank, comfy, stress, ceiling, real: ceiling / Math.pow(1 + p.house_growth, t),
+      maxLoanDti, fees, incomeBank, mortgage, value, wedding };
   }
 
   function calcMove() {
@@ -606,7 +619,7 @@
       ['The bank allows', short(m.bank), `5 × ${short(m.incomeBank)} income, 10 % equity`],
       ['Fits your spending today', short(m.comfy), `at ${pct(p.rate, 2)}`],
       ['Still fits at +3 points', short(m.stress), `at ${pct(p.rate + 0.03, 2)} (the bank's stress test)`],
-      ['Plan on', short(m.ceiling), `equity ${short(m.equity)} · ${year}`],
+      ['Plan on', short(m.ceiling), `≈ ${short(m.real)} in today's prices · equity ${short(m.equity)}`],
     ].map(([k, v, d], i) => `<div class="tile ${i === 3 ? 'hero' : ''}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
     const prices = [];
     const lo = Math.max(5e6, Math.floor((m.ceiling - 2e6) / 5e5) * 5e5);
@@ -619,11 +632,15 @@
       return `<tr><td>${short(P)}</td><td>${kr(loan)}</td><td>${kr(pay)}</td><td>${kr(payS)}</td><td>${kr(left)}</td><td>${status(okBank && leftS >= 0, okBank && left >= 0)}</td></tr>`;
     });
     $('#movePrices').innerHTML = `<table><thead><tr><th>Price</th><th>Loan</th><th>A month (after tax)</th><th>… at +3 pts</th><th>Left over / month</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
-    const years = [2027, 2028, 2029].map((y) => [y, moveModel(p, y)]);
+    const years = [2027, 2028, 2029, 2030, 2031].map((y) => [y, moveModel(p, y)]);
+    $('#moveYears').innerHTML = `<table><thead><tr><th>Buy in</th><th>Your equity</th><th>Bank allows</th><th>Fits today's rate</th><th>Plan on</th><th>… in today's prices</th></tr></thead><tbody>` +
+      years.map(([y, x]) => `<tr${y === year ? ' style="font-weight:600"' : ''}><td>${y}</td><td>${short(x.equity)}</td><td>${short(x.bank)}</td><td>${short(x.comfy)}</td><td>${short(x.ceiling)}</td><td>${short(x.real)}</td></tr>`).join('') +
+      `</tbody></table>`;
     $('#moveWhy').innerHTML = `Left over = your two net incomes (<b class="num">${short(m.jNet)}</b> + <b class="num">${short(m.yNet)}</b> a month, ` +
       `${L('partner', 'partner')}'s estimated from gross) minus living costs, the new home's running costs, the student loan and the saving you keep. ` +
-      `Ceiling by year: ` + years.map(([y, x]) => `${y} <b class="num">${short(x.ceiling)}</b>`).join(' · ') +
-      `. Today the flat costs you two <b class="num">${kr(D.assume.og2_housing_month)}</b> a month in total.`;
+      `Equity = the flat sold at ${pct(p.house_growth)} a year minus the mortgage left (paid down ${kr(p.extra_mortgage)} extra a month), plus your savings, ` +
+      `minus <b class="num">${short(m.wedding)}</b> kept for the wedding (section 08). "In today's prices" divides by the same house-price growth, so the years compare. ` +
+      `Today the flat costs you two <b class="num">${kr(D.assume.og2_housing_month)}</b> a month in total.`;
   }
 
   let cabinGet = null;
@@ -696,6 +713,7 @@
         ['Saved so far', short(saved), 'the Wedding account'],
         ['Put aside a month', short(need), `${Math.round(months)} months to go`],
       ].map(([k, v, d], i) => `<div class="tile ${i === 3 ? 'hero' : ''}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+      if (moveGet) calcMove();  // the moving planner keeps the wedding money aside
     };
     $('#wedLede').textContent = `${A.wedding_date.split('-').reverse().join('.')} in Luoyang. A first guess to fill in together — ` +
       `banquet prices in Chinese hotels run from about 4,000 CNY a table; ask the hotel. Gifts (红包) can go in as a minus line.`;
