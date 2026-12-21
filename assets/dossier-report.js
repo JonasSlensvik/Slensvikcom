@@ -118,7 +118,7 @@
   // A card that forecasts a per-unit figure instead of EPS (SalMar's EBIT/kg, ENEXT T-54): its rows carry no EPS.
   const ncUnit = (n) => n && n.eps_mid == null ? (n.segments || []).find((sg) => /_KG$/.test(sg.key)) || null : null;
   const ncSegV = (sg, x) => /_KG$/.test(sg.key) ? (+x).toFixed(2) : mnok(+x);
-  function ncStrip(rows) {
+  function ncStrip(rows, axis = 'EPS') {   // axis: the unit the bars are in (EPS, or NOK/kg on a card without EPS)
     const vals = rows.flatMap((r) => [r.lo, r.hi, r.mid]).filter((v) => v != null && isFinite(v));
     if (!vals.length) return '';
     const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06 || 0.05;
@@ -127,7 +127,7 @@
       const rng = r.lo != null && r.hi != null ? `<i class="rng" style="left:${x(r.lo)}%;width:${(x(r.hi) - x(r.lo)).toFixed(2)}%;background:${r.fill}"></i>` : '';
       const mid = r.mid != null ? `<b class="mid" style="left:${x(r.mid)}%;background:${r.dot}"></b>` : '';
       return `<div class="rp-strip-row"><span class="lab">${r.label}</span><span class="trk">${rng}${mid}</span><span class="v">${r.text}</span></div>`;
-    }).join('')}<div class="rp-strip-axis"><span>${lo.toFixed(2)}</span><span>EPS</span><span>${hi.toFixed(2)}</span></div></div>`;
+    }).join('')}<div class="rp-strip-axis"><span>${lo.toFixed(2)}</span><span>${axis}</span><span>${hi.toFixed(2)}</span></div></div>`;
   }
   function ncSpark(hist) {
     const pts = hist.filter((h) => h.eps_mid != null);
@@ -174,7 +174,7 @@
       const gu = ncUnit(g);
       const verdict = g.surprise_pct == null ? 'no consensus captured yet'
         : Math.abs(+g.surprise_pct) < 5 ? 'in line with consensus' : +g.surprise_pct > 0 ? 'above consensus' : 'below consensus';
-      s += `<div class="rp-ncq"><div class="rp-h"><b>${esc(q)}</b><span>${g.report_date ? `report ${dLabel(g.report_date)} · ` : ''}built on ${esc(g.base || '')}</span></div>${ncStrip(rows)}
+      s += `<div class="rp-ncq"><div class="rp-h"><b>${esc(q)}</b><span>${g.report_date ? `report ${dLabel(g.report_date)} · ` : ''}built on ${esc(g.base || '')}</span></div>${ncStrip(rows, gu ? 'NOK/kg' : 'EPS')}
         <div class="rp-note">${gu ? `Operational EBIT ${mnok(+g.ebitda)} MNOK (${mnok(+g.ebitda_low)}–${mnok(+g.ebitda_high)}), ${esc(gu.name)} ${(+gu.low).toFixed(2)}–${(+gu.high).toFixed(2)}. Analysts publish no consensus for it, so there is nothing to beat yet.`
           : `${(g.segments || []).some((sg) => sg.key === 'NII') ? 'Pre-tax profit' : 'Adjusted EBITDA'} ${mnok(+g.ebitda)} MNOK (${mnok(+g.ebitda_low)}–${mnok(+g.ebitda_high)}), EPS ${(+g.eps_low).toFixed(2)}–${(+g.eps_high).toFixed(2)}: ${verdict}.${v.power ? ` With the fitted Nordic-power effect, ${(+v.power.eps_mid).toFixed(2)}.` : ''}`}</div>
         <details class="rp-seg"><summary>Segments and bridge</summary><div class="rp-list">${(g.segments || []).map((sg) =>

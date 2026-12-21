@@ -3131,7 +3131,7 @@ const ncQ = n => `${n.period} ${n.fiscal_year}`;
 const ncQkey = n => n.fiscal_year * 10 + +String(n.period).slice(1);
 const ncM = v => v == null || isNaN(v) ? '—' : (+v < 0 ? '−' : '') + Math.abs(Math.round(+v)).toLocaleString('en-GB');   // MNOK, thousands separators
 
-function drNcStrip(q, rows) {
+function drNcStrip(q, rows, axis = 'EPS, NOK') {   // axis: the unit of the bars (NOK/kg on a card without EPS)
   const vals = rows.flatMap(r => [r.lo, r.hi, r.mid]).filter(v => v != null && isFinite(v));
   if (!vals.length) return '';
   const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06 || 0.05;
@@ -3141,7 +3141,7 @@ function drNcStrip(q, rows) {
       ? `<i class="rng" style="left:${x(r.lo)}%;width:${(x(r.hi) - x(r.lo)).toFixed(2)}%;background:${r.fill}"></i>` : '';
     const mid = r.mid != null ? `<b class="mid" style="left:${x(r.mid)}%;background:${r.dot}"></b>` : '';
     return `<div class="dr-nc-row"><span class="lab">${r.label}</span><span class="trk">${rng}${mid}</span><span class="v">${r.text}</span></div>`;
-  }).join('')}<div class="dr-nc-axis"><span>${lo.toFixed(2)}</span><span>EPS, NOK</span><span>${hi.toFixed(2)}</span></div></div>`;
+  }).join('')}<div class="dr-nc-axis"><span>${lo.toFixed(2)}</span><span>${axis}</span><span>${hi.toFixed(2)}</span></div></div>`;
 }
 
 function drNcSpark(hist) {
@@ -3196,7 +3196,7 @@ function drNowcast(nc, attr, hist) {
     const verdict = g.surprise_pct == null ? 'no consensus captured yet'
       : Math.abs(+g.surprise_pct) < 5 ? 'in line with consensus' : +g.surprise_pct > 0 ? 'above consensus' : 'below consensus';
     s += `<div class="dr-nc-q"><div class="dr-nc-h"><b>${erEsc(q)}</b><span>${g.report_date ? `report ${erDate(g.report_date, false)} · ` : ''}built on ${erEsc(String(g.base || ''))}</span></div>` +
-      drNcStrip(q, rows) +
+      drNcStrip(q, rows, gu ? 'NOK/kg' : 'EPS, NOK') +
       (gu ? `<div class="note" style="margin-top:4px">Operational EBIT ${ncM(+g.ebitda)} MNOK (${ncM(+g.ebitda_low)}–${ncM(+g.ebitda_high)}), ` +
           `${erEsc(gu.name)} ${(+gu.low).toFixed(2)}–${(+gu.high).toFixed(2)}. Analysts publish no consensus for it, so there is nothing to beat yet.</div>`
         : `<div class="note" style="margin-top:4px">${(g.segments || []).some(sg => sg.key === 'NII') ? 'Pre-tax profit' : 'Adjusted EBITDA'} ${ncM(+g.ebitda)} MNOK (${ncM(+g.ebitda_low)}–${ncM(+g.ebitda_high)}), ` +
