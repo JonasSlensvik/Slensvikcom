@@ -266,7 +266,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   market cap, colour by 1D / 1M / YTD / 1Y / EPS revisions / target upside on an ice ↔ red ramp through grey (`--up`/`--down`/`--mid`,
   values saturate at each metric's `range`); sector medians; screens; the full table with eight column views (`VIEWS`, columns in `C`).
   Market caps marked `e` are estimates (DN has no close: Yahoo's close × the median of four quarters' net income ÷ EPS; T-80).
-  New per-stock data goes into the view as a column and onto this page (T-83), not only onto its own page. Test hook `window.Stocks`.
+  New per-stock work goes onto the dossier (one company) and the radar (one report); the view is where cross-sectional numbers
+  (peers, sector medians) come from. Test hook `window.Stocks`.
 - `money.html` — **Money** (2026-12-20), Jonas's own finances. **Unlisted and passcode-gated**: nothing links to it, `noindex,
   nofollow`, no `intel.css` / `intel.js` (no traffic beacon), and **the file holds no data — never put a personal number or
   name in it** (labels like the flat, family and company come from the data's `labels`). Everything comes from
