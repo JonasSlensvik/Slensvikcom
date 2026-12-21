@@ -259,8 +259,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   04 the call (his 6C gate × our drift score, Stereo rules v0.1) → 05 the method. Colours: banks.html's validated palette,
   Even `#cb7f00`, slensvik `#23a2d5`, derived `#c14489`. Extending to another of his names means a new `EVEN` lock; the bank
   maths (9.2, capital, levers) only fits banks.
-- `stocks.html` + `assets/stocks.js` — **Stocks** (2026-12-21), in the nav (2nd) and ⌘K: every Oslo-listed share on one page, the
-  overview the whole site feeds (Jonas: "a super good overview of Norwegian stocks"). One request: `api.stock_overview` (ENEXT
+- `stocks.html` + `assets/stocks.js` — **Stocks** (2026-12-21), **unlisted the same day** (Jonas: "not really seeing how the stocks
+  page adds value, why not use the radar and dossiers for that stuff?"): a generic screener; our edge belongs in the dossier and the
+  radar. Kept as a noindex page; its view `api.stock_overview` is the per-stock data layer those pages can use (peers, relative value). One request: `api.stock_overview` (ENEXT
   `sql/stock_overview.sql`, ~1 s, one row per stock). Market map = a squarified treemap (`Stocks.squarify`), sector → stock, area =
   market cap, colour by 1D / 1M / YTD / 1Y / EPS revisions / target upside on an ice ↔ red ramp through grey (`--up`/`--down`/`--mid`,
   values saturate at each metric's `range`); sector medians; screens; the full table with eight column views (`VIEWS`, columns in `C`).
