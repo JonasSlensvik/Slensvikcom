@@ -13,7 +13,7 @@
 <script src="assets/intel.js?v=20261220"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261221t68" defer></script>
+<script src="assets/world.js?v=20261221r1" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -250,6 +250,21 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .brief-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
 .brief-bar select { background: var(--bg2); color: var(--text2); border: 1px solid var(--border2); border-radius: 4px;
                     font: inherit; font-size: 10px; padding: 4px 8px; }
+
+/* ── headlines (T-69) ────────────────────────────────────────────────────── */
+.hl-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.hl { border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px; background: var(--panel); min-width: 0;
+      display: flex; flex-direction: column; gap: 6px; }
+.hl-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); }
+.hl-meta b { color: var(--ice); font-weight: 500; }
+.hl-meta span { text-align: right; }
+.hl-meta a, .brief-bar a { color: var(--text3); }
+.hl-t { margin: 0; font-size: 11px; line-height: 1.55; color: var(--text1); }
+.hl-t a { color: inherit; text-decoration: none; }
+.hl-t a:hover { text-decoration: underline; }
+.hl-topic { margin-top: auto; font-size: 9.5px; color: var(--text4); }
+@media (max-width: 1100px) { .hl-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .hl-strip { grid-template-columns: minmax(0, 1fr); } }
 
 /* ── regime ──────────────────────────────────────────────────────────────── */
 .regime-now { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -504,7 +519,7 @@ table.ht { width: 100%; border-collapse: collapse; }
   </header>
 
   <nav class="rail" id="rail" aria-label="Sections">
-    <a href="#globe">Globe</a><a href="#brief">Brief</a><a href="#regime">Regime</a><a href="#matrix">Matrix</a>
+    <a href="#globe">Globe</a><a href="#brief">Brief</a><a href="#headlines">Headlines</a><a href="#regime">Regime</a><a href="#matrix">Matrix</a>
     <a href="#rates">Rates</a><a href="#policy">Central banks</a><a href="#fx">FX</a><a href="#commodities">Commodities</a>
     <a href="#geopolitics">Geopolitics</a><a href="#shipping">Shipping</a><a href="#sanctions">Sanctions</a>
     <a href="#norway">Norway</a><a href="#companies">Companies</a><a href="#health">Data health</a>
@@ -556,6 +571,20 @@ table.ht { width: 100%; border-collapse: collapse; }
       <label class="muted" style="font-size:10px">Brief for <select id="briefDay" aria-label="Brief date"></select></label>
     </div>
     <div class="brief" id="briefGrid"><div class="empty" style="grid-column:1/-1">Loading brief …</div></div>
+  </section>
+
+  <!-- ═══ HEADLINES (T-69) ═══════════════════════════════════════════════ -->
+  <section class="sec" id="headlines">
+    <div class="sec-title">
+      <h2><span class="g">✦</span>Headlines</h2>
+      <p>The world news that could move markets, picked by a language model from Wikipedia's Current events and a few
+        macro news searches just before each What-changed brief, which may give a cause only through one of these.</p>
+    </div>
+    <div class="brief-bar">
+      <div class="asof" id="hlAsof">—</div>
+      <div class="muted" style="font-size:10px">Source: <a href="https://en.wikipedia.org/wiki/Portal:Current_events" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a> · Google News</div>
+    </div>
+    <div class="hl-strip" id="hlStrip"><div class="empty">Loading headlines …</div></div>
   </section>
 
   <!-- ═══ REGIME ═════════════════════════════════════════════════════════ -->

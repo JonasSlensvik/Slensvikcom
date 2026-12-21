@@ -2762,6 +2762,7 @@
     lazy('shipping', renderTankers);
     lazy('companies', renderCompanies);
     lazy('norway', renderSalmonCard);
+    lazy('headlines', renderHeadlines);
     // live refresh: the pipeline runs every 15 min — re-read every 5 while visible, and at once when a
     // backgrounded tab comes back (it used to wait for the next tick, showing hours-old data meanwhile)
     let lastLoad = Date.now();
@@ -2775,6 +2776,49 @@
     setInterval(() => { if (!document.hidden) { renderHeader(); renderHealth(); } }, 60 * 1000);
   }
   async function init2() { try { await loadCore(); renderAll(); } catch (e) { setTimeout(init2, 60000); } }
+
+  /* ═══ HEADLINES (T-69) ═══════════════════════════════════════════════════
+     api.world_headlines: Wikipedia's Current events (CC BY-SA 4.0) + macro Google News headlines. The strip shows the
+     newest pick set (DeepSeek's market-relevant items, chosen just before each What-changed brief); before the first
+     pick, the latest Wikipedia items in the market-facing sections. */
+  const WIKI_DAY = (d) => {
+    const t = new Date(d + 'T00:00:00Z');
+    return 'https://en.wikipedia.org/wiki/Portal:Current_events/' + t.getUTCFullYear() + '_' +
+      t.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }) + '_' + t.getUTCDate();
+  };
+  const hlUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : null);
+  async function renderHeadlines() {
+    const el = $('#hlStrip');
+    if (!el) return;
+    const cols = 'source,event_date,category,topic,text,url,outlet,published_at,pick_at,pick_rank,pick_note';
+    let rows = [], picked = false;
+    try {
+      const p = await api(`world_headlines?select=${cols}&pick_at=not.is.null&order=pick_at.desc,pick_rank.asc&limit=24`);
+      if (p.length) { picked = true; rows = p.filter((r) => r.pick_at === p[0].pick_at); }
+      else {
+        const cats = encodeURIComponent('("Business and economy","Armed conflicts and attacks","International relations","Disasters and accidents","Politics and elections")');
+        rows = await api(`world_headlines?select=${cols}&source=eq.wikipedia&category=in.${cats}&order=event_date.desc,first_seen.desc&limit=10`);
+      }
+    } catch (e) {
+      el.innerHTML = '<div class="empty">Headlines start with the next brief.</div>';
+      return;
+    }
+    if (!rows.length) { el.innerHTML = '<div class="empty">No headlines yet.</div>'; return; }
+    const when = picked ? new Date(rows[0].pick_at) : null;
+    $('#hlAsof').textContent = picked
+      ? 'Picked for the brief of ' + when.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' }) + ' Oslo'
+      : 'Latest items, not yet picked for a brief';
+    el.innerHTML = rows.map((r) => {
+      const wiki = r.source === 'wikipedia';
+      const url = hlUrl(r.url);
+      const note = r.pick_note ? r.pick_note.split(':')[0] : (r.category || '');
+      const from = wiki ? `${r.outlet ? esc(r.outlet) + ' · ' : ''}<a href="${esc(WIKI_DAY(r.event_date))}" target="_blank" rel="noopener">Wikipedia ${esc(r.event_date.slice(5))}</a>`
+                        : esc(r.outlet || 'Google News');
+      return `<article class="hl"><div class="hl-meta"><b>${esc(note)}</b><span>${from}</span></div>` +
+        `<p class="hl-t">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(r.text)}</a>` : esc(r.text)}</p>` +
+        (r.topic ? `<div class="hl-topic">${esc(r.topic)}</div>` : '') + '</article>';
+    }).join('');
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
