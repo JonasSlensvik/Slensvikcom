@@ -2219,9 +2219,11 @@
     const g = (rows || []).find((r) => r.variant === 'guided'); if (!g) return;
     const kg = (g.segments || []).find((s) => s.key === 'NO_EBIT_KG'), ssb = (rows || []).find((r) => r.variant === 'ssb_only');
     const kg2 = ssb && (ssb.segments || []).find((s) => s.key === 'NO_EBIT_KG');
+    const cs = (rows || []).find((r) => r.variant === 'contract'), kg3 = cs && (cs.segments || []).find((s) => s.key === 'NO_EBIT_KG');   // C′, ENEXT T-68
     if (!kg) return;
     el.innerHTML = `<b>What it says for SalMar's ${esc(g.period)} ${esc(g.fiscal_year)}:</b> Norway EBIT <b>${fmt(+kg.value, 2)} NOK/kg</b> ` +
-      `(${fmt(+kg.low, 2)}–${fmt(+kg.high, 2)})${kg2 ? `, ${fmt(+kg2.value, 2)} on the price alone` : ''}, about ${fmt(+g.ebitda, 0)} MNOK. ` +
+      `(${fmt(+kg.low, 2)}–${fmt(+kg.high, 2)})${kg2 ? `, ${fmt(+kg2.value, 2)} on the price alone` : ''}` +
+      `${kg3 ? ` and ${fmt(+kg3.value, 2)} with the guided contract share (C′, graded beside it)` : ''}, about ${fmt(+g.ebitda, 0)} MNOK. ` +
       `Recorded daily from this price until the report${g.report_date ? ` (${dLong(pDate(g.report_date))})` : ''}; analysts publish no EBIT/kg consensus to beat.`;
   }
 

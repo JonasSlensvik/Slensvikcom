@@ -113,8 +113,8 @@
 
   /* nowcast — EPS ranges against consensus on one scale, the daily record, "priced in?", segments and bridge
      (the drawer's drNowcast, with room to breathe) */
-  const NC_COL = { guided: 'var(--amber)', power: 'rgba(79,195,247,.95)', ssb_only: 'rgba(79,195,247,.95)' };
-  const NC_LAB = { guided: 'Nowcast', power: 'With power', ssb_only: 'Salmon price only' };
+  const NC_COL = { guided: 'var(--amber)', power: 'rgba(79,195,247,.95)', ssb_only: 'rgba(79,195,247,.95)', contract: 'rgba(186,140,255,.95)' };
+  const NC_LAB = { guided: 'Nowcast', power: 'With power', ssb_only: 'Salmon price only', contract: 'Contract share (C′)' };   // contract: SalMar's shadow row, ENEXT T-68
   // A card that forecasts a per-unit figure instead of EPS (SalMar's EBIT/kg, ENEXT T-54): its rows carry no EPS.
   const ncUnit = (n) => n && n.eps_mid == null ? (n.segments || []).find((sg) => /_KG$/.test(sg.key)) || null : null;
   const ncSegV = (sg, x) => /_KG$/.test(sg.key) ? (+x).toFixed(2) : mnok(+x);
@@ -163,7 +163,7 @@
       const g = v.guided || Object.values(v)[0], rows = [];
       if (g.consensus_eps != null) rows.push({ label: 'Consensus', lo: g.consensus_low != null ? +g.consensus_low : null, hi: g.consensus_high != null ? +g.consensus_high : null,
         mid: +g.consensus_eps, fill: 'rgba(255,255,255,.14)', dot: 'var(--text1)', text: `${(+g.consensus_eps).toFixed(2)}<small>${g.consensus_n || '?'} analysts</small>` });
-      for (const k of ['guided', 'power', 'ssb_only']) {
+      for (const k of ['guided', 'power', 'ssb_only', 'contract']) {
         const n = v[k]; if (!n) continue;
         const u = ncUnit(n);
         if (!u && n.eps_mid == null) continue;
