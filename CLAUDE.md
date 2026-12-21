@@ -259,6 +259,13 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   04 the call (his 6C gate × our drift score, Stereo rules v0.1) → 05 the method. Colours: banks.html's validated palette,
   Even `#cb7f00`, slensvik `#23a2d5`, derived `#c14489`. Extending to another of his names means a new `EVEN` lock; the bank
   maths (9.2, capital, levers) only fits banks.
+- `stocks.html` + `assets/stocks.js` — **Stocks** (2026-12-21), in the nav (2nd) and ⌘K: every Oslo-listed share on one page, the
+  overview the whole site feeds (Jonas: "a super good overview of Norwegian stocks"). One request: `api.stock_overview` (ENEXT
+  `sql/stock_overview.sql`, ~1 s, one row per stock). Market map = a squarified treemap (`Stocks.squarify`), sector → stock, area =
+  market cap, colour by 1D / 1M / YTD / 1Y / EPS revisions / target upside on an ice ↔ red ramp through grey (`--up`/`--down`/`--mid`,
+  values saturate at each metric's `range`); sector medians; screens; the full table with eight column views (`VIEWS`, columns in `C`).
+  Market caps marked `e` are estimates (DN has no close: Yahoo's close × the median of four quarters' net income ÷ EPS; T-80).
+  New per-stock data goes into the view as a column and onto this page (T-83), not only onto its own page. Test hook `window.Stocks`.
 - `money.html` — **Money** (2026-12-20), Jonas's own finances. **Unlisted and passcode-gated**: nothing links to it, `noindex,
   nofollow`, no `intel.css` / `intel.js` (no traffic beacon), and **the file holds no data — never put a personal number or
   name in it** (labels like the flat, family and company come from the data's `labels`). Everything comes from
