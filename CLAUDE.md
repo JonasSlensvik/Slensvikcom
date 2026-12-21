@@ -39,8 +39,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   Then, for companies with a nowcast card, "What the prices say" (`drNowcast`: EPS ranges against consensus per quarter;
   a card with no EPS, like SalMar's EBIT/kg since 2026-12-16, shows its `*_KG` segment instead (`ncUnit`, also in dossier-report.js),
   the daily record, "Priced in?" attribution, segments and bridge; ENEXT `api.nowcast_latest` / `nowcast_daily` /
-  `nowcast_attribution`, runbook `../ENEXT/docs/nowcast.md`), "why N", insider filings, analyst mix / targets /
-  actions, past graded reactions.
+  `nowcast_attribution`, runbook `../ENEXT/docs/nowcast.md`), then "The model" for companies with one (`drModel`: the
+  years against consensus, the value range, a link to the dossier's Model section; `api.model_latest`, T-85), "why N",
+  insider filings, analyst mix / targets / actions, past graded reactions.
   Deep link `radar.html#report=<ISIN>` opens it on load (handy for headless screenshots, with `?static=1`).
   portfolio.html still uses Lightweight Charts **4.2.3** (dossier.html moved to v5.2.1 on 2026-10-19). v5 changed the
   API (`addSeries(X, …)`, `createSeriesMarkers`), so migrate it deliberately.
@@ -70,7 +71,14 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   the radar's report drawer). Order: hero + KPIs → **The Report Ahead** (countdown ring, the earnings-risk box (radar v2,
   replaced the positioning dial on 2026-11-19), tiles, "Why ▼n?", the nowcast with daily record / "priced in?" / segments
   for card companies, v1's positioning evidence labelled retired, consensus and its
-  90-day drift, target range, rating mix, broker actions) → the **price tape** (Lightweight Charts v5.2.1: candles on
+  90-day drift, target range, rating mix, broker actions) → **The Model** (`assets/dossier-model.js`, 2026-12-21, T-85; hidden
+  without one, Hydro first: ENEXT `worldintel/models`, `api.model_latest` / `model_daily` / `model_grade` / `nowcast_grade`,
+  runbook `../ENEXT/docs/nowcast.md` → Models. KPI strip (the years, next 12 months, value on the own P/E band, net debt),
+  EPS by quarter (reported · nowcast · model, ranges, consensus, the nowcast's pre-report call), the years and the value as
+  strips, what-if sliders on the three drivers with the biggest 1σ EBITDA swing (recomputed in the page: Δ level ×
+  (1 − known share) × sens × `below.eps_per_mnok`; `paint()` once per variant, `update()` on every move so the slider keeps
+  the drag), segments by quarter with each quarter's bridge (top 8, the rest folded), every driver's path, below EBITDA and
+  net debt, the model's record and the nowcast's live one; variant switch from `meta.variants`) → the **price tape** (Lightweight Charts v5.2.1: candles on
   adjusted tape prices, Yahoo `price_history` back to 2010 as the pre-tape area, volume and short-interest panes, report
   bands from a series primitive — every report since 2024 with its reaction, the coming report, run-up, closed period —
   the radar's dark-pool days, signals, insiders, event ribbons, target rail; ranges TO REPORT / 3M … ALL) → **Road to the

@@ -3224,6 +3224,25 @@ function drNowcast(nc, attr, hist) {
   return s + `<div class="note">Built from the company's published sensitivities and guidance, applied every day to the prices on the World page (LME aluminium, alumina, premiums, currencies, Nordic power). Consensus is Yahoo's, captured daily. Graded when the report lands.</div>`;
 }
 
+/* the company model (ENEXT worldintel/models, api.model_latest; T-85): the years against consensus and the value range,
+   the full model on the dossier */
+function drModel(md, isin) {
+  const m = md.find(x => x.variant === 'guided') || md[0];
+  if (!m || !(m.years || []).length) return '';
+  const f2 = v => v == null || !isFinite(v) ? '—' : (+v).toFixed(2);
+  const rows = [];
+  for (const y of m.years) {
+    const gap = y.consensus_eps != null && +y.consensus_eps ? (y.eps - y.consensus_eps) / Math.abs(y.consensus_eps) * 100 : null;
+    rows.push({ label: `FY${y.fy} model`, lo: +y.eps_low, hi: +y.eps_high, mid: +y.eps, fill: 'color-mix(in srgb, var(--ice) 30%, transparent)', dot: 'var(--ice)',
+      text: `${f2(y.eps)}${gap != null ? `<small>${drPct(gap)}</small>` : ''}` });
+    if (y.consensus_eps != null) rows.push({ label: 'consensus', mid: +y.consensus_eps, dot: 'var(--text1)', text: `${f2(y.consensus_eps)}<small>${y.consensus_n || '?'} analysts</small>` });
+  }
+  const v = m.value || {}, own = v.own, h = (m.meta || {}).horizon || [];
+  return drNcStrip('', rows, 'EPS, NOK') +
+    `<div class="note" style="margin-top:4px">Next twelve months' EPS ${f2((m.ntm || {}).eps)}${own ? `; on its own P/E band worth ${Math.round(own.low)}–${Math.round(own.high)} NOK a share against ${f2(v.price)}` : ''}. ` +
+    `Quarters to ${erEsc(h[h.length - 1] || 'next year')}, drivers and what-ifs: <a href="dossier.html?isin=${encodeURIComponent(isin)}#secModel" style="color:var(--ice)">the full model →</a></div>`;
+}
+
 function drPast(past) {
   if (!past.length) return '<div class="empty">No graded reports yet — grading starts with reports since mid-June 2026.</div>';
   return `<div class="dr-list">${past.map(p => {
@@ -3249,7 +3268,7 @@ async function openReport(isin) {
   document.getElementById('drawerX').focus({ preventScroll: true });
   try { history.replaceState(null, '', '#report=' + isin); } catch (e) { /* file:// */ }
   const since = erIso(erAsof - 110), q = s => API(...s).catch(() => []);
-  const [px, si, ins, rec, cons, acts, past, ohlcv, nc, ncAttr, ncHist] = await Promise.all([
+  const [px, si, ins, rec, cons, acts, past, ohlcv, nc, ncAttr, ncHist, md] = await Promise.all([
     q(['daily_close_adj', `isin=eq.${isin}&trade_date=gte.${since}&select=trade_date,close,adj_close&order=trade_date.asc`]),
     q(['short_interest', `isin=eq.${isin}&position_date=gte.${erIso(erAsof - 150)}&select=position_date,short_pct&order=position_date.asc`]),
     q(['insider_trades', `isin=eq.${isin}&side=in.(BUY,SELL)&trade_date=gte.${erIso(erAsof - 130)}&select=trade_date,person_name,person_role,side,value,currency,raw_excerpt&order=trade_date.desc&limit=30`]),
@@ -3261,6 +3280,7 @@ async function openReport(isin) {
     q(['nowcast_latest', `isin=eq.${isin}`]),
     q(['nowcast_attribution', `isin=eq.${isin}&order=asof_date.desc&limit=1`]),
     q(['nowcast_daily', `isin=eq.${isin}&variant=eq.guided&select=asof_date,fiscal_year,period,eps_mid,consensus_eps&order=asof_date.asc&limit=600`]),
+    q(['model_latest', `isin=eq.${isin}&select=variant,years,ntm,value,meta`]),
   ]);
   if (drIsin !== isin) return;                    // another report was opened meanwhile
   const cw = Math.max(300, Math.min(592, document.getElementById('drawerBody').clientWidth || 592));
@@ -3279,6 +3299,7 @@ async function openReport(isin) {
          <span><i style="width:12px;height:8px;background:${lwc ? 'rgba(245,166,35,.22)' : 'repeating-linear-gradient(135deg,rgba(245,166,35,.35) 0 2px,transparent 2px 5px)'}"></i>closed period</span>
          ${lwc ? '<span><i style="width:3px;height:10px;background:rgba(245,166,35,.8)"></i>report day</span>' : ''}</div></div>` +
     (nc.length ? `<div class="dr-sec" id="drNowcast"><h4><span>What the prices say</span><small>nowcast from the prices we watch · against consensus</small></h4>${drNowcast(nc, ncAttr, ncHist)}</div>` : '') +
+    (md.length && drModel(md, isin) ? `<div class="dr-sec" id="drModel"><h4><span>The model</span><small>the years at today's prices · against consensus</small></h4>${drModel(md, isin)}</div>` : '') +
     `<div class="dr-sec"><h4><span>Short sellers</span><small>disclosed short interest, % of shares</small></h4>${lwc
       ? (siNow ? drKv('Latest disclosure', `${(+siNow.short_pct).toFixed(2)}% · ${erDate(siNow.position_date, false)}${r.si_change != null ? ` · ${erSigned(r.si_change, 2)} pp in the run-up` : ''}`) +
                  `<div class="note" style="margin-top:6px">The step line in the chart's bottom pane, on the same time axis as the price.</div>`
