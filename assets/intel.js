@@ -253,6 +253,7 @@
   /* ═══ ⌘K COMMAND PALETTE ═══════════════════════════════════════════════ */
 
   const K_PAGES = [
+    { kind: 'page', glyph: '▦', tick: 'STOCKS',      name: 'Stocks — every Oslo-listed share: map, sectors, valuation, revisions, reports', href: 'stocks.html' },
     { kind: 'page', glyph: '▣', tick: 'RADAR',       name: 'Radar — dark-flow conviction shortlist',    href: 'radar.html' },
     { kind: 'page', glyph: '▤', tick: 'PORTFOLIO',   name: 'Portfolio tracker — holdings & signals',    href: 'portfolio.html' },
     { kind: 'page', glyph: '◆', tick: 'GALTON',      name: 'Galton strategy — weekly long/short book',  href: 'galton.html' },
@@ -435,6 +436,7 @@
   /* ── site nav ── */
   const NAV_PAGES = [
     { href: 'index.html',        label: 'Terminal' },
+    { href: 'stocks.html',       label: 'Stocks' },
     { href: 'radar.html',        label: 'Radar' },
     { href: 'dark.html',         label: 'Dark pool' },
     { href: 'portfolio.html',    label: 'Portfolio' },

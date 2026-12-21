@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stocks · Slensvik</title>
+<meta name="description" content="Every Oslo-listed stock on one page: market map, sector medians, valuation, momentum, analyst revisions, the next report, positioning and OSINT coverage.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/intel.css">
+<script src="assets/intel.js?v=20261221s"></script>
+<script src="assets/stocks.js?v=20261221b" defer></script>
+<style>
+/* Stocks (2026-12-21) — page-local layer on assets/intel.css. Data: api.stock_overview (ENEXT sql/stock_overview.sql). */
+:root { --rail-h: 38px; --panel: rgba(11,15,23,0.72);
+        --up: #4fc3f7; --down: #f06060; --mid: #262d3a; --miss: #12161e; }   /* the map's diverging ramp: ice ↔ red via grey */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--rail-h) + 14px); }
+body { background: var(--bg0); color: var(--text2); font-family: var(--mono); font-size: 12px; line-height: 1.5;
+       min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.page { max-width: 1480px; margin: 0 auto; padding: 0 24px 72px; }
+.faint { color: var(--text4); }
+.up { color: var(--green); } .down { color: var(--red); }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 34px 0 20px; }
+.logo { font-family: var(--sans); font-weight: 800; font-size: 28px; letter-spacing: -0.5px; color: var(--text1); }
+.logo span { color: var(--ice); }
+.logo-sub { font-size: 10px; letter-spacing: 0.14em; color: var(--text3); text-transform: uppercase; margin-top: 4px; }
+.rail { position: sticky; top: 0; z-index: 40; margin: 0 -24px 18px; padding: 0 24px; height: var(--rail-h); display: flex;
+        align-items: center; gap: 2px; background: rgba(6,8,12,0.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+        overflow-x: auto; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail a { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text3); text-decoration: none;
+          padding: 5px 10px; border-radius: 4px; white-space: nowrap; }
+.rail a:hover { color: var(--text1); background: var(--bg3); }
+.rail .asof { margin-left: auto; font-size: 9.5px; color: var(--text4); letter-spacing: .08em; white-space: nowrap; padding-left: 12px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; margin: 6px 0 22px; align-items: end; }
+.intro h1 { font-family: var(--sans); font-size: 26px; color: var(--text1); font-weight: 700; letter-spacing: -0.3px; margin-bottom: 8px; }
+.intro p { color: var(--text3); max-width: 78ch; }
+.intro .tally { font-size: 11px; color: var(--text3); text-align: right; }
+.intro .tally b { color: var(--text1); font-size: 16px; }
+@media (max-width: 860px) { .intro { grid-template-columns: 1fr; } .intro .tally { text-align: left; } }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 26px; }
+.tile { background: var(--bg1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.tile .k { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); }
+.tile .v { font-family: var(--sans); font-size: 20px; font-weight: 700; color: var(--text1); margin-top: 4px; }
+.tile .d { font-size: 10.5px; color: var(--text3); margin-top: 2px; }
+section.ch { margin: 30px 0 0; }
+.ch-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.ch-h h2 { font-family: var(--sans); font-size: 18px; color: var(--text1); font-weight: 700; }
+.ch-h h2 .n { font-family: var(--mono); font-size: 10px; color: var(--text4); margin-right: 8px; font-weight: 400; }
+.ch-h p { color: var(--text3); max-width: 90ch; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--bg1); border: 1px solid var(--border); border-radius: 6px; padding: 2px; }
+.seg button { font: inherit; font-size: 10.5px; color: var(--text3); background: transparent; border: 0; border-radius: 4px; padding: 4px 9px; cursor: pointer; }
+.seg button:hover { color: var(--text1); }
+.seg button.on { background: var(--bg3); color: var(--text1); }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; position: relative; }
+#stMap { width: 100%; min-height: 420px; position: relative; }
+#stMap svg { display: block; }
+#stMap .sec-bg { fill: var(--bg0); }
+#stMap .sec-t { fill: var(--text3); font-size: 9.5px; letter-spacing: .1em; font-family: var(--mono); }
+#stMap .tile rect { stroke: var(--bg0); stroke-width: 1; transition: filter .1s; }
+#stMap .tile:hover rect { filter: brightness(1.35); }
+#stMap .tk { fill: #f4f7fb; font-family: var(--mono); font-weight: 600; text-anchor: middle; pointer-events: none; }
+#stMap .tv { fill: rgba(244,247,251,.82); font-family: var(--mono); text-anchor: middle; pointer-events: none; }
+#stMap .empty { padding: 40px; color: var(--text3); }
+.legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 10.5px; color: var(--text3); }
+.legend .ramp { width: 180px; height: 9px; border-radius: 2px; background: linear-gradient(90deg, var(--down), var(--mid) 50%, var(--up)); }
+.legend .miss { display: inline-flex; align-items: center; gap: 5px; } .legend .miss i { width: 12px; height: 9px; background: var(--miss); border: 1px solid var(--border); }
+#stTip { position: absolute; z-index: 30; width: 250px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+         box-shadow: 0 8px 28px rgba(0,0,0,.45); pointer-events: none; font-size: 11px; color: var(--text2); }
+#stTip b { color: var(--text1); }
+#stTip .tg { display: grid; grid-template-columns: auto auto; gap: 2px 10px; margin-top: 6px; }
+#stTip .tg span { color: var(--text3); } #stTip .tg b { text-align: right; font-weight: 500; }
+table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.t th { position: sticky; top: 0; background: var(--bg2); color: var(--text3); font-weight: 500; font-size: 10px; letter-spacing: .06em;
+             text-transform: uppercase; text-align: right; padding: 7px 8px; cursor: pointer; white-space: nowrap; border-bottom: 1px solid var(--border); }
+table.t th.on { color: var(--ice); }
+table.t th:first-child, table.t td:first-child, table.t th.l, table.t td.l { text-align: left; }
+table.t td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; color: var(--text2); }
+table.t tbody tr:hover td { background: var(--bg3); }
+table.t td a { text-decoration: none; color: var(--text1); }
+table.t td .nm { color: var(--text2); max-width: 26ch; display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+table.t sup { color: var(--amber); margin-left: 2px; cursor: help; }
+.rp { display: inline-block; min-width: 18px; text-align: center; border-radius: 3px; padding: 0 4px; }
+.rp0 { color: var(--text3); } .rp1 { background: var(--amber-dim); color: var(--amber); } .rp2, .rp3 { background: var(--red-dim); color: var(--red); }
+.tbl-wrap { overflow-x: auto; }
+.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+.scr { background: var(--bg1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.scr h3 { font-family: var(--sans); font-size: 14px; color: var(--text1); font-weight: 700; }
+.scr .sub { font-size: 10px; color: var(--text3); margin: 2px 0 8px; }
+.scr ol { list-style: none; display: grid; gap: 2px; }
+.scr li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+.scr li a { text-decoration: none; display: flex; gap: 8px; min-width: 0; }
+.scr li a b { color: var(--text1); min-width: 6ch; }
+.scr li a span { color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr li em { font-style: normal; color: var(--text1); white-space: nowrap; }
+.scr li em.up { color: var(--green); } .scr li em.down { color: var(--red); }
+.tctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.tctl input, .tctl select { font: inherit; font-size: 11px; color: var(--text1); background: var(--bg1); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+.tctl input { width: 190px; }
+.tctl .count { margin-left: auto; color: var(--text3); font-size: 10.5px; }
+.method { color: var(--text3); font-size: 11px; display: grid; gap: 6px; max-width: 110ch; }
+.method b { color: var(--text2); }
+@media (max-width: 640px) { .page { padding: 0 16px 60px; } .rail { margin: 0 -16px 14px; padding: 0 16px; } .tctl input { width: 100%; } .tctl .count { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <div class="logo">Slensvik<span>stocks</span></div>
+      <div class="logo-sub">Every Oslo-listed share · one page</div>
+    </div>
+    <div data-intel-nav></div>
+  </header>
+
+  <nav class="rail" aria-label="Sections">
+    <a href="#map">Map</a><a href="#sectors">Sectors</a><a href="#screens">Screens</a><a href="#table">All stocks</a><a href="#method">How</a>
+    <span class="asof" id="stAsof"></span>
+  </nav>
+
+  <div class="intro">
+    <div>
+      <h1>The whole market, side by side.</h1>
+      <p>Size, momentum, valuation and quality in NOK, what the analysts expect and how that is moving, the next report and
+        its earnings risk, short interest and insiders, and how much of our open-data intelligence reaches each company.
+        Every tile and row opens the company's dossier.</p>
+    </div>
+    <div class="tally" id="stTally"></div>
+  </div>
+
+  <div class="tiles" id="stTiles"></div>
+
+  <section class="ch" id="map">
+    <div class="ch-h">
+      <h2><span class="n">01</span>Market map</h2>
+      <div class="seg" id="stMetric" role="group" aria-label="Colour the map by"></div>
+    </div>
+    <div class="panel"><div id="stMap"></div><div id="stTip" hidden></div>
+      <div class="legend" id="stMapLegend"></div></div>
+  </section>
+
+  <section class="ch" id="sectors">
+    <div class="ch-h"><h2><span class="n">02</span>Sectors</h2><p>Medians across each sector's stocks; click a heading to sort.</p></div>
+    <div class="panel tbl-wrap" id="stSectors"></div>
+  </section>
+
+  <section class="ch" id="screens">
+    <div class="ch-h"><h2><span class="n">03</span>What stands out</h2><p>Short lists from the same table. Context, not calls.</p></div>
+    <div class="screens" id="stScreens"></div>
+  </section>
+
+  <section class="ch" id="table">
+    <div class="ch-h"><h2><span class="n">04</span>All stocks</h2><div class="seg" id="stViews" role="group" aria-label="Columns"></div></div>
+    <div class="tctl">
+      <input id="stSearch" type="search" placeholder="Ticker or company" aria-label="Search">
+      <select id="stSector" aria-label="Sector"></select>
+      <select id="stSize" aria-label="Size"><option value="">All sizes</option><option value="L">Large ≥ 10 bn</option><option value="M">Mid 1–10 bn</option><option value="S">Small &lt; 1 bn</option></select>
+      <span class="count" id="stCount"></span>
+    </div>
+    <div class="panel tbl-wrap" id="stTable"></div>
+  </section>
+
+  <section class="ch" id="method">
+    <div class="ch-h"><h2><span class="n">05</span>How it's built</h2></div>
+    <div class="method">
+      <div><b>One table.</b> <code>api.stock_overview</code> joins our daily data into one row per stock: DN's daily close and market
+        cap (Yahoo's close where DN has none, with the market cap estimated as net income ÷ EPS × price, marked <sup>e</sup>),
+        Yahoo's statements and analyst consensus, Finanstilsynet's short register, NewsWeb insider filings, the report calendar and
+        the radar's earnings risk, and our nowcasts and tracked company assets.</div>
+      <div><b>Money is in NOK.</b> Statements and estimates in USD, EUR, SEK, CAD, CHF, GBP or DKK are converted at the latest rate on
+        the World page. Trailing figures are the last four reported quarters, and only when all four are there.</div>
+      <div><b>Returns</b> are dividend-adjusted (Yahoo). <b>EPS revisions</b> are the change in the next fiscal year's consensus EPS over
+        30 or 90 days. <b>Target upside</b> is the mean analyst target against today's price. <b>Risk points</b> are the radar's
+        earnings risk (0–3; weak momentum, a bad last report, peers that already rallied).</div>
+      <div><b>Not advice.</b> A map of what is visible, for us to argue with. The calls live elsewhere and are graded.</div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
