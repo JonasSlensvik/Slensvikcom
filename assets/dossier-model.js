@@ -33,8 +33,13 @@
   const short = (l) => String(l || '').replace(/\s*\([^)]*\)/g, '').split(',')[0].trim();
   const COL = { rep: 'rgba(164,173,191,.42)', now: 'var(--amber)', model: 'var(--ice)', cons: 'var(--text1)', wi: 'var(--purple)' };
 
-  const S = { rows: {}, variant: null, shifts: {}, sel: null, acts: new Map(), grade: [], ngrade: [], cal: [], hist: [], price: null, isin: null };
+  const S = { rows: {}, variant: null, shifts: {}, sel: null, acts: new Map(), grade: [], ngrade: [], cal: [], hist: [], price: null, isin: null, yrep: [] };
   const row = () => S.rows[S.variant];
+  // the measure in the model's ebitda slot: adjusted EBITDA (Hydro) or operational EBIT (seafood, meta.metric)
+  const mName = (r) => { const m = ((r && r.meta) || {}).metric; return m ? m.replace(/\s*\(.*\)\s*$/, '').replace(/^./, (c) => c.toUpperCase()) : 'Adjusted EBITDA'; };
+  const mWord = (r) => /EBITDA/.test(mName(r)) ? 'EBITDA' : /EBIT/.test(mName(r)) ? 'EBIT' : 'EBITDA';
+  const vLabel = (r, k) => { const v = ((r.meta || {}).variants || []).find((x) => x[0] === k); return (v ? v[1] : k).split(' instead')[0].replace(/\s*\(T-\d+\)/g, ''); };
+  const valueBand = (D) => D.own ? ['own P/E band', D.own] : D.peers ? ['sector forward P/E', D.peers] : null;
 
   /* ── drivers, grouped by the series behind them (Hydro's alumina enters twice: into the smelters and sold) ── */
   function groups(r) {
@@ -98,7 +103,8 @@
         `${fin(y.consensus_eps) ? `consensus ${num(y.consensus_eps, 2)} ${pctSpan(gap)}` : 'no consensus'} · ${y.quarters_actual ? `${y.quarters_actual} reported + model` : `${num(+y.eps_low + y.d, 2)}–${num(+y.eps_high + y.d, 2)}`}`]);
     }
     k.push(['Next 12 months EPS', num(D.ntm, 2) + tag, `${esc((r.ntm.quarters || [])[0] || '')} – ${esc((r.ntm.quarters || []).slice(-1)[0] || '')}${price && D.ntm > 0 ? ` · P/E ${num(price / D.ntm, 1)}× at ${num(price, 2)}` : ''}`]);
-    if (D.own) k.push(['Value · own P/E band', `${num(D.own.low, 0)}–${num(D.own.high, 0)}${tag}`, `mid ${num(D.own.mid, 0)} vs ${num(price, 2)} ${pctSpan(vsPct(D.own.mid, price))}`]);
+    const vb = valueBand(D);
+    if (vb) k.push([`Value · ${vb[0]}`, `${num(vb[1].low, 0)}–${num(vb[1].high, 0)}${tag}`, `mid ${num(vb[1].mid, 0)} vs ${num(price, 2)} ${pctSpan(vsPct(vb[1].mid, price))}`]);
     const nd = (r.net_debt || []).slice(-1)[0], nd0 = (r.below || {}).net_debt;
     if (nd) k.push([`Net debt · end ${nd.fy}`, bn(nd.net_debt), `from ${bn(nd0)} at the last report`]);
     return `<div class="kpi-strip md-kpis">${k.map(([l, v, s]) => `<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${s}</div></div>`).join('')}</div>`;
@@ -109,7 +115,9 @@
     const f0 = qk(r.quarters[0].fy, r.quarters[0].period);
     const rep = [...S.acts.values()].filter((a) => qk(a.fy, a.period) < f0 && fin(a.adj_eps)).sort((a, b) => qk(a.fy, a.period) - qk(b.fy, b.period)).slice(-nRep);
     const ng = (fy, p) => S.ngrade.find((g) => g.fiscal_year === fy && g.period === p && g.variant === S.variant) || S.ngrade.find((g) => g.fiscal_year === fy && g.period === p);
-    const cols = rep.map((a) => ({ fy: a.fy, period: a.period, kind: 'reported', eps: +a.adj_eps, ebitda: a.adj_ebitda, at: a.reported_at, g: ng(a.fy, a.period) }));
+    let cols = rep.map((a) => ({ fy: a.fy, period: a.period, kind: 'reported', eps: +a.adj_eps, ebitda: a.adj_ebitda, at: a.reported_at, g: ng(a.fy, a.period) }));
+    if (cols.length < 2) cols = S.yrep.filter((y) => qk(y.fy, y.period) < f0).slice(-nRep).map((y) => ({ fy: y.fy, period: y.period, kind: 'reported',
+      eps: y.eps, at: y.at, yahoo: y, g: ng(y.fy, y.period) }));
     r.quarters.forEach((q, i) => cols.push({ fy: q.fy, period: q.period, kind: q.kind, eps: +q.eps, lo: +q.eps_low, hi: +q.eps_high, ebitda: q.ebitda,
       elo: q.low, ehi: q.high, cons: fin(q.consensus_eps) ? +q.consensus_eps : null, bridge: q.eps_bridge, wi: active() ? +q.eps + wi[i].eps : null, i }));
     return cols;
@@ -158,9 +166,10 @@
   }
   function tip(c, r) {
     const head = `<b>${qLab(c.fy, c.period)}</b> · ${c.kind === 'reported' ? `reported ${dLabel(c.at)}` : c.kind === 'nowcast' ? 'nowcast, the next report' : 'model'}`;
-    if (c.kind === 'reported') return `${head}<br>Adjusted EPS <b>${num(c.eps, 2)}</b><br>Adjusted EBITDA ${num(c.ebitda)} MNOK` +
+    if (c.kind === 'reported' && c.yahoo) return `${head}<br>Reported EPS <b>${num(c.eps, 2)}</b> <small>(Yahoo${c.yahoo.fx ? `: ${esc(c.yahoo.ccy)} ${num(c.yahoo.raw, 2)} at today's ${esc(c.yahoo.ccy)}/NOK ${num(c.yahoo.fx, 2)}` : ''})</small>`;
+    if (c.kind === 'reported') return `${head}<br>Adjusted EPS <b>${num(c.eps, 2)}</b><br>${mName(r)} ${num(c.ebitda)} MNOK` +
       (c.g ? `<br>Nowcast frozen ${dLabel(c.g.frozen_asof)}: ${num(c.g.nowcast_eps, 2)}<br>Consensus then: ${num(c.g.consensus_eps, 2)}` : '');
-    return `${head}<br>EPS <b>${num(c.eps, 2)}</b> (${num(c.lo, 2)}–${num(c.hi, 2)})<br>P&amp;L bridge ${num(c.bridge, 2)}<br>Adjusted EBITDA ${num(c.ebitda)} MNOK (${num(c.elo)}–${num(c.ehi)})` +
+    return `${head}<br>EPS <b>${num(c.eps, 2)}</b> (${num(c.lo, 2)}–${num(c.hi, 2)})<br>P&amp;L bridge ${num(c.bridge, 2)}<br>${mName(r)} ${num(c.ebitda)} MNOK (${num(c.elo)}–${num(c.ehi)})` +
       `<br>Consensus ${c.cons != null ? num(c.cons, 2) : 'none published'}${c.wi != null ? `<br><span style="color:var(--purple)">What-if ${num(c.wi, 2)} (${sgn(c.wi - c.eps, 2)})</span>` : ''}`;
   }
 
@@ -208,7 +217,10 @@
     const td = (c, v, dp = 0) => `<td class="num${c.kind !== 'reported' && S.sel === c.i ? ' sel' : ''}">${num(v, dp)}</td>`;
     let s = `<div class="md-tbl-wrap"><table class="rp-tbl md-tbl"><thead><tr><th>MNOK</th>${th}</tr></thead><tbody>`;
     for (const [k, name] of segs) s += `<tr><td class="nm">${esc(name)}</td>${cs.map((c) => td(c, c.seg(k))).join('')}</tr>`;
-    s += `<tr class="tot"><td class="nm">Adjusted EBITDA</td>${cs.map((c) => td(c, c.ebitda)).join('')}</tr>`;
+    s += `<tr class="tot"><td class="nm">${esc(mName(r))}</td>${cs.map((c) => td(c, c.ebitda)).join('')}</tr>`;
+    const ccy = (r.meta || {}).reported_currency || 'NOK', has = (k) => r.quarters.some((q) => fin(q[k]));
+    const qline = (k, label, dp) => has(k) ? `<tr><td class="k">${label}</td>${cs.map((c) => c.kind === 'reported' ? '<td></td>' : td(c, r.quarters[c.i][k], dp)).join('')}</tr>` : '';
+    s += qline('harvest_kt', 'Harvest, thousand tonnes', 1) + qline('ebit_kg', `EBIT per kg, ${esc(ccy)}`, 2) + qline('ssb', 'Salmon price (SSB), NOK/kg', 2);
     s += `<tr class="tot"><td class="nm">EPS, NOK</td>${cs.map((c) => td(c, c.eps, 2)).join('')}</tr>`;
     s += `<tr><td class="k">EPS via the P&amp;L bridge</td>${cs.map((c) => c.kind === 'reported' ? '<td></td>' : td(c, c.bridge, 2)).join('')}</tr>`;
     s += `<tr><td class="k">Consensus EPS</td>${cs.map((c) => c.kind === 'reported' ? '<td></td>' : td(c, c.cons, 2)).join('')}</tr>`;
@@ -230,7 +242,7 @@
     };
     const rest = its.slice(8), rows = its.slice(0, 8).map(one).join('') + (rest.length
       ? `<details class="md-more"><summary>${rest.length} smaller item${rest.length > 1 ? 's' : ''}, ${sgn(rest.reduce((t, x) => t + x.mnok, 0))} MNOK together</summary>${rest.map(one).join('')}</details>` : '');
-    return `<div class="md-bridge"><div class="rp-h"><b>What moves ${qLab(q.fy, q.period)}</b><span>from ${esc(prev)}${prevE != null ? ` (${num(prevE)} MNOK)` : ''} to ${num(q.ebitda)} MNOK adjusted EBITDA · MNOK${i === 0 ? ' · the nowcast: guidance, prices and judgment, each with its basis' : ' · the model: price changes, seasonality, one-offs reversed'}</span></div>${rows || '<div class="empty-note">No items.</div>'}</div>`;
+    return `<div class="md-bridge"><div class="rp-h"><b>What moves ${qLab(q.fy, q.period)}</b><span>from ${esc(prev)}${prevE != null ? ` (${num(prevE)} MNOK)` : ''} to ${num(q.ebitda)} MNOK ${esc(mName(r).toLowerCase())} · MNOK${q.kind === 'nowcast' ? ' · the nowcast: guidance, prices and judgment, each with its basis' : ' · the model: price changes, seasonality, one-offs reversed'}</span></div>${rows || '<div class="empty-note">No items.</div>'}</div>`;
   }
 
   /* ── drivers and what-ifs ── */
@@ -242,7 +254,7 @@
       return `<div class="md-wi-card"><div class="h"><span>${esc(g.label)}</span><small>${num(g.latest, g.latest < 20 ? 3 : 0)} ${esc(g.unit)} · ${dLabel(g.last_obs)}</small></div>
         <input type="range" min="${-g.range}" max="${g.range}" step="1" value="${Math.round(s * 100)}" data-g="${esc(g.key)}" aria-label="${esc(g.label)}, change from today's level in percent">
         <div class="rd"></div>
-        <div class="ef">+10 % → ${sgn(g.per10)} MNOK EBITDA a quarter${dFy != null ? ` · FY${fyN.fy} EPS ${sgn(dFy, 2)}` : ''} · 1σ a quarter ±${num(g.swing)} MNOK${g.guided ? ` · next quarter guided (${num(g.guided[1], 0)}–${num(g.guided[2], 0)})` : ''}</div></div>`;
+        <div class="ef">+10 % → ${sgn(g.per10)} MNOK ${mWord(r)} a quarter${dFy != null ? ` · FY${fyN.fy} EPS ${sgn(dFy, 2)}` : ''} · 1σ a quarter ±${num(g.swing)} MNOK${g.guided ? ` · next quarter guided (${num(g.guided[1], 0)}–${num(g.guided[2], 0)})` : ''}</div></div>`;
     }).join('')}</div>`;
   }
   function driverTable(r, G) {
@@ -259,10 +271,11 @@
   function belowBlock(r) {
     const b = r.below || {}, kv = (l, v) => `<div class="rp-kv"><span>${l}</span><b>${v}</b></div>`;
     const nd = (r.net_debt || []).map((x) => `<span><small>${qShort(x.fy, x.period)}</small>${bn(x.net_debt)}</span>`).join('');
-    return kv('D&amp;A a quarter', `${num(b.da)} MNOK`) + kv('Financial items a quarter', `${num(b.fin)} MNOK`) + kv('Tax rate', `${num(100 * b.tax_rate, 1)}%`) +
-      kv("Owners' share of net income", `${num(100 * b.ni_share, 1)}%`) + kv('Shares', `${num(b.shares)} m`) + kv('Capex a quarter', `${num(b.capex)} MNOK`) +
-      kv('EBITDA → EPS', `+1,000 MNOK = ${sgn(1000 * (+b.eps_per_mnok || 0), 2)} NOK`) +
-      `<div class="rp-note">${esc(b.basis || '')}; last statement ${esc(b.last_q || '—')}. Net debt from ${bn(b.net_debt)}: EBITDA + financial items − tax + capex − dividends (paid in the month they were paid last year).</div>` +
+    const ebit = mWord(r) === 'EBIT';
+    return (ebit && !+b.da ? '' : kv('D&amp;A a quarter', `${num(b.da)} MNOK`)) + kv('Financial items a quarter', `${num(b.fin)} MNOK`) + kv('Tax rate', `${num(100 * b.tax_rate, 1)}%`) +
+      kv("Owners' share of net income", `${num(100 * b.ni_share, 1)}%`) + kv('Shares', `${num(b.shares)} m`) + (fin(b.capex) ? kv('Capex a quarter', `${num(b.capex)} MNOK`) : '') +
+      kv(`${mWord(r)} → EPS`, `+1,000 MNOK = ${sgn(1000 * (+b.eps_per_mnok || 0), 2)} NOK`) +
+      `<div class="rp-note">${esc(b.basis || '')}; last statement ${esc(b.last_q || '—')}. Net debt from ${bn(b.net_debt)}: ${mWord(r)} + financial items − tax${fin(b.capex) ? ' + capex' : ''} − dividends (paid in the month they were paid last year).</div>` +
       (nd ? `<div class="rp-drift md-nd">${nd}</div>` : '');
   }
   function recordBlock(r) {
@@ -292,15 +305,16 @@
   /* ── assembly: paint() once per variant; update() on every slider move or column pick (the sliders stay put) ── */
   function paint() {
     const r = row(); if (!r) return;
-    const G = groups(r), vars = Object.keys(S.rows);
-    const lab = (k) => { const v = ((r.meta || {}).variants || []).find((x) => x[0] === k); return v ? v[1].split(' instead')[0] : k; };
+    const G = groups(r), order = ((r.meta || {}).variants || []).map((x) => x[0]);
+    const vars = Object.keys(S.rows).sort((a, b) => (a === 'guided' ? -1 : b === 'guided' ? 1 : order.indexOf(a) - order.indexOf(b)));
+    const lab = (k) => vLabel(r, k), nG = Math.min(3, G.length);
     $('mdBody').innerHTML = `<div class="md-top"><div class="md-lede" id="mdLede"></div>${vars.length > 1 ? `<div class="md-seg" role="group" aria-label="Model variant">${vars.map((k) => `<button data-v="${esc(k)}" class="${k === S.variant ? 'on' : ''}" aria-pressed="${k === S.variant}">${esc(lab(k))}</button>`).join('')}</div>` : ''}</div>
       <div id="mdKpis"></div><div class="md-legend" id="mdLegend"></div><div class="md-chart" id="mdChart"></div>
       <div class="md-cols"><div><div class="rp-sub-h">The years</div><div id="mdYears"></div></div><div><div class="rp-sub-h">Value</div><div id="mdValue"></div></div></div>
-      <div class="rp-sub-h">What-if · the three prices that swing EBITDA most</div>${whatIfCards(r, G)}<div class="md-wi-res" id="mdWiRes"></div>
+      <div class="rp-sub-h">What-if · ${nG === 1 ? `the price that swings ${mWord(r)}` : `the ${nG === 2 ? 'two' : 'three'} prices that swing ${mWord(r)} most`}</div>${whatIfCards(r, G)}<div class="md-wi-res" id="mdWiRes"></div>
       <div class="rp-sub-h">Segments by quarter <small style="text-transform:none;letter-spacing:.03em;color:var(--text4)">· pick a forecast quarter to see what moves it</small></div><div id="mdSeg"></div>
       <div class="rp-sub-h">Every driver</div>${driverTable(r, G)}
-      <div class="md-cols"><div><div class="rp-sub-h">Below EBITDA · net debt</div>${belowBlock(r)}</div><div><div class="rp-sub-h">The record</div>${recordBlock(r)}</div></div>
+      <div class="md-cols"><div><div class="rp-sub-h">Below ${mWord(r)} · net debt</div>${belowBlock(r)}</div><div><div class="rp-sub-h">The record</div>${recordBlock(r)}</div></div>
       <div class="rp-note">How it works: quarter 1 is the nowcast (the company's guidance, its published sensitivities applied to the World page's prices, judgment where nothing prices a segment, each with its basis). Later quarters roll the same bridge with today's prices held flat, each segment's usual seasonal change and the next quarter's one-offs reversed; EPS through the company's fitted EBITDA→EPS lines, with an explicit P&amp;L bridge beside it. Value: next twelve months' EPS × the company's own P/E at its quarter-ends over five years (25th–75th percentile) and × its sector's forward P/E. Frozen every day, graded on each report. Model ${esc(r.model_version)}, card ${esc(r.card_version)}, run ${dLabel(r.asof_date)}.</div>`;
     update();
   }
@@ -310,10 +324,13 @@
     const fyN = D.years.slice(-1)[0], gapN = fyN ? vsPct(fyN.eps_w, fyN.consensus_eps) : null;
     $('mdLede').innerHTML = fyN ? `${on ? 'With the moves below' : "At today's prices"} ${esc((r.meta || {}).name || r.ticker)} earns <b>${num(fyN.eps_w, 2)}</b> a share in ${fyN.fy}` +
       `${fin(fyN.consensus_eps) ? `, ${gapN < 0 ? 'below' : 'above'} the analysts' ${num(fyN.consensus_eps, 2)} (${pctSpan(gapN)})` : ''}. ` +
-      `${D.own ? `On its own P/E band that is worth <b>${num(D.own.low, 0)}–${num(D.own.high, 0)}</b> NOK a share, against ${num(price, 2)}.` : ''}` : '';
+      `${valueBand(D) ? `On ${D.own ? 'its own P/E band' : "its sector's forward P/E"} that is worth <b>${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}</b> NOK a share, against ${num(price, 2)}.` : ''}` : '';
     $('mdKpis').innerHTML = kpis(r, D);
-    $('mdLegend').innerHTML = `<span><i style="background:${COL.rep}"></i>Reported</span><span><i style="background:${COL.now}"></i>Nowcast · next report</span><span><i style="background:${COL.model};opacity:.62"></i>Model</span>` +
-      `<span><b class="md-lg-rng"></b>Range</span><span><i class="md-lg-dia"></i>Consensus</span><span><i style="background:${COL.now};height:2px;vertical-align:3px"></i>Nowcast's call before the report</span>` +
+    const cs0 = columns(r, wi), any = (f) => cs0.some(f);
+    $('mdLegend').innerHTML = (any((c) => c.kind === 'reported') ? `<span><i style="background:${COL.rep}"></i>Reported${any((c) => c.yahoo) ? ' (Yahoo)' : ''}</span>` : '') +
+      (any((c) => c.kind === 'nowcast') ? `<span><i style="background:${COL.now}"></i>Nowcast · next report</span>` : '') + `<span><i style="background:${COL.model};opacity:.62"></i>Model</span>` +
+      `<span><b class="md-lg-rng"></b>Range</span><span><i class="md-lg-dia"></i>Consensus</span>` +
+      (any((c) => c.g && fin(c.g.nowcast_eps)) ? `<span><i style="background:${COL.now};height:2px;vertical-align:3px"></i>Nowcast's call before the report</span>` : '') +
       (on ? `<span><i class="md-lg-wi"></i>What-if</span>` : '');
     $('mdYears').innerHTML = yearStrips(D);
     $('mdValue').innerHTML = valueStrips(r, D);
@@ -363,7 +380,7 @@
 
   async function render(isin) {
     const I = encodeURIComponent(isin);
-    const [latest, acts, grade, ngrade, cal, hist, lp] = await Promise.all([
+    const [latest, acts, grade, ngrade, cal, hist, lp, yre] = await Promise.all([
       safeGet(`model_latest?isin=eq.${I}`),
       safeGet(`company_actuals?isin=eq.${I}&or=(metric.in.(adj_eps,adj_ebitda),metric.like.seg:*)&select=fiscal_year,period,metric,value,reported_at&order=fiscal_year.desc,period.desc&limit=400`),
       safeGet(`model_grade?isin=eq.${I}&order=fiscal_year.desc,period.desc`),
@@ -371,6 +388,7 @@
       safeGet(`report_calendar?isin=eq.${I}&kind=eq.results&reported_at=is.null&order=planned_date.asc&limit=2&select=fiscal_year,period,planned_date,source`),
       safeGet(`model_daily?isin=eq.${I}&select=asof_date,variant,years&order=asof_date.asc&limit=1000`),
       safeGet(`latest_price?isin=eq.${I}&select=price`),
+      safeGet(`report_reactions?isin=eq.${I}&eps_actual=not.is.null&select=fiscal_year,period,eps_actual,eps_ccy,published_at&order=fiscal_year.asc,period.asc`),
     ]);
     if (!latest || !latest.length) return null;
     S.isin = isin;
@@ -384,6 +402,11 @@
     }
     S.grade = grade || []; S.ngrade = ngrade || []; S.cal = cal || []; S.hist = hist || [];
     S.price = lp && lp[0] && fin(lp[0].price) ? +lp[0].price : null;
+    const m0 = latest[0].meta || {}, fx = m0.eurnok && m0.reported_currency && m0.reported_currency !== 'NOK' ? +m0.eurnok : null;
+    S.yrep = (yre || []).filter((y) => QN[y.period]).map((y) => {
+      const conv = fx && y.eps_ccy === m0.reported_currency;
+      return { fy: y.fiscal_year, period: y.period, eps: conv ? +y.eps_actual * fx : +y.eps_actual, raw: +y.eps_actual, ccy: y.eps_ccy, fx: conv ? fx : null, at: y.published_at };
+    });
     S.sel = 0;
     $('secModel').style.display = '';
     const r = row();
