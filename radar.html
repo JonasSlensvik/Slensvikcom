@@ -3237,9 +3237,12 @@ function drModel(md, isin) {
       text: `${f2(y.eps)}${gap != null ? `<small>${drPct(gap)}</small>` : ''}` });
     if (y.consensus_eps != null) rows.push({ label: 'consensus', mid: +y.consensus_eps, dot: 'var(--text1)', text: `${f2(y.consensus_eps)}<small>${y.consensus_n || '?'} analysts</small>` });
   }
-  const v = m.value || {}, own = v.own, h = (m.meta || {}).horizon || [];
+  const v = m.value || {}, h = (m.meta || {}).horizon || [];
+  // the headline value, as on the dossier: a bank's fair P/B from ROE, else the own P/E band, else the sector's
+  const vb = v.pb_fair && v.pb_fair.mid != null ? ['a fair price-to-book for its ROE', v.pb_fair] : v.own ? ['its own P/E band', v.own]
+    : v.peers ? ["its sector's forward P/E", v.peers] : null;
   return drNcStrip('', rows, 'EPS, NOK') +
-    `<div class="note" style="margin-top:4px">Next twelve months' EPS ${f2((m.ntm || {}).eps)}${own ? `; on its own P/E band worth ${Math.round(own.low)}–${Math.round(own.high)} NOK a share against ${f2(v.price)}` : ''}. ` +
+    `<div class="note" style="margin-top:4px">Next twelve months' EPS ${f2((m.ntm || {}).eps)}${vb ? `; on ${vb[0]} worth ${Math.round(vb[1].low)}–${Math.round(vb[1].high)} NOK a share against ${f2(v.price)}` : ''}. ` +
     `Quarters to ${erEsc(h[h.length - 1] || 'next year')}, drivers and what-ifs: <a href="dossier.html?isin=${encodeURIComponent(isin)}#secModel" style="color:var(--ice)">the full model →</a></div>`;
 }
 
