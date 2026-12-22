@@ -43,6 +43,11 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   years against consensus, the value range, a link to the dossier's Model section; `api.model_latest`, T-85), "why N",
   insider filings, analyst mix / targets / actions, past graded reactions.
   Deep link `radar.html#report=<ISIN>` opens it on load (handy for headless screenshots, with `?static=1`).
+  **The models** (`#models`, `assets/radar-models.js`, 2026-12-22): every company model (ENEXT `api.model_latest`, guided
+  variant) as a scatter (next year's EPS against consensus × our value against the price; size = market value; hollow =
+  a consensus of ≤ 2 analysts), a summary that names the widest well-covered gaps beside the nowcast's graded record
+  (`api.nowcast_grade`), and a sortable table with each model's top driver and its sensitivity (+0.25 pp for a rate, else
+  +10 %, on next year's EPS). Its own script, loaded with `defer`; the section HTML sits between Event radar and Scoreboard.
   portfolio.html still uses Lightweight Charts **4.2.3** (dossier.html moved to v5.2.1 on 2026-10-19). v5 changed the
   API (`addSeries(X, …)`, `createSeriesMarkers`), so migrate it deliberately.
   The event-radar axis is sticky inside `.er-board`, which must stay `overflow: clip` — `hidden` makes the board a

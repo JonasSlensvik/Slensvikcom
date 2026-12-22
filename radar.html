@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/intel.css">
 <script src="assets/intel.js?v=20261221t"></script>
+<script src="assets/radar-models.js?v=20261222c" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
 <style>
 /* ═══ RADAR — page-local layer on top of assets/intel.css ═══════════════════
@@ -677,6 +678,41 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
 .flyout .tk { font-size: 13px; font-weight: 600; color: var(--text1); letter-spacing: .06em; }
 .flyout .dim { color: var(--text3); font-size: 9.5px; }
 .flyout .up { color: var(--up); } .flyout .dn { color: var(--dn); }
+
+/* ── MODELS (assets/radar-models.js, 2026-12-22) ── */
+.mdl-top { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.mdl-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 9.5px; color: var(--text3); }
+.mdl-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.mdl-board { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 980px) { .mdl-board { grid-template-columns: minmax(0, 1fr); } }
+.mdl-plot { position: relative; min-height: 300px; }
+.mdl-plot svg { display: block; }
+.mdl-dot { cursor: pointer; transition: fill-opacity .12s; }
+.mdl-dot:hover { fill-opacity: 1; }
+.mdl-tip { position: absolute; pointer-events: none; background: var(--bg2); border: 1px solid var(--border2); border-radius: 4px; padding: 8px 10px;
+  font-size: 10.5px; color: var(--text2); line-height: 1.6; min-width: 200px; max-width: 270px; box-shadow: 0 6px 20px rgba(0,0,0,.45); opacity: 0; transition: opacity .1s; z-index: 5; }
+.mdl-tip b { color: var(--text1); font-weight: 500; }
+.mdl-sum { font-size: 11.5px; color: var(--text2); line-height: 1.7; display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
+.mdl-sum b { color: var(--text1); font-weight: 600; }
+.mdl-sum a { color: var(--ice); text-decoration: none; }
+.mdl-sum small { color: var(--text4); }
+.mdl-sum-r { border-left: 2px solid var(--amber); padding-left: 12px; color: var(--text3); font-size: 10.5px; }
+.mdl-tw { overflow-x: auto; margin-top: 20px; -webkit-overflow-scrolling: touch; }
+.mdl-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+.mdl-tbl th { text-align: left; font-weight: 400; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--text4); padding: 6px 8px; border-bottom: 1px solid var(--border2); white-space: nowrap; }
+.mdl-tbl th.num, .mdl-tbl td.num { text-align: right; }
+.mdl-tbl th button { all: unset; cursor: pointer; color: var(--text3); }
+.mdl-tbl th button.on { color: var(--amber); }
+.mdl-tbl th button:focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
+.mdl-tbl td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,.035); color: var(--text2); white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: top; }
+.mdl-tbl td small { display: block; color: var(--text4); font-size: 9px; margin-top: 3px; }
+.mdl-tbl td.co a { color: var(--text1); text-decoration: none; }
+.mdl-tbl td.co a:hover b { color: var(--ice); }
+.mdl-tbl .vs { color: var(--text4); }
+.mdl-bar { display: block; position: relative; height: 4px; background: var(--bg3); border-radius: 2px; margin: 6px 0 0 auto; width: 120px; }
+.mdl-bar::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255,255,255,.25); }
+.mdl-bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.mdl-tbl td.drv { color: var(--text3); white-space: normal; min-width: 120px; }
 </style>
 </head>
 <body>
@@ -695,7 +731,7 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   </header>
 
   <nav class="rail" id="rail" aria-label="Sections">
-    <a href="#horizon">Horizon</a><a href="#season">Season</a><a href="#radar">Event radar</a><a href="#scoreboard">Scoreboard</a>
+    <a href="#horizon">Horizon</a><a href="#season">Season</a><a href="#radar">Event radar</a><a href="#models">Models</a><a href="#scoreboard">Scoreboard</a>
     <a href="#book">Book</a><a href="#record">Track record</a><a href="#market">Tape</a><a href="#watchtower">Watchtower</a>
     <span class="rail-asof" id="railAsof"></span>
   </nav>
@@ -786,6 +822,30 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
       <div class="er-more"><button class="wt-filter" id="erMore" style="display:none">Show all</button></div>
     </div>
     <div class="er-note" id="erNote"></div>
+  </section>
+
+  <!-- ═══ MODELS — what our company models say before the reports (assets/radar-models.js; ENEXT worldintel/models) ═══ -->
+  <section class="sec" id="models">
+    <div class="sec-title">
+      <h2><span class="g">∑</span>The models</h2>
+      <p>Every company we model, at today's prices: next year's earnings against the analysts', and what that is worth
+        against the share price (a bank's fair price-to-book for its return on equity, else the company's own P/E band, else
+        its sector's). The next quarter is the nowcast; later quarters roll the same bridge with prices held where they are.</p>
+      <span class="asof" id="mdlAsof"></span>
+    </div>
+    <div class="mdl-top">
+      <div class="er-controls" role="group" aria-label="Which models">
+        <button class="wt-filter on" data-mf="all" aria-pressed="true">All</button>
+        <button class="wt-filter" data-mf="banks" aria-pressed="false">Banks</button>
+        <button class="wt-filter" data-mf="other" aria-pressed="false">Industry and seafood</button>
+      </div>
+      <div class="mdl-legend" id="mdlLegend"></div>
+    </div>
+    <div class="mdl-board">
+      <div class="mdl-plot" id="mdlPlot"><div class="empty" style="height:300px"></div></div>
+      <div class="mdl-sum" id="mdlSum"></div>
+    </div>
+    <div id="mdlTable"></div>
   </section>
 
   <!-- ═══ SCOREBOARD — did the dots call it? ═══════════════════════════════ -->
