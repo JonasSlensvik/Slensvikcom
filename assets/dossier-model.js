@@ -37,9 +37,9 @@
   const row = () => S.rows[S.variant];
   // the measure in the model's ebitda slot: adjusted EBITDA (Hydro) or operational EBIT (seafood, meta.metric)
   const mName = (r) => { const m = ((r && r.meta) || {}).metric; return m ? m.replace(/\s*\(.*\)\s*$/, '').replace(/^./, (c) => c.toUpperCase()) : 'Adjusted EBITDA'; };
-  const mWord = (r) => /EBITDA/.test(mName(r)) ? 'EBITDA' : /EBIT/.test(mName(r)) ? 'EBIT' : 'EBITDA';
+  const mWord = (r) => { const n = mName(r); return /EBITDA/.test(n) ? 'EBITDA' : /pre-tax/i.test(n) ? 'pre-tax profit' : /EBIT/.test(n) ? 'EBIT' : 'EBITDA'; };
   const vLabel = (r, k) => { const v = ((r.meta || {}).variants || []).find((x) => x[0] === k); return (v ? v[1] : k).split(' instead')[0].replace(/\s*\(T-\d+\)/g, ''); };
-  const valueBand = (D) => D.own ? ['own P/E band', D.own] : D.peers ? ['sector forward P/E', D.peers] : null;
+  const valueBand = (D) => D.pb ? ['fair P/B from ROE', D.pb] : D.own ? ['own P/E band', D.own] : D.peers ? ['sector forward P/E', D.peers] : null;
 
   /* ── drivers, grouped by the series behind them (Hydro's alumina enters twice: into the smelters and sold) ── */
   function groups(r) {
@@ -56,9 +56,11 @@
         x.label = short(p.trim()) || short(d0.label);
       } else x.label = short(d0.label) + (d0.calibrate ? ' + mark-up' : '');
       x.unit = d0.unit; x.latest = +d0.latest; x.last_obs = d0.last_obs; x.vol = +d0.vol_q || 0.1;
-      x.per10 = x.ds.reduce((t, d) => t + (+d.sens) * (+d.latest) * 0.1, 0);         // MNOK a quarter for +10 % on every leg
-      x.swing = Math.abs(x.per10 * x.vol * 10);                                       // 1σ quarterly move, MNOK
-      x.range = Math.max(5, Math.min(50, Math.round(x.vol * 300)));                    // slider ±3σ, 5–50 %
+      x.pp = d0.unit === '%';                     // a rate (the policy rate): what-ifs in percentage points, ±1.5 in 25 bp steps
+      x.step = x.pp ? 0.25 : 0.1;                 // the unit move the card quotes: +0.25 pp, or +10 %
+      x.per10 = x.ds.reduce((t, d) => t + (+d.sens) * (x.pp ? x.step : (+d.latest) * x.step), 0);   // MNOK a quarter for it
+      x.swing = Math.abs(x.ds.reduce((t, d) => t + (+d.sens) * (+d.latest), 0) * x.vol);            // 1σ quarterly move, MNOK
+      x.range = x.pp ? 150 : Math.max(5, Math.min(50, Math.round(x.vol * 300)));      // slider: bp for a rate, else ±3σ in %
       x.guided = d0.guided; x.basis = d0.basis;
     }
     return [...g.values()].sort((a, b) => b.swing - a.swing);
@@ -74,7 +76,7 @@
       for (const d of g.ds) r.quarters.forEach((q, i) => {
         if (i === 0 && d.guided) return;                        // the company guided this level for the next quarter
         const kn = d.known && fin(d.known[qLab(q.fy, q.period)]) ? +d.known[qLab(q.fy, q.period)] : 0;
-        dE[i] += s * (+d.latest) * (1 - kn) * (+d.sens);
+        dE[i] += (g.pp ? s : s * (+d.latest)) * (1 - kn) * (+d.sens);
       });
     }
     return dE.map((e) => ({ ebitda: e, eps: e * slope }));
@@ -89,7 +91,10 @@
     const n = Math.min(4, r.quarters.length), dN = wi.slice(0, n).reduce((t, x) => t + x.eps, 0);
     const ntm = +r.ntm.eps + dN, v = r.value || {};
     const band = (b) => b ? { low: ntm * b.p25, mid: ntm * b.p50, high: ntm * b.p75 } : null;
-    return { years, ntm, dN, own: band(v.own_band), peers: band(v.peers_pe) };
+    const f = v.pb_fair, coe = f && f.coe / 100, g = f && f.g / 100, roe = f ? ntm / f.bvps : null;
+    const fair = (k) => roe > g ? (roe - g) / (k - g) * f.bvps : null;
+    const pb = f && fair(coe) != null ? { low: fair(coe + 0.01), mid: fair(coe), high: fair(coe - 0.01), roe, mult: (roe - g) / (coe - g) } : null;
+    return { years, ntm, dN, own: band(v.own_band), peers: band(v.peers_pe), pb };
   }
 
   /* ── the KPI strip ── */
@@ -191,6 +196,7 @@
   /* ── the value: NTM EPS × the own band and × the sector's forward P/E, against the price ── */
   function valueStrips(r, D) {
     const v = r.value || {}, price = S.price != null ? S.price : v.price, rows = [];
+    if (D.pb) rows.push({ label: 'Fair P/B from ROE', sub: `ROE ${num(100 * D.pb.roe, 1)}% · CoE ${num(v.pb_fair.coe, 1)} ± 1 · g ${num(v.pb_fair.g, 1)} → ${num(D.pb.mult, 2)}× book ${num(v.pb_fair.bvps, 0)}`, b: D.pb });
     if (D.own) rows.push({ label: 'Own P/E band', sub: `${v.own_band.n} quarter-ends · ${num(v.own_band.p25, 1)}–${num(v.own_band.p75, 1)}×`, b: D.own });
     if (D.peers) rows.push({ label: 'Sector forward P/E', sub: `${v.peers_pe.n} ${esc(v.peers_pe.sector)} peers · ${num(v.peers_pe.p25, 1)}–${num(v.peers_pe.p75, 1)}×`, b: D.peers });
     if (!rows.length) return '<div class="empty-note">No multiple band yet.</div>';
@@ -202,7 +208,7 @@
       `<b class="mid" style="left:${x(o.b.mid)}%;background:var(--ice)"></b>${fin(price) ? `<b class="md-px" style="left:${x(price)}%"></b>` : ''}</span>` +
       `<span class="v">${num(o.b.low, 0)}–${num(o.b.high, 0)}<small>mid ${num(o.b.mid, 0)}</small></span></div>`).join('')}
       <div class="rp-strip-axis"><span>${num(lo, 0)}</span><span>NOK per share</span><span>${num(hi, 0)}</span></div></div>
-      <div class="rp-note">Ranges: next twelve months' EPS ${num(D.ntm, 2)} × the 25th–75th percentile P/E; blue tick the median, white tick the price, ${num(price, 2)}.</div>`;
+      <div class="rp-note">${D.pb ? `Fair P/B: (ROE − g) / (CoE − g) on the next twelve months' ROE, at the cost of equity and growth Stereo uses; the range at CoE ± 1 pp. ` : ''}P/E ranges: next twelve months' EPS ${num(D.ntm, 2)} × the 25th–75th percentile P/E; blue tick the middle, white tick the price, ${num(price, 2)}.</div>`;
   }
 
   /* ── the segments, quarter by quarter ── */
@@ -249,21 +255,21 @@
   function whatIfCards(r, G) {
     const fyN = (r.years || []).slice(-1)[0];
     return `<div class="md-wi">${G.slice(0, 3).map((g) => {
-      const s = S.shifts[g.key] || 0, one = {}; one[g.key] = 0.1;
+      const s = S.shifts[g.key] || 0, one = {}; one[g.key] = g.step;
       const e10 = whatIf(r, one), dFy = fyN ? r.quarters.reduce((t, q, i) => t + (q.fy === fyN.fy ? e10[i].eps : 0), 0) : null;
       return `<div class="md-wi-card"><div class="h"><span>${esc(g.label)}</span><small>${num(g.latest, g.latest < 20 ? 3 : 0)} ${esc(g.unit)} · ${dLabel(g.last_obs)}</small></div>
-        <input type="range" min="${-g.range}" max="${g.range}" step="1" value="${Math.round(s * 100)}" data-g="${esc(g.key)}" aria-label="${esc(g.label)}, change from today's level in percent">
+        <input type="range" min="${-g.range}" max="${g.range}" step="${g.pp ? 25 : 1}" value="${Math.round(s * 100)}" data-g="${esc(g.key)}" aria-label="${esc(g.label)}, change from today's level in ${g.pp ? 'basis points' : 'percent'}">
         <div class="rd"></div>
-        <div class="ef">+10 % → ${sgn(g.per10)} MNOK ${mWord(r)} a quarter${dFy != null ? ` · FY${fyN.fy} EPS ${sgn(dFy, 2)}` : ''} · 1σ a quarter ±${num(g.swing)} MNOK${g.guided ? ` · next quarter guided (${num(g.guided[1], 0)}–${num(g.guided[2], 0)})` : ''}</div></div>`;
+        <div class="ef">${g.pp ? '+0.25 pp' : '+10 %'} → ${sgn(g.per10)} MNOK ${mWord(r)} a quarter${dFy != null ? ` · FY${fyN.fy} EPS ${sgn(dFy, 2)}` : ''} · 1σ a quarter ±${num(g.swing)} MNOK${g.guided ? ` · next quarter guided (${num(g.guided[1], 0)}–${num(g.guided[2], 0)})` : ''}</div></div>`;
     }).join('')}</div>`;
   }
   function driverTable(r, G) {
     const hz = (r.meta && r.meta.horizon) || r.quarters.map((q) => qLab(q.fy, q.period));
-    return `<div class="md-tbl-wrap"><table class="rp-tbl md-tbl md-drv"><thead><tr><th>Driver</th><th class="num">From here on</th><th>Path by quarter<small> · underline: share of the pricing window already seen</small></th><th class="num">+10 %, MNOK/q</th><th class="num">1σ/q</th></tr></thead><tbody>${
+    return `<div class="md-tbl-wrap"><table class="rp-tbl md-tbl md-drv"><thead><tr><th>Driver</th><th class="num">From here on</th><th>Path by quarter<small> · underline: share of the pricing window already seen</small></th><th class="num">+10 % (a rate +0.25 pp), MNOK/q</th><th class="num">1σ/q</th></tr></thead><tbody>${
       G.map((g) => g.ds.map((d, j) => `<tr><td class="nm">${j ? '<span style="color:var(--text4)">└ </span>' : ''}${esc(short(d.label) + (d.calibrate ? ' + mark-up' : ''))}<small style="display:block">${esc(d.label)} · ${esc((d.series || []).join(', '))}</small></td>` +
         `<td class="num">${num(d.latest, +d.latest < 20 ? 3 : 0)} <small>${esc(d.unit)}</small></td>` +
         `<td><span class="md-path">${hz.map((h) => `<span style="--k:${Math.round(100 * (+(d.known || {})[h] || 0))}%" title="${esc(h)}: ${Math.round(100 * (+(d.known || {})[h] || 0))}% of the window seen">${fin((d.path || {})[h]) ? num((d.path || {})[h], +d.latest < 20 ? 2 : 0) : '—'}</span>`).join('')}</span></td>` +
-        `<td class="num">${sgn((+d.sens) * (+d.latest) * 0.1)}</td><td class="num">${j ? '' : '±' + num(g.swing)}</td></tr>`).join('')).join('')}</tbody></table></div>
+        `<td class="num">${sgn((+d.sens) * (d.unit === '%' ? 0.25 : (+d.latest) * 0.1))}</td><td class="num">${j ? '' : '±' + num(g.swing)}</td></tr>`).join('')).join('')}</tbody></table></div>
       <div class="rp-note">Columns: ${hz.map(esc).join(' · ')}. Each quarter averages the driver over the window the company prices on (its lag); days not yet seen carry today's level, so later quarters are today's prices held flat (LME uses the 3-month price).</div>`;
   }
 
@@ -271,11 +277,12 @@
   function belowBlock(r) {
     const b = r.below || {}, kv = (l, v) => `<div class="rp-kv"><span>${l}</span><b>${v}</b></div>`;
     const nd = (r.net_debt || []).map((x) => `<span><small>${qShort(x.fy, x.period)}</small>${bn(x.net_debt)}</span>`).join('');
-    const ebit = mWord(r) === 'EBIT';
-    return (ebit && !+b.da ? '' : kv('D&amp;A a quarter', `${num(b.da)} MNOK`)) + kv('Financial items a quarter', `${num(b.fin)} MNOK`) + kv('Tax rate', `${num(100 * b.tax_rate, 1)}%`) +
+    const ebit = mWord(r) === 'EBIT', pre = mWord(r) === 'pre-tax profit', pbf = (r.value || {}).pb_fair;
+    return (pre || (ebit && !+b.da) ? '' : kv('D&amp;A a quarter', `${num(b.da)} MNOK`)) + (pre ? '' : kv('Financial items a quarter', `${num(b.fin)} MNOK`)) +
+      (pbf ? kv('Book value per share', `${num(pbf.bvps, 2)} NOK <small>price/book ${num(pbf.price_pb, 2)}×</small>`) : '') + kv('Tax rate', `${num(100 * b.tax_rate, 1)}%`) +
       kv("Owners' share of net income", `${num(100 * b.ni_share, 1)}%`) + kv('Shares', `${num(b.shares)} m`) + (fin(b.capex) ? kv('Capex a quarter', `${num(b.capex)} MNOK`) : '') +
       kv(`${mWord(r)} → EPS`, `+1,000 MNOK = ${sgn(1000 * (+b.eps_per_mnok || 0), 2)} NOK`) +
-      `<div class="rp-note">${esc(b.basis || '')}; last statement ${esc(b.last_q || '—')}. Net debt from ${bn(b.net_debt)}: ${mWord(r)} + financial items − tax${fin(b.capex) ? ' + capex' : ''} − dividends (paid in the month they were paid last year).</div>` +
+      `<div class="rp-note">${esc(b.basis || '')}; last statement ${esc(b.last_q || '—')}. ${fin(b.net_debt) ? `Net debt from ${bn(b.net_debt)}: ${mWord(r)} + financial items − tax${fin(b.capex) ? ' + capex' : ''} − dividends (paid in the month they were paid last year).` : ''}</div>` +
       (nd ? `<div class="rp-drift md-nd">${nd}</div>` : '');
   }
   function recordBlock(r) {
@@ -314,7 +321,7 @@
       <div class="rp-sub-h">What-if · ${nG === 1 ? `the price that swings ${mWord(r)}` : `the ${nG === 2 ? 'two' : 'three'} prices that swing ${mWord(r)} most`}</div>${whatIfCards(r, G)}<div class="md-wi-res" id="mdWiRes"></div>
       <div class="rp-sub-h">Segments by quarter <small style="text-transform:none;letter-spacing:.03em;color:var(--text4)">· pick a forecast quarter to see what moves it</small></div><div id="mdSeg"></div>
       <div class="rp-sub-h">Every driver</div>${driverTable(r, G)}
-      <div class="md-cols"><div><div class="rp-sub-h">Below ${mWord(r)} · net debt</div>${belowBlock(r)}</div><div><div class="rp-sub-h">The record</div>${recordBlock(r)}</div></div>
+      <div class="md-cols"><div><div class="rp-sub-h">Below ${mWord(r)}${(r.net_debt || []).length ? ' · net debt' : ''}</div>${belowBlock(r)}</div><div><div class="rp-sub-h">The record</div>${recordBlock(r)}</div></div>
       <div class="rp-note">How it works: quarter 1 is the nowcast (the company's guidance, its published sensitivities applied to the World page's prices, judgment where nothing prices a segment, each with its basis). Later quarters roll the same bridge with today's prices held flat, each segment's usual seasonal change and the next quarter's one-offs reversed; EPS through the company's fitted EBITDA→EPS lines, with an explicit P&amp;L bridge beside it. Value: next twelve months' EPS × the company's own P/E at its quarter-ends over five years (25th–75th percentile) and × its sector's forward P/E. Frozen every day, graded on each report. Model ${esc(r.model_version)}, card ${esc(r.card_version)}, run ${dLabel(r.asof_date)}.</div>`;
     update();
   }
@@ -324,7 +331,7 @@
     const fyN = D.years.slice(-1)[0], gapN = fyN ? vsPct(fyN.eps_w, fyN.consensus_eps) : null;
     $('mdLede').innerHTML = fyN ? `${on ? 'With the moves below' : "At today's prices"} ${esc((r.meta || {}).name || r.ticker)} earns <b>${num(fyN.eps_w, 2)}</b> a share in ${fyN.fy}` +
       `${fin(fyN.consensus_eps) ? `, ${gapN < 0 ? 'below' : 'above'} the analysts' ${num(fyN.consensus_eps, 2)} (${pctSpan(gapN)})` : ''}. ` +
-      `${valueBand(D) ? `On ${D.own ? 'its own P/E band' : "its sector's forward P/E"} that is worth <b>${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}</b> NOK a share, against ${num(price, 2)}.` : ''}` : '';
+      `${valueBand(D) ? `On ${({ 'fair P/B from ROE': 'a fair price-to-book for that return on equity', 'own P/E band': 'its own P/E band' })[valueBand(D)[0]] || "its sector's forward P/E"} that is worth <b>${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}</b> NOK a share, against ${num(price, 2)}.` : ''}` : '';
     $('mdKpis').innerHTML = kpis(r, D);
     const cs0 = columns(r, wi), any = (f) => cs0.some(f);
     $('mdLegend').innerHTML = (any((c) => c.kind === 'reported') ? `<span><i style="background:${COL.rep}"></i>Reported${any((c) => c.yahoo) ? ' (Yahoo)' : ''}</span>` : '') +
@@ -334,12 +341,13 @@
       (on ? `<span><i class="md-lg-wi"></i>What-if</span>` : '');
     $('mdYears').innerHTML = yearStrips(D);
     $('mdValue').innerHTML = valueStrips(r, D);
-    $('mdWiRes').innerHTML = on ? `With these moves: ${D.years.map((y) => `FY${y.fy} EPS <b>${num(y.eps_w, 2)}</b> (${sgn(y.d, 2)})`).join(' · ')} · next 12 months ${num(D.ntm, 2)}${D.own ? ` · value ${num(D.own.low, 0)}–${num(D.own.high, 0)}` : ''} <button id="mdReset">reset</button>`
+    $('mdWiRes').innerHTML = on ? `With these moves: ${D.years.map((y) => `FY${y.fy} EPS <b>${num(y.eps_w, 2)}</b> (${sgn(y.d, 2)})`).join(' · ')} · next 12 months ${num(D.ntm, 2)}${valueBand(D) ? ` · value ${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}` : ''} <button id="mdReset">reset</button>`
       : "Move a slider: the quarters, the years and the value recompute from the model's own sensitivities.";
     $('mdBody').querySelectorAll('input[data-g]').forEach((el) => {
       const g = groups(r).find((x) => x.key === el.dataset.g), sh = S.shifts[el.dataset.g] || 0, rd = el.parentNode.querySelector('.rd');
       if (+el.value !== Math.round(sh * 100)) el.value = Math.round(sh * 100);
-      if (g && rd) rd.innerHTML = `<span>${sh ? sgn(sh * 100, 0) + '%' : 'today'}</span><span>${num(g.latest * (1 + sh), g.latest < 20 ? 3 : 0)} ${esc(g.unit)}</span>`;
+      if (g && rd) rd.innerHTML = g.pp ? `<span>${sh ? sgn(sh, 2) + ' pp' : 'today'}</span><span>${num(g.latest + sh, 2)} %</span>`
+        : `<span>${sh ? sgn(sh * 100, 0) + '%' : 'today'}</span><span>${num(g.latest * (1 + sh), g.latest < 20 ? 3 : 0)} ${esc(g.unit)}</span>`;
     });
     $('mdSeg').innerHTML = segTable(r, wi) + bridge(r);
     drawChart();
