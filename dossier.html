@@ -14,6 +14,7 @@
 <script src="assets/intel.js?v=20261221t"></script>
 <script src="assets/dossier-report.js?v=20261221u"></script>
 <script src="assets/dossier-model.js?v=20261222a"></script>
+<script src="assets/dossier-peers.js?v=20261222c"></script>
 <style>
   /* Design tokens live in assets/intel.css (shared design system). */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -455,6 +456,39 @@
   .rp-tbl td.tt span { display:inline-block; max-width:320px; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
   .rp-tbl .chev { font-style:normal; color:var(--text4); margin-left:6px; display:inline-block; transition:transform .15s; }
 
+  /* ── AGAINST ITS PEERS (assets/dossier-peers.js, T-83; api.stock_overview) ── */
+  .pr-lede { margin-bottom:14px; }
+  .pr-head, .pr-row { display:grid; grid-template-columns:minmax(0,240px) 76px 86px 96px minmax(120px,1fr) 112px; gap:10px; align-items:center; font-family:var(--mono); }
+  .pr-head { font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--text4); padding:4px 0 6px; border-bottom:1px solid var(--border2); }
+  .pr-head .sk { text-transform:none; letter-spacing:.03em; }
+  .pr-head .v, .pr-head .md, .pr-head .gp { text-align:right; }
+  .pr-row { font-size:11px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.035); }
+  .pr-row .l { color:var(--text2); }
+  .pr-row .v { color:var(--text1); text-align:right; font-variant-numeric:tabular-nums; font-weight:500; }
+  .pr-row .md { color:var(--text3); text-align:right; font-variant-numeric:tabular-nums; }
+  .pr-row .gp { color:var(--text2); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pr-row .pc { color:var(--text4); font-size:9.5px; text-align:right; white-space:nowrap; }
+  .pr-g { font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--amber); padding:14px 0 2px; }
+  .pr-trk { position:relative; height:16px; background:linear-gradient(var(--bg3), var(--bg3)) center / 100% 2px no-repeat; }
+  .pr-dot { position:absolute; top:50%; width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%; background:rgba(164,173,191,.55); }
+  .pr-dot.out { background:none; border:1px solid rgba(164,173,191,.6); }
+  .pr-med { position:absolute; top:1px; bottom:1px; width:2px; margin-left:-1px; background:var(--text1); border-radius:1px; opacity:.85; }
+  .pr-me { position:absolute; top:50%; width:11px; height:11px; margin:-5.5px 0 0 -5.5px; border-radius:50%; background:var(--amber); box-shadow:0 0 0 2px var(--bg1); z-index:2; }
+  .pr-me-k, .pr-med-k { display:inline-block; vertical-align:-1px; margin:0 4px 0 8px; }
+  .pr-me-k { width:9px; height:9px; border-radius:50%; background:var(--amber); }
+  .pr-med-k { width:2px; height:10px; background:var(--text1); }
+  .pr-tbl tr.me td { background:rgba(245,166,35,.07); color:var(--text1); }
+  .pr-tbl tr.me td:first-child { box-shadow:inset 2px 0 0 var(--amber); }
+  .pr-tbl a { color:var(--ice); text-decoration:none; }
+  .pr-tbl a:hover { text-decoration:underline; }
+  .pr-more { font-family:var(--mono); font-size:10px; background:transparent; border:1px solid var(--border2); color:var(--text2); border-radius:3px; padding:5px 10px; margin-top:8px; cursor:pointer; }
+  @media (max-width:760px) {
+    .pr-head { display:none; }
+    .pr-row { grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"l v gp" "trk trk trk" "md md pc"; gap:4px 10px; }
+    .pr-row .l { grid-area:l; } .pr-row .v { grid-area:v; } .pr-row .gp { grid-area:gp; } .pr-row .pr-trk { grid-area:trk; }
+    .pr-row .md { grid-area:md; text-align:left; font-size:9.5px; } .pr-row .md::before { content:'peer median '; }
+    .pr-row .pc { grid-area:pc; }
+  }
   /* ── THE MODEL (assets/dossier-model.js, T-85; ENEXT worldintel/models) ── */
   .md-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px 20px; flex-wrap:wrap; margin-bottom:14px; }
   .md-lede { font-family:var(--mono); font-size:12px; color:var(--text2); line-height:1.65; max-width:820px; flex:1 1 360px; }
@@ -646,6 +680,17 @@
         <span><i style="color:var(--green)">▲</i><i style="color:var(--red)">▼</i>INSIDER BUY / SELL (size ∝ value)</span>
         <span>PANES: PRICE · VOLUME · SHORT INTEREST</span>
       </div>
+    </div>
+  </div>
+
+  <!-- AGAINST ITS PEERS — assets/dossier-peers.js (T-83; api.stock_overview). Hidden without a profile. -->
+  <div class="sec" id="secPeers" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title"><span class="glyph">⇄</span>Against its Peers</span>
+        <span class="panel-meta" id="prMeta">the same industry · api.stock_overview</span>
+      </div>
+      <div id="prBody"><div class="skeleton" style="height:300px"></div></div>
     </div>
   </div>
 
@@ -947,6 +992,8 @@ const rpP = window.DossierReport
 
 /* the company model (assets/dossier-model.js): only companies with one show the section */
 if (window.DossierModel) DossierModel.render(ISIN).catch(e => console.error('dossier-model', e));
+/* the company against its industry (assets/dossier-peers.js, api.stock_overview) */
+if (window.DossierPeers) DossierPeers.render(ISIN).catch(e => console.error('dossier-peers', e));
 
 /* today's Oslo calendar date — bounds the live intraday fetch */
 const todayOslo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo' }).format(new Date());

@@ -78,7 +78,12 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   strips, what-if sliders on the three drivers with the biggest 1σ EBITDA swing (recomputed in the page: Δ level ×
   (1 − known share) × sens × `below.eps_per_mnok`; `paint()` once per variant, `update()` on every move so the slider keeps
   the drag), segments by quarter with each quarter's bridge (top 8, the rest folded), every driver's path, below EBITDA and
-  net debt, the model's record and the nowcast's live one; variant switch from `meta.variants`) → the **price tape** (Lightweight Charts v5.2.1: candles on
+  net debt, the model's record and the nowcast's live one; variant switch from `meta.variants`) → the **price tape** →
+  **Against its Peers** (`assets/dossier-peers.js`, 2026-12-22, T-83; every stock with a Yahoo profile: `api.stock_overview`,
+  all rows in one fetch; peers = same Yahoo industry, worth ≥ 1 bn NOK (or a third of a small company) and trading ≥ 0.2 MNOK a
+  day, under five → `RELATED` industries (midstream + marine shipping, integrated + E&P), then the sector; each line the
+  company, the peer median, the gap and a strip of every peer, a line needs four peers; banks skip the industrial lines; then
+  the peer table linking to their dossiers) (Lightweight Charts v5.2.1: candles on
   adjusted tape prices, Yahoo `price_history` back to 2010 as the pre-tape area, volume and short-interest panes, report
   bands from a series primitive — every report since 2024 with its reaction, the coming report, run-up, closed period —
   the radar's dark-pool days, signals, insiders, event ribbons, target rail; ranges TO REPORT / 3M … ALL) → **Road to the
