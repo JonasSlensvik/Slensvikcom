@@ -2356,11 +2356,13 @@
     }
     // ── alumina into Norway ──
     try {
-      const ids = ['tr.no.alumina_imp_total', 'tr.br.alumina_exp_no', 'tr.no.alumina_imp_br'];
+      const ids = ['tr.no.alumina_imp_total', 'tr.br.alumina_exp_no', 'tr.no.alumina_imp_br', 'tr.no.alu_exp_total'];
       const h = await history(ids, 1100);
       const L = [['tr.no.alumina_imp_total', "Norway's imports, all origins (SSB)", 'var(--s1)'],
         ['tr.br.alumina_exp_no', "Brazil's exports to Norway (Comex Stat)", 'var(--s2)'],
-        ['tr.no.alumina_imp_br', "Norway's imports from Brazil (SSB)", 'var(--s3)']];
+        ['tr.no.alumina_imp_br', "Norway's imports from Brazil (SSB)", 'var(--s3)'],
+        ['tr.no.alu_exp_total', "Aluminium out: Norway's exports, HS 7601 (SSB)", 'var(--text1)']];
+      if (!(h['tr.no.alu_exp_total'] || []).length) L.pop();
       $('#aluLegend').innerHTML = L.map(([, lab, c]) => `<span><i style="background:${c}"></i>${esc(lab)}</span>`).join('');
       lineChart($('#aluChart'), { aria: 'Alumina into Norway, thousand tonnes a month', yFmt: (v) => fmt(v, 0),
         series: L.map(([id, lab, c]) => ({ key: id, label: lab, color: c, data: h[id] || [] })) });
@@ -2374,6 +2376,13 @@
         tonne of Hydro's estimated Norwegian metal, so the level is right, but one ship (about 50 kt) moves a month by a quarter, and the quarterly
         changes don't foretell Hydro's production. Read the 12-month sum, and treat a month far below 150 kt as a question to ask, not an answer.
         Monthly from Statistics Norway and Brazil's Comex Stat.` : '';
+      const ax = last('tr.no.alu_exp_total');
+      if (ax) $('#aluNote').innerHTML += ` <br><b>Aluminium out.</b> ${esc(dLong(ax[0]).replace(/^\d+ /, ''))}: Norway exported <b>${fmt(ax[1], 0)} kt</b> of
+        unwrought primary aluminium; ${fmt(yr('tr.no.alu_exp_total'), 0)} kt over the last 12 months. Does it lead Hydro's quarter? <b>No.</b>
+        Tested on 17 quarters (Q3 2022–Q3 2026): exports run at about 1.0× Hydro's estimated Norwegian output, but their quarterly changes
+        don't match Hydro's estimated Norwegian output or its reported sales (correlation −0.05 and 0.1; the sign agrees 7 and 9 times
+        in 16), and one quarter doesn't foretell the next. Shipments follow stocks and casthouse timing, not the potlines, and Alcoa's
+        Lista and Mosjøen ship too. Read it as a 12-month level, like the alumina.`;
     } catch (e) { $('#aluChart').innerHTML = '<div class="empty">Alumina series unavailable</div>'; }
     // ── airlines today ──
     try {
