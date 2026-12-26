@@ -1245,7 +1245,9 @@ function renderDoc(p, res) {
       <div class="fact"><h4>Pinner</h4><ul>${mat.needles.map(n => `<li>${n}</li>`).join('')}</ul></div>
       <div class="fact"><h4>Du trenger også</h4><ul>${mat.notions.map(n => `<li>${n}</li>`).join('')}</ul></div>
     </div>
-    <p class="abbr">${mitt
+    <p class="abbr">${sock
+      ? `<b>Forkortelser:</b> m = maske(r) · omg = omgang(er) · r = rett · vr = vrang · <b>ta 1 m løs</b> = flytt masken over på høyre pinne uten å strikke den · <b>2 m vridd rett sammen</b> = strikk 2 masker sammen gjennom bakre maskeledd (feller mot venstre) · <b>2 m rett sammen</b> = strikk 2 masker rett sammen (feller mot høyre) · <b>2 m vrang sammen</b> = strikk 2 masker vrang sammen · <b>glippen</b> = åpningen mellom de hælmaskene du har strikket og dem du ikke har strikket ennå. Sokkene strikkes rundt ovenfra og ned: vrangbord og legg, hælklaff fram og tilbake, hælfelling, kile, fot og en rund tå som trekkes sammen.`
+      : mitt
       ? `<b>Forkortelser:</b> m = maske(r) · omg = omgang(er) · r = rett · vr = vrang · <b>2 m vridd rett sammen</b> = strikk 2 masker sammen gjennom bakre maskeledd (feller mot venstre) · <b>2 m rett sammen</b> = strikk 2 masker rett sammen (feller mot høyre) · <b>hjelpetråd</b> = en glatt tråd i en annen farge som holder plassen til tommelen. Vottene strikkes rundt nedenfra og opp. Toppen felles på begge sider, og tommelen strikkes til slutt fra hjelpetråden.`
       : hat
       ? `<b>Forkortelser:</b> m = maske(r) · omg = omgang(er) · r = rett · vr = vrang · <b>2 m rett sammen</b> = strikk 2 masker rett sammen, så de blir til 1 (1 m felt). Luen strikkes rundt nedenfra og opp${s.brim === 'brett' ? ', med en dobbel bremm som brettes opp til slutt' : ''}, og toppen felles i ${p.counts.S} like deler til ${2 * p.counts.S} m som trekkes sammen.`
