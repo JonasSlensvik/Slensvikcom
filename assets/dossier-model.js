@@ -210,7 +210,12 @@
     if (D.cycle) rows.push({ label: 'At 2025–26 average rates', sub: `EPS ${num(v.cycle.eps_year, 2)} a year × ${num(v.peers_pe.p25, 1)}–${num(v.peers_pe.p75, 1)}× · + the boom ${D.cycle.excess >= 0 ? '+' : '−'}${num(Math.abs(D.cycle.excess), 0)} to ${esc(hz.slice(-1)[0] || 'the horizon')}`, b: D.cycle });
     if (D.own) rows.push({ label: 'Own P/E band', sub: `${v.own_band.n} quarter-ends · ${num(v.own_band.p25, 1)}–${num(v.own_band.p75, 1)}×`, b: D.own });
     if (D.peers) rows.push({ label: 'Sector forward P/E', sub: `${v.peers_pe.n} ${esc(v.peers_pe.sector)} peers · ${num(v.peers_pe.p25, 1)}–${num(v.peers_pe.p75, 1)}×${D.cycle ? ' · on peak-rate EPS' : ''}`, b: D.peers });
-    if (!rows.length) return '<div class="empty-note">No multiple band yet.</div>';
+    // a guided dividend (value.dividend, the energy template): the cash the company says it pays, against today's price
+    const dv = v.dividend && fin(+v.dividend.dps) ? v.dividend : null;
+    const divNote = dv ? `<div class="rp-note"><b>Dividend, as guided:</b> ${num(+dv.dps, 2)} NOK a share over the next year` +
+      `${fin(price) && price > 0 ? `, a yield of <b>${num(100 * dv.dps / price, 1)}%</b> at ${num(price, 2)}` : ''}` +
+      `${fin(+dv.payout_ntm) ? `, ${num(100 * dv.payout_ntm, 0)}% of the next twelve months' EPS` : ''}.${dv.basis ? ` Basis: ${esc(dv.basis)}.` : ''}</div>` : '';
+    if (!rows.length) return '<div class="empty-note">No multiple band yet.</div>' + divNote;
     const vals = rows.flatMap((x) => [x.b.low, x.b.high]).concat(fin(price) ? [+price] : []);
     const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.08 || 1;
     const x = (q) => (((q - lo + pad) / (hi - lo + 2 * pad)) * 100).toFixed(2);
@@ -219,7 +224,7 @@
       `<b class="mid" style="left:${x(o.b.mid)}%;background:var(--ice)"></b>${fin(price) ? `<b class="md-px" style="left:${x(price)}%"></b>` : ''}</span>` +
       `<span class="v">${num(o.b.low, 0)}–${num(o.b.high, 0)}<small>mid ${num(o.b.mid, 0)}</small></span></div>`).join('')}
       <div class="rp-strip-axis"><span>${num(lo, 0)}</span><span>NOK per share</span><span>${num(hi, 0)}</span></div></div>
-      <div class="rp-note">${D.pb ? `Fair P/B: (ROE − g) / (CoE − g) on the next twelve months' ROE, at the cost of equity and growth Stereo uses; the range at CoE ± 1 pp. ` : ''}${D.cycle ? `Average rates: ${esc(v.cycle.basis || '')}. Spot rates mean-revert, so the market won't pay a full multiple for peak-rate earnings: it pays the usual multiple on an average year plus the boom's extra earnings once. ` : ''}P/E ranges: next twelve months' EPS ${num(D.ntm, 2)} × the 25th–75th percentile P/E; blue tick the middle, white tick the price, ${num(price, 2)}.</div>`;
+      <div class="rp-note">${D.pb ? `Fair P/B: (ROE − g) / (CoE − g) on the next twelve months' ROE, at the cost of equity and growth Stereo uses; the range at CoE ± 1 pp. ` : ''}${D.cycle ? `Average rates: ${esc(v.cycle.basis || '')}. Spot rates mean-revert, so the market won't pay a full multiple for peak-rate earnings: it pays the usual multiple on an average year plus the boom's extra earnings once. ` : ''}P/E ranges: next twelve months' EPS ${num(D.ntm, 2)} × the 25th–75th percentile P/E; blue tick the middle, white tick the price, ${num(price, 2)}.</div>${divNote}`;
   }
 
   /* ── the segments, quarter by quarter ── */
