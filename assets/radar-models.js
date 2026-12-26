@@ -175,7 +175,7 @@
     if (!S.rows.length) { $('mdlSum').innerHTML = '<div class="empty" style="padding:14px">No models yet.</div>'; return; }
     const asof = S.rows.map((r) => r.asof).sort().slice(-1)[0];
     $('mdlAsof').textContent = `${S.rows.length} models · run ${dLab(asof)}`;
-    $('mdlLegend').innerHTML = `<span><i style="background:${COL.bank}"></i>Banks (${S.rows.filter((r) => r.bank).length})</span><span><i style="background:${COL.other}"></i>Industry and seafood (${S.rows.filter((r) => !r.bank).length})</span><span><i style="background:none;border:2px solid var(--text3);width:7px;height:7px"></i>${THIN} analysts or fewer</span><span>Size: market value</span><span>Click a dot or a name for its model</span>`;
+    $('mdlLegend').innerHTML = `<span><i style="background:${COL.bank}"></i>Banks (${S.rows.filter((r) => r.bank).length})</span><span><i style="background:${COL.other}"></i>Commodities (${S.rows.filter((r) => !r.bank).length})</span><span><i style="background:none;border:2px solid var(--text3);width:7px;height:7px"></i>${THIN} analysts or fewer</span><span>Size: market value</span><span>Click a dot or a name for its model</span>`;
     document.getElementById('models').addEventListener('click', (e) => {
       const f = e.target.closest('[data-mf]'), s = e.target.closest('[data-s]');
       if (f) { S.filt = f.dataset.mf; document.querySelectorAll('[data-mf]').forEach((b) => { b.classList.toggle('on', b === f); b.setAttribute('aria-pressed', b === f); }); paint(); }
