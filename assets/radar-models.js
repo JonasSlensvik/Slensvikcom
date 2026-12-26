@@ -39,7 +39,8 @@
     const nx = new Map(); for (const c of cal || []) if (!nx.has(c.isin)) nx.set(c.isin, c);
     return (models || []).map((m) => {
       const y = (m.years || []).slice(-1)[0] || {}, q = m.q1 || {}, v = m.value || {}, s = o.get(m.isin) || {};
-      const vb = v.pb_fair && fin(v.pb_fair.mid) ? ['fair P/B from ROE', v.pb_fair] : v.own ? ['own P/E band', v.own] : v.peers ? ["sector's forward P/E", v.peers] : null;
+      const vb = v.pb_fair && fin(v.pb_fair.mid) ? ['fair P/B from ROE', v.pb_fair] : v.cycle ? ['at average rates', v.cycle]
+        : v.own ? ['own P/E band', v.own] : v.peers ? ["sector's forward P/E", v.peers] : null;
       const price = fin(v.price) ? +v.price : fin(s.price_nok) ? +s.price_nok : null;
       const top = Object.values(m.drivers || {}).sort((a, b) => (+b.swing || 0) - (+a.swing || 0))[0];
       const sv = top && y.fy ? sensFY(m, top, y.fy) : null;
