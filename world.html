@@ -13,7 +13,7 @@
 <script src="assets/intel.js?v=20261221t"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261223a" defer></script>
+<script src="assets/world.js?v=20261227a" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -389,6 +389,12 @@ table.pb { width: 100%; border-collapse: collapse; }
 .co-a .r { font-size: 10px; white-space: nowrap; }
 .co-a.hot { box-shadow: inset 2px 0 0 var(--red); }
 a.co-a { text-decoration: none; color: inherit; }
+.co-more summary { list-style: none; cursor: pointer; font-size: 10px; color: var(--s1); padding: 6px 2px 6px 28px;
+                  border-bottom: 1px solid var(--border); }
+.co-more summary::-webkit-details-marker { display: none; }
+.co-more summary::before { content: '+ '; }
+.co-more[open] summary::before { content: '− '; }
+.co-more summary:hover { background: rgba(255,255,255,0.025); }
 .co-d { margin-left: auto; font-size: 9px; letter-spacing: .06em; text-transform: none; color: var(--s1); text-decoration: none; }
 .co-d:hover { text-decoration: underline; }
 .co-a.flash { animation: coflash 1.8s ease-out; }

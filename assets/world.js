@@ -2239,6 +2239,7 @@
     LSG: 'NO0003096208', GSF: 'NO0010365521', NAS: 'NO0010196140', ODL: 'BMG671801022', BORR: 'BMG1466R1732' };
   const HZ_KIND = { TC: 'Tropical cyclone', EQ: 'Earthquake', FL: 'Flood', VO: 'Volcano', DR: 'Drought', WF: 'Wildfire' };
   const KIND_G = { smelter: '▣', refinery: '◍', mine: '△', port: '⚓', plant: '⚙', terminal: '◎', rig: '⊤' };
+  const KIND_N = { smelter: 'smelters', refinery: 'refineries', mine: 'mines', port: 'ports', plant: 'plants', terminal: 'terminals', rig: 'rigs' };
   function nearestHazard() {
     const m = new Map();
     for (const h of S.assetHaz || []) { const c = m.get(h.asset_id); if (!c || +h.km < +c.km) m.set(h.asset_id, h); }
@@ -2274,11 +2275,20 @@
       for (const a of sorted) { if (!groups.has(a.ticker)) groups.set(a.ticker, []); groups.get(a.ticker).push(a); }
       const hits = S.assets.filter((a) => near.has(a.asset_id)).length;
       $('#assetNote').textContent = `${S.assets.length} assets · ${groups.size} companies · ${hits ? hits + ' with a disaster near' : 'no disaster near any'}`;
-      box.innerHTML = [...groups.entries()].sort((x, y) => y[1].length - x[1].length).map(([tk, list]) => `<div class="co-g"><div class="co-h"><i style="background:${CO_VAR[tk] || 'var(--text3)'}"></i>${esc(list[0].company)} <span class="faint">${esc(tk)}</span>${DOSSIER[tk] ? ` <a class="co-d" href="dossier.html?isin=${DOSSIER[tk]}#secPhys">dossier →</a>` : ''}</div>` +
-        list.map((a) => { const h = near.get(a.asset_id);
+      // a company with many assets (Borr's 28 rigs) shows its first six, a disaster near or ships at the quay first; the rest fold
+      const CO_SHOW = 6;
+      const coRow = (a) => { const h = near.get(a.asset_id);
           return `<button type="button" class="co-a${h ? ' hot' : ''}" data-asset="${esc(a.asset_id)}" data-lon="${a.lon}" data-lat="${a.lat}">` +
             `<span class="g">${KIND_G[a.kind] || '◆'}</span><span class="n">${esc(a.name)}<small>${esc(a.detail || '')}</small></span>` +
-            `<span class="r">${h ? `<b class="dn">${esc(HZ_KIND[h.eventtype] || 'Disaster')} · ${fmt(+h.km, 0)} km</b>` : atQuay.get(a.asset_id) ? `<span class="shipb" title="cargo ships or tankers lying at the site now (AIS)">⚓ ${atQuay.get(a.asset_id)}</span>` : `<span class="faint">${esc(a.country || '')}${a.precision === 'town' ? ' · town' : ''}</span>`}</span></button>`; }).join('') + '</div>').join('');
+            `<span class="r">${h ? `<b class="dn">${esc(HZ_KIND[h.eventtype] || 'Disaster')} · ${fmt(+h.km, 0)} km</b>` : atQuay.get(a.asset_id) ? `<span class="shipb" title="cargo ships or tankers lying at the site now (AIS)">⚓ ${atQuay.get(a.asset_id)}</span>` : `<span class="faint">${esc(a.country || '')}${a.precision === 'town' ? ' · town' : ''}</span>`}</span></button>`; };
+      box.innerHTML = [...groups.entries()].sort((x, y) => y[1].length - x[1].length).map(([tk, list]) => {
+        const lit = (a) => near.has(a.asset_id) || atQuay.get(a.asset_id);
+        const ord = list.filter(lit).concat(list.filter((a) => !lit(a)));
+        const n = Math.max(CO_SHOW, list.filter(lit).length), more = ord.slice(n);
+        return `<div class="co-g"><div class="co-h"><i style="background:${CO_VAR[tk] || 'var(--text3)'}"></i>${esc(list[0].company)} <span class="faint">${esc(tk)}${list.length > CO_SHOW ? ` · ${list.length}` : ''}</span>${DOSSIER[tk] ? ` <a class="co-d" href="dossier.html?isin=${DOSSIER[tk]}#secPhys">dossier →</a>` : ''}</div>` +
+          ord.slice(0, n).map(coRow).join('') +
+          (more.length ? `<details class="co-more"><summary>${more.length} more ${more.every((a) => a.kind === more[0].kind) && KIND_N[more[0].kind] ? KIND_N[more[0].kind] : 'assets'}</summary>${more.map(coRow).join('')}</details>` : '') + '</div>';
+      }).join('');
       if (S.farms.length) {
         const fb = new Map();
         for (const f of S.farms) { const c = fb.get(f.ticker) || { company: f.company, n: 0, t: 0 }; c.n++; c.t += +((f.ids || {}).mtb_t) || 0; fb.set(f.ticker, c); }
