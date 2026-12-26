@@ -232,7 +232,7 @@
     const segs = (r.meta && r.meta.segments) || Object.keys(r.quarters[0].segments || {}).map((k) => [k, k]);
     const f0 = qk(r.quarters[0].fy, r.quarters[0].period);
     const rep = [...S.acts.values()].filter((a) => qk(a.fy, a.period) < f0).sort((a, b) => qk(a.fy, a.period) - qk(b.fy, b.period)).slice(-2);
-    const cs = rep.map((a) => ({ lab: qShort(a.fy, a.period), kind: 'reported', seg: (k) => a.segs[k], ebitda: a.adj_ebitda, eps: a.adj_eps }))
+    const cs = rep.map((a) => ({ lab: qShort(a.fy, a.period), kind: 'reported', seg: (k) => a.segs[k], ebitda: a.adj_ebitda, eps: a.adj_eps, act: a }))
       .concat(r.quarters.map((q, i) => ({ lab: qShort(q.fy, q.period), kind: q.kind, i, seg: (k) => (q.segments || {})[k], ebitda: q.ebitda, eps: q.eps, bridge: q.eps_bridge, cons: q.consensus_eps })));
     const th = cs.map((c) => c.kind === 'reported' ? `<th class="num">${c.lab}<br><small>reported</small></th>`
       : `<th class="num fwd${S.sel === c.i ? ' sel' : ''}"><button data-q="${c.i}" aria-pressed="${S.sel === c.i}">${c.lab}<br><small>${c.kind === 'nowcast' ? 'nowcast' : 'model'} ▾</small></button></th>`).join('');
@@ -241,7 +241,10 @@
     for (const [k, name] of segs) s += `<tr><td class="nm">${esc(name)}</td>${cs.map((c) => td(c, c.seg(k))).join('')}</tr>`;
     s += `<tr class="tot"><td class="nm">${esc(mName(r))}</td>${cs.map((c) => td(c, c.ebitda)).join('')}</tr>`;
     const ccy = (r.meta || {}).reported_currency || 'NOK', has = (k) => r.quarters.some((q) => fin(q[k]));
-    const qline = (k, label, dp) => has(k) ? `<tr><td class="k">${label}</td>${cs.map((c) => c.kind === 'reported' ? '<td></td>' : td(c, r.quarters[c.i][k], dp)).join('')}</tr>` : '';
+    // reported quarters fill the per-kg lines from company_actuals where it holds them (the seafood actuals, T-90)
+    const ACT = { harvest_kt: 'volume:harvest', ebit_kg: 'realized:ebit_kg' };
+    const repV = (c, k) => ACT[k] && c.act && fin(c.act[ACT[k]]) ? c.act[ACT[k]] : null;
+    const qline = (k, label, dp) => has(k) ? `<tr><td class="k">${label}</td>${cs.map((c) => c.kind === 'reported' ? (repV(c, k) != null ? td(c, repV(c, k), dp) : '<td></td>') : td(c, r.quarters[c.i][k], dp)).join('')}</tr>` : '';
     s += qline('harvest_kt', 'Harvest, thousand tonnes', 1) + qline('ebit_kg', `EBIT per kg, ${esc(ccy)}`, 2) + qline('ssb', 'Salmon price (SSB), NOK/kg', 2);
     s += `<tr class="tot"><td class="nm">EPS, NOK</td>${cs.map((c) => td(c, c.eps, 2)).join('')}</tr>`;
     s += `<tr><td class="k">EPS via the P&amp;L bridge</td>${cs.map((c) => c.kind === 'reported' ? '<td></td>' : td(c, c.bridge, 2)).join('')}</tr>`;
@@ -406,7 +409,7 @@
     const I = encodeURIComponent(isin);
     const [latest, acts, grade, ngrade, cal, hist, lp, yre] = await Promise.all([
       safeGet(`model_latest?isin=eq.${I}`),
-      safeGet(`company_actuals?isin=eq.${I}&or=(metric.in.(adj_eps,adj_ebitda),metric.like.seg:*)&select=fiscal_year,period,metric,value,reported_at&order=fiscal_year.desc,period.desc&limit=400`),
+      safeGet(`company_actuals?isin=eq.${I}&or=(metric.in.(adj_eps,adj_ebitda,"volume:harvest","realized:ebit_kg"),metric.like.seg:*)&select=fiscal_year,period,metric,value,reported_at&order=fiscal_year.desc,period.desc&limit=400`),
       safeGet(`model_grade?isin=eq.${I}&order=fiscal_year.desc,period.desc`),
       safeGet(`nowcast_grade?isin=eq.${I}&order=fiscal_year.desc,period.desc`),
       safeGet(`report_calendar?isin=eq.${I}&kind=eq.results&reported_at=is.null&order=planned_date.asc&limit=2&select=fiscal_year,period,planned_date,source`),
