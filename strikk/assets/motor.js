@@ -110,6 +110,27 @@ const MITT_FITS = {
 };
 const MITT_FIT_ORDER = ['tett', 'normal', 'romslig'];
 
+// Socks: foot circumference (round the ball of the foot), foot length (heel to the tip of the big toe), leg length
+// (from the cast-on edge to the top of the heel flap) and cuff depth in cm, after the Craft Yarn Council's sock sizes
+// and Norwegian shoe sizes.
+const SOCK_SIZES = {
+  barn2: { label: '2–4 år', age: 'barn, sko 24–27', foot: 15, length: 15.5, leg: 9, cuff: 3 },
+  barn6: { label: '5–8 år', age: 'barn, sko 28–32', foot: 17, length: 18.5, leg: 11, cuff: 3 },
+  S:     { label: 'S', age: 'sko 35–37', foot: 20, length: 23, leg: 14, cuff: 4 },
+  M:     { label: 'M', age: 'sko 38–40', foot: 21.5, length: 25, leg: 15, cuff: 5 },
+  L:     { label: 'L', age: 'sko 41–43', foot: 23, length: 27, leg: 16, cuff: 5 },
+  XL:    { label: 'XL', age: 'sko 44–46', foot: 24.5, length: 29, leg: 17, cuff: 5 },
+};
+const SOCK_SIZE_ORDER = ['barn2', 'barn6', 'S', 'M', 'L', 'XL'];
+// A sock is knitted smaller than the foot so it sits without wrinkles (ease as a share of the foot).
+const SOCK_FITS = {
+  tett:    { label: 'Tettsittende', ease: -0.12 },
+  normal:  { label: 'Normal', ease: -0.08 },
+  romslig: { label: 'Romslig', ease: -0.03 },
+};
+const SOCK_FIT_ORDER = ['tett', 'normal', 'romslig'];
+const SOCK_YARNS = ['tynt', 'sport', 'dk', 'middels'];      // chunky socks don't fit in shoes
+
 // ─── small helpers ──────────────────────────────────────────────────────────────────────────────────────
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -254,7 +275,51 @@ Machine.prototype = {
           p.segs[k] -= op.per;
           this.rows(op.every, phase);
         }
-        this.events.push({ step: this.step, kind: 'dec', piece: this.active, per: op.per, times: op.times, every: op.every, crown: op.crown || null, sides: !!op.sides, before, after: this.total() });
+        this.events.push({ step: this.step, kind: 'dec', piece: this.active, per: op.per, times: op.times, every: op.every, crown: op.crown || null, sides: !!op.sides, gusset: !!op.gusset, phase, before, after: this.total() });
+        return;
+      }
+      case 'heelFlap': {
+        // A sock's heel flap: op.sts stitches worked back and forth for op.rows rows; the rest (the instep) waits.
+        if (!p || p.state !== 'live') return this.err('Det er ingen masker på pinnen å strikke hælen over.');
+        const n = this.total();
+        if (op.sts > n || op.sts < 8) return this.err(`Hælklaffen skal ha ${op.sts} m, men omgangen har ${n} m.`);
+        p.instep = n - op.sts;
+        p.segs = { alle: op.sts };
+        this.events.push({ step: this.step, kind: 'heelFlap', piece: this.active, sts: op.sts, rows: op.rows, total: n });
+        return this.rows(op.rows, phase);
+      }
+      case 'heelTurn': {
+        // The heel turned with short rows, knitted stitch by stitch: row 1 knits op.past stitches past the middle, a
+        // decrease and 1 more; row 2 purls back as far past the middle, a decrease and 1. Every later row works to the
+        // gap, closes it with a decrease and knits 1 more (left out when no stitch is left), until the sides are used up.
+        if (!p || p.state !== 'live' || p.instep == null) return this.err('Det er ingen hælklaff å felle hælen på.');
+        const H = this.total(), a = op.past;
+        if (H % 2) return this.err(`Hælklaffen har ${H} m; hælfellingen trenger et partall.`);
+        let L = H / 2 - a - 3, R = L, sts = H - 2, rows = 2;
+        if (L < 0) return this.err(`Hælfellingen går ${a} m forbi midten, men hælklaffen har bare ${H} m.`);
+        this.knitted += (H / 2 + a + 3) + (2 * a + 5);
+        let width = 2 * a + 4;
+        while (L > 0 || R > 0) {
+          [L, R].forEach((side, j) => {
+            if (side <= 0) return;
+            const use = Math.min(2, side);
+            if (j === 0) L -= use; else R -= use;
+            sts -= 1; rows += 1; width += use - 1; this.knitted += width + 1;
+          });
+        }
+        p.segs = { alle: sts };
+        p.turnRows = (p.turnRows || 0) + rows;
+        this.events.push({ step: this.step, kind: 'heelTurn', piece: this.active, before: H, after: sts, rows, past: a });
+        return;
+      }
+      case 'gusset': {
+        // Pick up op.pick stitches along each side of the heel flap and bring the instep back: the round again.
+        if (!p || p.state !== 'live' || p.instep == null) return this.err('Det er ingen vristmasker som venter.');
+        const heel = this.total(), flap = this.events.filter(e => e.kind === 'heelFlap' && e.piece === this.active).pop();
+        p.segs = { alle: heel + 2 * op.pick + p.instep };
+        this.knitted += 2 * op.pick;
+        this.events.push({ step: this.step, kind: 'gusset', piece: this.active, heel, pick: op.pick, instep: p.instep, flapRows: flap ? flap.rows : 0, leg: flap ? flap.total : 0, total: this.total() });
+        p.instep = null;
         return;
       }
       case 'gather': {
@@ -449,19 +514,25 @@ function fromSpec(spec) {
   const issues = [];
   const x = spec || {};
   const pick = (v, ok, label) => { if (!ok.includes(v)) issues.push(`Ukjent ${label} «${v}». Lov: ${ok.join(', ')}.`); return v; };
-  const hat = x.garment === 'lue', mitt = x.garment === 'votter';
-  if (x.garment != null && x.garment !== 'genser' && !hat && !mitt) issues.push(`Ukjent plagg «${x.garment}». Lov: genser, lue, votter.`);
+  const hat = x.garment === 'lue', mitt = x.garment === 'votter', sock = x.garment === 'sokker';
+  if (x.garment != null && x.garment !== 'genser' && !hat && !mitt && !sock) issues.push(`Ukjent plagg «${x.garment}». Lov: genser, lue, votter, sokker.`);
   if (hat) { pick(x.size, HAT_SIZE_ORDER, 'luestørrelse'); pick(x.fit, HAT_FIT_ORDER, 'passform for lue'); }
   else if (mitt) { pick(x.size, MITT_SIZE_ORDER, 'vottestørrelse'); pick(x.fit, MITT_FIT_ORDER, 'passform for votter'); }
+  else if (sock) { pick(x.size, SOCK_SIZE_ORDER, 'sokkestørrelse'); pick(x.fit, SOCK_FIT_ORDER, 'passform for sokker'); }
   else { pick(x.size, SIZE_ORDER, 'størrelse'); pick(x.fit, FIT_ORDER, 'passform'); }
   pick(x.yarn, YARN_ORDER, 'garntype');
+  if (sock && x.yarn === 'tykt') issues.push('Sokker strikkes ikke i tykt garn (chunky): de blir for tykke til sko. Lov: tynt, sport, dk, middels.');
   pick(x.rib, ['2x2', '1x1'], 'vrangbord');
   ['chest_adj_cm', 'length_adj_cm', 'sleeve_adj_cm'].forEach(k => {
-    if (!hat && !mitt && x[k] != null && (!isFinite(x[k]) || Math.abs(x[k]) > 20)) issues.push(`${k} = ${x[k]} er utenfor ±20 cm.`);
+    if (!hat && !mitt && !sock && x[k] != null && (!isFinite(x[k]) || Math.abs(x[k]) > 20)) issues.push(`${k} = ${x[k]} er utenfor ±20 cm.`);
   });
   ['hand_adj_cm', 'length_adj_cm'].forEach(k => {
     if (mitt && x[k] != null && (!isFinite(x[k]) || Math.abs(x[k]) > 5)) issues.push(`${k} = ${x[k]} er utenfor ±5 cm for votter.`);
   });
+  ['foot_adj_cm', 'length_adj_cm'].forEach(k => {
+    if (sock && x[k] != null && (!isFinite(x[k]) || Math.abs(x[k]) > 5)) issues.push(`${k} = ${x[k]} er utenfor ±5 cm for sokker.`);
+  });
+  if (sock && x.leg_adj_cm != null && (!isFinite(x.leg_adj_cm) || Math.abs(x.leg_adj_cm) > 10)) issues.push(`leg_adj_cm = ${x.leg_adj_cm} er utenfor ±10 cm.`);
   if (mitt && x.cuff != null && x.cuff !== 'kort' && x.cuff !== 'lang') issues.push(`Ukjent mansjett «${x.cuff}». Lov: kort, lang.`);
   ['head_adj_cm', 'height_adj_cm'].forEach(k => {
     if (hat && x[k] != null && (!isFinite(x[k]) || Math.abs(x[k]) > 10)) issues.push(`${k} = ${x[k]} er utenfor ±10 cm.`);
@@ -481,6 +552,9 @@ function fromSpec(spec) {
   } : mitt ? {
     garment: 'votter', size: x.size, fit: x.fit, yarn: x.yarn, rib: x.rib, cuff: x.cuff === 'lang' ? 'lang' : 'kort',
     handAdj: +x.hand_adj_cm || 0, lengthAdj: +x.length_adj_cm || 0,
+  } : sock ? {
+    garment: 'sokker', size: x.size, fit: x.fit, yarn: x.yarn, rib: x.rib,
+    footAdj: +x.foot_adj_cm || 0, lengthAdj: +x.length_adj_cm || 0, legAdj: +x.leg_adj_cm || 0,
   } : {
     size: x.size, fit: x.fit, yarn: x.yarn, rib: x.rib, shortRows: x.short_rows !== false,
     chestAdj: +x.chest_adj_cm || 0, lengthAdj: +x.length_adj_cm || 0, sleeveAdj: +x.sleeve_adj_cm || 0,
@@ -501,7 +575,7 @@ function fromSpec(spec) {
       if (!palette[b.name.color] || b.name.color === x.main_color) issues.push(`Navnefargen «${b.name.color}» må være en kontrastfarge i paletten.`);
       name = { text: String(b.name.text).toUpperCase(), color: b.name.color, technique: b.name.technique === 'maskesting' ? 'maskesting' : 'innstrikket' };
     }
-    input.colorwork = { motif, palette, main: x.main_color, name, sleeves: !hat && !mitt && b.sleeves !== false };
+    input.colorwork = { motif, palette, main: x.main_color, name, sleeves: !hat && !mitt && !sock && b.sleeves !== false };
   }
   return { ok: issues.length === 0, issues, input, palette };
 }
@@ -1157,15 +1231,171 @@ function votter(input) {
   return pattern;
 }
 
+// ─── socks: a pair, in the round from the cuff down, heel flap and gusset, a round toe ──────────────────
+
+function resolveSock(input) {
+  const i = Object.assign({}, input || {});
+  const yarn = YARNS[i.yarn] || YARNS.tynt, fit = SOCK_FITS[i.fit] || SOCK_FITS.normal, size = SOCK_SIZES[i.size] || SOCK_SIZES.M;
+  const st = +i.st || yarn.st, rd = +i.rd || yarn.rd;
+  const rib = i.rib === '1x1' ? '1x1' : '2x2';
+  const foot = size.foot + (+i.footAdj || 0);
+  return {
+    garment: 'sokker', size: SOCK_SIZES[i.size] ? i.size : 'M', fit: SOCK_FITS[i.fit] ? i.fit : 'normal', yarn: YARNS[i.yarn] ? i.yarn : 'tynt',
+    st, rd, rib, R: rib === '1x1' ? 2 : 4,
+    needle: +i.needle || yarn.needle, ribNeedle: +i.ribNeedle || yarn.rib, m50: +i.m50 || yarn.m50,
+    // Stranded fabric stretches less and must still pass over the heel, so a sock with a band gets 5 % more.
+    foot, circ: foot * (1 + fit.ease) * (i.colorwork ? 1.05 : 1),
+    footLen: size.length + (+i.lengthAdj || 0) - 1,       // a sock is knitted a centimetre shorter than the foot
+    legLen: size.leg + (+i.legAdj || 0), cuffH: size.cuff,
+  };
+}
+
+function sokker(input) {
+  const s = resolveSock(input);
+  const { st, rd, R } = s;
+  const toSt = cm => cm * st / 10, toRd = cm => cm * rd / 10;
+  const notes = [];
+  const ribTxt = s.rib === '1x1' ? '1 r, 1 vr' : '2 r, 2 vr';
+  const P = mm(s.needle), PV = mm(s.ribNeedle);
+
+  // A multiple of 4: the front of the leg and the instep first (half = n/2), then the back of the leg, where the heel
+  // flap is knitted over the other half; the round starts at the side. A band is centred front and back.
+  const n = Math.max(24, roundTo(toSt(s.circ), 4)), half = n / 2, H = half;
+  const cuffRows = Math.max(4, Math.round(toRd(s.cuffH)));
+  const cw = input && input.colorwork ? prepColorwork(Object.assign({}, input.colorwork, { sleeves: false })) : null;
+  const gap = cw ? 2 : 0;
+  let legRows = Math.max(cuffRows + 4, Math.round(toRd(s.legLen)));     // cast-on to the heel flap, the cuff included
+  const minLeg = cw ? cuffRows + gap + cw.H + 2 : cuffRows + 4;
+  if (legRows < minLeg) {
+    legRows = minLeg;
+    notes.push(`Leggen ble ${num(legRows * 10 / rd)} cm lang, litt lengre enn ${num(s.legLen)} cm, så mønsterbordet får plass.`);
+  }
+  // The heel: a slip-stitch flap as many rows as it has stitches (square), turned 2 stitches past the middle, and one
+  // stitch picked up for every second row along each side.
+  const flapRows = H, past = 2, pick = flapRows / 2;
+  let Ls = H / 2 - past - 3, heelSts = H - 2 - 2 * Math.ceil(Ls / 2), turnRows = 2 + 2 * Math.ceil(Ls / 2);
+  const gussetDecs = heelSts / 2;
+  // The toe: like a mitten top, 4 decreases a round at the sides, every other round for the first third.
+  const D = (n - 8) / 4, slow = Math.floor(D / 3), fast = D - slow, toeRows = 2 * slow + fast;
+  let footRows = Math.round(toRd(s.footLen)) - turnRows - toeRows;     // rounds from the pick-up to the toe
+  if (footRows < 2 * gussetDecs + 2) {
+    footRows = 2 * gussetDecs + 2;
+    notes.push(`Foten ble ${num((footRows + turnRows + toeRows) * 10 / rd)} cm lang, litt lengre enn ${num(s.footLen)} cm, så kilen får plass.`);
+  }
+  const band = cw ? composeBand(cw, n, 'body') : null;
+  // composeBand centres on stitch 0 and n/2; a sock's round starts at the side, so turn it by a quarter: the front of
+  // the leg first, centred on n/4, the back centred on 3n/4. Knitted from the top down, the chart's top round first.
+  const turn = row => row.slice(n / 4) + row.slice(0, n / 4);
+  const chart = band ? band.rows.map(turn) : null;
+  const colName = k => !cw ? '' : (k === '.' || k === cw.main) ? `bunnfargen (${cw.palette[cw.main].name})` : (cw.palette[k] ? cw.palette[k].name : k);
+
+  const sections = [];
+  const sec = (id, title) => { const x = { id, title, steps: [] }; sections.push(x); return x; };
+  let k = 0;
+  const step = (x, o) => { k += 1; x.steps.push(Object.assign({ id: 's' + k }, o)); };
+  const toeTxt = 'Fellingsomgang: på vristen og under foten: strikk 1 m, 2 m vridd rett sammen, strikk til det gjenstår 3 m av halvdelen, 2 m rett sammen, strikk 1 m = 4 m felt.';
+  const afterGusset = heelSts + 2 * pick + half;
+  const sock = (side) => {
+    const first = side === 1, name = first ? 'Første sokk' : 'Andre sokk', piece = first ? 'sokk1' : 'sokk2';
+    const sc = sec(first ? 'sokk1' : 'sokk2', name), sub = name;
+    step(sc, {
+      phase: 'mansjett', sub,
+      text: `Legg opp **${n} m** på strømpepinner ${PV} mm (eller en lang rundpinne til magic loop), ikke for stramt. Fordel maskene med ${half} m til forsiden (pinne 1 og 2) og ${half} m til baksiden (pinne 3 og 4). Omgangen begynner på siden.`,
+      ops: [{ op: 'castOn', n, piece }], claim: { total: n },
+    });
+    step(sc, { phase: 'mansjett', sub, text: `Strikk vrangbord (${ribTxt}) rundt i ${num(cuffRows * 10 / rd)} cm (${cuffRows} omg).`, ops: [{ op: 'knit', rounds: cuffRows, rib: R }], claim: { total: n }, rounds: cuffRows });
+    if (band) {
+      step(sc, { phase: 'legg', sub, text: `Bytt til strømpepinner ${P} mm, og strikk ${gap} omg glattstrikk med ${colName('.')}.`, ops: [{ op: 'knit', rounds: gap }], claim: { total: n }, rounds: gap });
+      const nameTxt = !cw.name ? '' : cw.name.technique === 'maskesting'
+        ? `\nNavnefeltet er midt foran på leggen: der strikker du bare bunnfargen; navnet sys på med maskesting til slutt.`
+        : `\nDiagram B («${cw.name.text}», ${band.panel.P} m) står midt foran på leggen: begynn det etter ${band.panel.start - n / 4} m, og strikk det i stedet for diagram A.`;
+      step(sc, {
+        phase: 'legg', sub, colorwork: 'body',
+        text: `Mønsterbord, ${cw.H} omg. Les diagrammene fra høyre mot venstre og ovenfra og ned, og hold høyst to farger på hver omgang.\nDiagram A (${cw.w} m i rapporten) er midtstilt foran og bak på leggen. Den første masken på hver halvdel er sømmaske: strikk den med mønsterfargen på omgangen.${nameTxt}`,
+        ops: [{ op: 'colorwork', chart }], claim: { total: n }, rounds: cw.H,
+      });
+    }
+    const legPlain = legRows - cuffRows;
+    step(sc, {
+      phase: 'legg', sub,
+      text: `${band ? '' : `Bytt til strømpepinner ${P} mm, og s`}${band ? 'S' : ''}trikk glattstrikk${band ? ' med bunnfargen' : ''} til leggen måler ${num(legRows * 10 / rd)} cm fra oppleggskanten (${legPlain} omg over vrangborden).`,
+      ops: [{ op: 'knitTo', rows: legPlain }], claim: { total: n }, rounds: legPlain - (band ? gap + cw.H : 0),
+    });
+    step(sc, {
+      phase: 'hael', sub, title: 'Hælklaffen',
+      text: `Hælklaff: strikk de ${half} m på forsiden, og la dem hvile (de er vristen). Hælen strikkes fram og tilbake over de **${H} m** på baksiden.\nPinne 1 (retten): *ta 1 m løs vrangvis, strikk 1 r*, gjenta pinnen ut. Pinne 2 (vrangen): ta 1 m løs vrangvis, strikk vrang pinnen ut.\nGjenta disse 2 pinnene, til sammen ${flapRows} pinner (${num(flapRows * 10 / rd)} cm), og slutt med en pinne fra vrangen. Det blir ${pick} løse kantmasker på hver side.`,
+      ops: [{ op: 'heelFlap', sts: H, rows: flapRows }], claim: { total: H }, rows: flapRows,
+    });
+    step(sc, {
+      phase: 'hael', sub, title: 'Hælfelling',
+      text: `Hælfelling, med vendepinner fra retten:\nPinne 1: strikk ${H / 2 + past} m rett, 2 m vridd rett sammen, 1 r. Snu.\nPinne 2: ta 1 m løs, strikk ${2 * past + 1} m vrang, 2 m vrang sammen, 1 vr. Snu.\nPinne 3: ta 1 m løs, strikk rett til 1 m før glippen, 2 m vridd rett sammen (masken før og etter glippen), 1 r. Snu.\nPinne 4: ta 1 m løs, strikk vrang til 1 m før glippen, 2 m vrang sammen, 1 vr. Snu.\nGjenta pinne 3 og 4 til alle maskene på sidene er strikket inn (er det ingen maske igjen til «1 r» eller «1 vr», sløyfer du den), til sammen ${turnRows} pinner = **${heelSts} m**.`,
+      ops: [{ op: 'heelTurn', past }], claim: { total: heelSts }, rows: turnRows,
+    });
+    step(sc, {
+      phase: 'fot', sub, title: 'Kilemaskene',
+      text: `Strikk rett over de ${heelSts} hælmaskene, og strikk opp ${pick} m langs siden av hælklaffen (1 m i hver løse kantmaske). Strikk de ${half} vristmaskene. Strikk opp ${pick} m langs den andre siden av hælklaffen, og strikk rett til der vristmaskene begynner = **${afterGusset} m**. Omgangen begynner nå ved vristen: ${half} m vrist og ${afterGusset - half} m under foten.`,
+      ops: [{ op: 'gusset', pick }], claim: { total: afterGusset },
+    });
+    step(sc, {
+      phase: 'fot', sub, title: 'Kilen',
+      text: `Kilefelling: strikk de ${half} vristmaskene, 1 r, 2 m vridd rett sammen, strikk til det gjenstår 3 m av omgangen, 2 m rett sammen, 1 r = 2 m felt.\nStrikk kilefellingen og så 1 omg glattstrikk. Gjenta disse 2 omgangene til sammen ${gussetDecs} ganger = **${n} m**.`,
+      ops: [{ op: 'dec', per: 2, times: gussetDecs, every: 2, gusset: true }], claim: { total: n }, rounds: 2 * gussetDecs,
+    });
+    step(sc, {
+      phase: 'fot', sub,
+      text: `Strikk glattstrikk til foten måler ${num((footRows + turnRows) * 10 / rd)} cm fra bakkanten av hælen (${footRows} omg fra kilemaskene), eller til det mangler ${num(toeRows * 10 / rd)} cm til tuppen av stortåen.`,
+      ops: [{ op: 'knitTo', rows: footRows }], claim: { total: n }, rounds: footRows - 2 * gussetDecs,
+    });
+    const afterSlow = n - 4 * slow;
+    if (slow > 0) step(sc, {
+      phase: 'taa', sub,
+      text: `Tåfelling. ${toeTxt}\nStrikk fellingsomgangen og så 1 omg glattstrikk. Gjenta disse 2 omgangene til sammen ${slow} ${slow === 1 ? 'gang' : 'ganger'} = **${afterSlow} m**.`,
+      ops: [{ op: 'dec', per: 4, times: slow, every: 2, sides: true }], claim: { total: afterSlow }, rounds: 2 * slow,
+    });
+    step(sc, {
+      phase: 'taa', sub,
+      text: `${slow > 0 ? '' : 'Tåfelling. ' + toeTxt + '\n'}Strikk fellingsomgangen på hver omgang, til sammen ${fast} ${fast === 1 ? 'gang' : 'ganger'} = **8 m**.`,
+      ops: [{ op: 'dec', per: 4, times: fast, every: 1, sides: true }], claim: { total: 8 }, rounds: fast,
+    });
+    step(sc, { phase: 'taa', sub, title: 'Trekk sammen tåen', text: 'Klipp tråden, træ den gjennom de 8 m, trekk sammen, og fest tråden på vrangen.', ops: [{ op: 'gather' }], claim: { total: 8, off: true } });
+  };
+  sock(1);
+  sock(2);
+  const fin = sec('ferdig', 'Montering');
+  if (cw && cw.name && cw.name.technique === 'maskesting') step(fin, {
+    phase: 'ferdig', title: 'Navnet',
+    text: `Sy «${cw.name.text}» med maskesting i ${colName(cw.name.color)} etter diagram B, midt foran på leggen på begge sokkene.`, ops: [], claim: null,
+  });
+  step(fin, {
+    phase: 'ferdig', title: 'Montering',
+    text: 'Fest alle tråder, og bruk trådendene i hjørnene ved kilen til å stramme opp eventuelle hull. Vask sokkene slik garnet anbefaler, og legg dem flate til tørk (eller på sokkeformer).', ops: [], claim: null,
+  });
+
+  const order = {
+    circ: s.circ, foot: s.foot, footLen: s.footLen, legLen: s.legLen, st, rd, R, frontSts: half,
+    circTol: Math.max(1.5, 10 * 4 / st / 2 + 0.5),      // the stitch count moves in steps of 4
+  };
+  const pattern = {
+    kind: 'sokker', spec: s, order, notes, sections,
+    counts: { n, half, H, cuffRows, legRows, flapRows, past, pick, heelSts, turnRows, gussetDecs, afterGusset, footRows, toeRows, slow, fast, gap, B: n },
+  };
+  if (cw) pattern.colorwork = { palette: cw.palette, main: cw.main, motif: cw.motif, w: cw.w, h: cw.h, H: cw.H, nTop: cw.nTop, mTop: cw.mTop, gap, name: cw.name, nameChart: cw.nameChart, body: band, sleeve: null };
+  pattern.finished = { circ: n * 10 / st, leg: legRows * 10 / rd, cuff: cuffRows * 10 / rd, flap: flapRows * 10 / rd, foot: (turnRows + footRows + toeRows) * 10 / rd, toe: toeRows * 10 / rd };
+  const mat = pattern.materials = materialsOf(pattern);
+  mat.needles = [`Strømpepinner ${PV} mm`, `Strømpepinner ${P} mm (eller lang rundpinne til magic loop)`];
+  mat.notions = ['To maskemarkører', 'Stoppenål'];
+  return pattern;
+}
+
 // Every garment the engine can make, and the version of its round plan (logg.html warns mid-project when it changes).
-const LUE_ENGINE = 'lue-2026-12-04', VOTT_ENGINE = 'votter-2026-12-04';
+const LUE_ENGINE = 'lue-2026-12-04', VOTT_ENGINE = 'votter-2026-12-04', SOKK_ENGINE = 'sokker-2026-12-26';
 function build(input) {
   const g = input && input.garment;
-  return g === 'lue' ? lue(input) : g === 'votter' ? votter(input) : raglan(input);
+  return g === 'lue' ? lue(input) : g === 'votter' ? votter(input) : g === 'sokker' ? sokker(input) : raglan(input);
 }
 function engineOf(input) {
   const g = input && input.garment;
-  return g === 'lue' ? LUE_ENGINE : g === 'votter' ? VOTT_ENGINE : ENGINE;
+  return g === 'lue' ? LUE_ENGINE : g === 'votter' ? VOTT_ENGINE : g === 'sokker' ? SOKK_ENGINE : ENGINE;
 }
 
 // ─── the round plan: the pattern unrolled, one task per round, row or action ──────────────────────────
@@ -1183,13 +1413,14 @@ function bandSegments(row, where, n, panel, nameRow) {
     cut(1, n, 'Rundt ermet');
     return out;
   }
-  if (where === 'mitten') {
+  if (where === 'mitten' || where === 'sock') {
     const h = n / 2, ps = panel ? panel.start - n / 4 : 0;     // the name panel, turned like the round
+    const A = where === 'sock' ? 'Forsiden av leggen' : 'Håndryggen', Bk = where === 'sock' ? 'Baksiden av leggen' : 'Håndflaten';
     cut(0, 1, 'Sømmasken på siden');
-    if (panel && nameRow) { cut(1, ps, 'Håndryggen'); cut(ps, ps + panel.P, 'Navnefeltet'); cut(ps + panel.P, h, 'Håndryggen'); }
-    else cut(1, h, 'Håndryggen');
+    if (panel && nameRow) { cut(1, ps, A); cut(ps, ps + panel.P, 'Navnefeltet'); cut(ps + panel.P, h, A); }
+    else cut(1, h, A);
     cut(h, h + 1, 'Sømmasken på andre siden');
-    cut(h + 1, n, 'Håndflaten');
+    cut(h + 1, n, Bk);
     return out;
   }
   const q = n / 4, t = 3 * n / 4, hat = where === 'hat';
@@ -1215,13 +1446,13 @@ function roundPlan(p) {
   const tasks = [], rows = {}, s = p.spec, k = p.counts, cw = p.colorwork;
   const ribTxt = s.rib === '1x1' ? '1 r, 1 vr' : '2 r, 2 vr';
   const PART = { hals: 'Halskanten', baerestykke: 'Bærestykket', bol: 'Bolen', ferdig: 'Montering', bremm: 'Bremmen', lue: 'Luen', krone: 'Toppen',
-    mansjett: 'Mansjetten', hand: 'Handen', topp: 'Toppen', tommel: 'Tommelen' };
-  const FROM = { baerestykke: 'fra halskanten', bol: 'fra delingen', erme: 'fra delingen', lue: 'over bremmen', hand: 'over vrangborden', tommel: 'fra tommelåpningen' };
+    mansjett: 'Mansjetten', hand: 'Handen', topp: 'Toppen', tommel: 'Tommelen', legg: 'Leggen', hael: 'Hælen', fot: 'Foten', taa: 'Tåen' };
+  const FROM = { baerestykke: 'fra halskanten', bol: 'fra delingen', erme: 'fra delingen', lue: 'over bremmen', hand: 'over vrangborden', tommel: 'fra tommelåpningen', legg: 'over vrangborden', fot: 'fra kilemaskene' };
   const up = p.kind === 'lue' || p.kind === 'votter';      // hats and mittens are knitted from the bottom up
   let piece = 'kropp', sts = 0;
   p.sections.forEach((sec, si) => sec.steps.forEach((x, i) => {
     const idx = `${si + 1}.${i + 1}`, first = tasks.length;
-    const part = x.phase === 'erme' ? x.sub : p.kind === 'votter' && x.sub ? `${x.sub}, ${PART[x.phase].toLowerCase()}` : PART[x.phase];
+    const part = x.phase === 'erme' ? x.sub : (p.kind === 'votter' || p.kind === 'sokker') && x.sub ? `${x.sub}, ${PART[x.phase].toLowerCase()}` : PART[x.phase];
     const add = (kind, title, text, extra) => tasks.push(Object.assign({ kind, title, text, piece, part, phase: x.phase, step: x.id, idx, sts }, extra || {}));
     const round = (title, text, extra) => {
       const r = (rows[piece] = rows[piece] || {});
@@ -1237,6 +1468,24 @@ function roundPlan(p) {
         case 'castOn': sts = op.n; piece = op.piece || 'kropp'; add('action', 'Legg opp', x.text); break;
         case 'waste': round(x.title || 'Tommelåpning', x.text); break;
         case 'thumb': piece = op.piece; sts = 0; break;
+        case 'heelFlap':
+          sts = op.sts;
+          for (let r = 0; r < op.rows; r++) add('row', `Hælklaff, pinne ${r + 1} av ${op.rows} (${r % 2 ? 'vrangen' : 'retten'})`,
+            r % 2 ? 'Ta 1 m løs vrangvis, strikk vrang pinnen ut. Snu.' : `${r ? '' : `Strikk de ${k.half} m på forsiden og la dem hvile. `}*Ta 1 m løs vrangvis, strikk 1 r*, gjenta over de ${op.sts} hælmaskene. Snu.`);
+          break;
+        case 'heelTurn': {
+          const H = sts, a = op.past;
+          add('row', 'Hælfelling, pinne 1 (retten)', `Strikk ${H / 2 + a} m rett, 2 m vridd rett sammen, 1 r. Snu.`);
+          add('row', 'Hælfelling, pinne 2 (vrangen)', `Ta 1 m løs, strikk ${2 * a + 1} m vrang, 2 m vrang sammen, 1 vr. Snu.`);
+          let L = H / 2 - a - 3, R = L, j = 2;
+          sts = H - 2;
+          while (L > 0 || R > 0) {
+            if (L > 0) { const last = L < 2; L -= Math.min(2, L); sts -= 1; j += 1; add('row', `Hælfelling, pinne ${j} (retten)`, `Ta 1 m løs, strikk rett til 1 m før glippen, 2 m vridd rett sammen${last ? '' : ', 1 r'}. Snu.`, { sts }); }
+            if (R > 0) { const last = R < 2; R -= Math.min(2, R); sts -= 1; j += 1; add('row', `Hælfelling, pinne ${j} (vrangen)`, `Ta 1 m løs, strikk vrang til 1 m før glippen, 2 m vrang sammen${last ? '' : ', 1 vr'}. Snu.`, { sts }); }
+          }
+          break;
+        }
+        case 'gusset': sts = x.claim.total; add('action', 'Kilemaskene', x.text); break;
         case 'mark': round('Sett ut raglanmerker', x.text); break;
         case 'knit':
           for (let r = 0; r < op.rounds; r++) {
@@ -1277,7 +1526,7 @@ function roundPlan(p) {
               ? 'Strikk omgangen slik stripen viser, fra omgangsstart midt bak. Hold høyst to farger, og fang lange flottører.'
               : 'Strikk omgangen slik stripen viser, fra sømmasken under ermet.',
               { cw: { r, d, H: op.chart.length, where, mRow: d - cw.mTop, nRow: nameRow ? d - cw.nTop : null,
-                segs: bandSegments(row, where !== 'body' ? where : p.kind === 'lue' ? 'hat' : p.kind === 'votter' ? 'mitten' : where, n, cw.body.panel, nameRow) } });
+                segs: bandSegments(row, where !== 'body' ? where : p.kind === 'lue' ? 'hat' : p.kind === 'votter' ? 'mitten' : p.kind === 'sokker' ? 'sock' : where, n, cw.body.panel, nameRow) } });
           });
           break;
         }
@@ -1288,10 +1537,11 @@ function roundPlan(p) {
             const before = sts;
             sts -= op.per;
             // A hat's crown: each section loses one stitch, so the round reads in numbers.
-            const txt = op.crown ? `*Strikk ${before / op.crown - 2} m, strikk 2 m rett sammen*, gjenta fra * til * ${op.crown} ganger = ${sts} m.`
-              : op.sides ? `På håndryggen og i håndflaten: strikk 1 m, 2 m vridd rett sammen, strikk ${before / 2 - 6} m, 2 m rett sammen, strikk 1 m = ${sts} m.`
+            const txt = op.gusset ? `Strikk de ${k.half} vristmaskene, 1 r, 2 m vridd rett sammen, strikk til det gjenstår 3 m, 2 m rett sammen, 1 r = ${sts} m.`
+              : op.crown ? `*Strikk ${before / op.crown - 2} m, strikk 2 m rett sammen*, gjenta fra * til * ${op.crown} ganger = ${sts} m.`
+              : op.sides ? `${p.kind === 'sokker' ? 'På vristen og under foten' : 'På håndryggen og i håndflaten'}: strikk 1 m, 2 m vridd rett sammen, strikk ${before / 2 - 6} m, 2 m rett sammen, strikk 1 m = ${sts} m.`
                 : op.halve ? `*2 m rett sammen*, gjenta omgangen rundt${before % 2 ? ', og strikk den siste masken' : ''} = ${sts} m.` : DEC_TEXT;
-            round('Fellingsomgang', txt, { cycle: [t + 1, op.times] });
+            round(op.gusset ? 'Kilefelling' : 'Fellingsomgang', txt, { cycle: [t + 1, op.times] });
             for (let e = 1; e < op.every; e++) round('Rett omgang', `Strikk rett rundt${cw ? ' med ' + colorName(cw, '.') : ''}.`, { cycle: [t + 1, op.times], after: 'fellingsomgang' });
           }
           break;
@@ -1426,6 +1676,7 @@ const colourNotes = (cwp, worstFloat, plain) => !cwp
 function maskekontroll(pattern) {
   if (pattern.kind === 'lue') return hatKontroll(pattern);
   if (pattern.kind === 'votter') return mittenKontroll(pattern);
+  if (pattern.kind === 'sokker') return sockKontroll(pattern);
   const o = pattern.order;
   const issues = [];                       // {check, step, msg}
   const add = (check, step, msg) => issues.push({ check, step, msg });
@@ -1681,6 +1932,143 @@ function mittenKontroll(pattern) {
   }, colourNotes(pattern.colorwork, worstFloat, 'Ensfargede votter, uten mønsterbord')));
 }
 
+const SOCK_CHECKS = [
+  ['trinn', 'Masketallet stemmer etter hvert trinn'],
+  ['gyldig', 'Alle instruksjoner lar seg strikke'],
+  ['vidde', 'Sokkene blir så vide som bestilt'],
+  ['vrangbord', 'Vrangbordene går opp'],
+  ['monster', 'Mønsterbordet går opp i masketallet'],
+  ['farger', 'Høyst to farger på hver omgang'],
+  ['flottorer', 'Ingen lange flottører'],
+  ['navn', 'Navnet får plass foran på leggen'],
+  ['hael', 'Hælklaffen og hælfellingen går opp'],
+  ['kile', 'Kilen plukker opp hele hælklaffen og feller tilbake til leggens masketall'],
+  ['lengde', 'Leggen og foten blir passe lange'],
+  ['taa', 'Tåen blir rund, ikke flat eller spiss'],
+  ['par', 'Sokkene blir et par: like store'],
+  ['avslutning', 'Tåen trekkes pent sammen'],
+];
+
+function sockKontroll(pattern) {
+  const o = pattern.order, issues = [];
+  const add = (check, step, msg) => issues.push({ check, step, msg });
+  const { m, stepIndex } = knitSteps(pattern, add);
+  const label = { sokk1: 'den første sokken', sokk2: 'den andre sokken' };
+  const Cap = s => s.replace(/^./, c => c.toUpperCase());
+  const casts = m.events.filter(e => e.kind === 'castOn');
+
+  // Width round the leg and foot.
+  casts.forEach(c => {
+    const cm = c.n * 10 / o.st;
+    if (Math.abs(cm - o.circ) > o.circTol) add('vidde', c.step, `${Cap(label[c.piece] || 'sokken')}: ${c.n} m = ${num(cm)} cm rundt; bestillingen var ${num(o.circ)} cm (${num(o.foot)} cm rundt foten, minus litt så sokken sitter).`);
+  });
+  ribChecks(m, add);
+
+  // The heel: a flap over half the round, about as many rows as stitches, turned so a third or more stays in the middle.
+  const flaps = m.events.filter(e => e.kind === 'heelFlap'), turns = m.events.filter(e => e.kind === 'heelTurn');
+  if (flaps.length < 2) add('hael', null, 'Oppskriften strikker ikke hælklaff på begge sokkene.');
+  flaps.forEach(f => {
+    const share = f.sts / f.total;
+    if (share < 0.45 || share > 0.55) add('hael', f.step, `Hælklaffen på ${label[f.piece]} har ${f.sts} av ${f.total} m; den skal ha omtrent halvparten.`);
+    if (Math.abs(f.rows - f.sts) > 4) add('hael', f.step, `Hælklaffen på ${label[f.piece]} er ${f.rows} pinner høy over ${f.sts} m; med løse kantmasker skal den ha omtrent like mange pinner som masker, ellers blir hælen for ${f.rows < f.sts ? 'grunn' : 'dyp'}.`);
+    if (f.rows % 2) add('hael', f.step, `Hælklaffen på ${label[f.piece]} har ${f.rows} pinner; den skal slutte med en pinne fra vrangen (et partall), så hælfellingen begynner på retten.`);
+  });
+  turns.forEach(t => {
+    if (t.after < t.before / 3 || t.after > 0.75 * t.before) add('hael', t.step, `Hælfellingen på ${label[t.piece]} gir ${t.after} m av ${t.before}; hælen blir ${t.after < t.before / 3 ? 'spiss' : 'flat'}.`);
+  });
+
+  // The gusset: one stitch per two flap rows on each side, and decreased back to the leg's stitch count.
+  const gussets = m.events.filter(e => e.kind === 'gusset');
+  gussets.forEach(g => {
+    const want = g.flapRows / 2;
+    if (Math.abs(g.pick - want) > 1) add('kile', g.step, `${Cap(label[g.piece])}: ${g.pick} m plukkes opp på hver side, men hælklaffen har ${want} kantmasker; det blir ${g.pick < want ? 'hull langs hælen' : 'for mange masker'}.`);
+  });
+  ['sokk1', 'sokk2'].forEach(key => {
+    const g = gussets.find(e => e.piece === key), c = casts.find(e => e.piece === key);
+    if (!g || !c) return;
+    const decs = m.events.filter(e => e.kind === 'dec' && e.piece === key && e.gusset);
+    const after = decs.length ? decs[decs.length - 1].after : g.total;
+    if (after !== c.n) add('kile', decs.length ? decs[decs.length - 1].step : g.step, `Kilen på ${label[key]} ender på ${after} m, men leggen har ${c.n} m; foten blir ${after > c.n ? 'for vid' : 'for trang'}.`);
+  });
+
+  // Lengths: the leg from the cast-on edge, and the foot from the back of the heel (the heel turn runs along the sole).
+  ['sokk1', 'sokk2'].forEach(key => {
+    const pc = m.pieces[key];
+    if (!pc) return;
+    const leg = ((pc.rows.mansjett || 0) + (pc.rows.legg || 0)) * 10 / o.rd;
+    if (Math.abs(leg - o.legLen) > 1.5) add('lengde', null, `Leggen på ${label[key]} blir ${num(leg)} cm; bestillingen var ${num(o.legLen)} cm.`);
+    const foot = ((pc.turnRows || 0) + (pc.rows.fot || 0) + (pc.rows.taa || 0)) * 10 / o.rd;
+    if (Math.abs(foot - o.footLen) > 1.5) add('lengde', null, `Foten på ${label[key]} blir ${num(foot)} cm fra hælen til tuppen; den skal være ${num(o.footLen)} cm (en centimeter kortere enn foten).`);
+  });
+
+  // The toe: decreases at both sides, and a depth against the width: too fast and it is flat, too slow and pointed.
+  const toes = m.events.filter(e => e.kind === 'dec' && e.phase === 'taa');
+  toes.forEach(d => { if (d.per !== 4) add('taa', d.step, `Tåen felles med 2 m på hver side, altså 4 m på hver fellingsomgang, men her felles ${d.per}.`); });
+  ['sokk1', 'sokk2'].forEach(key => {
+    const pc = m.pieces[key];
+    if (!pc) return;
+    const cast = casts.find(c => c.piece === key), w = cast ? cast.n * 10 / o.st : o.circ;
+    const cm = (pc.rows.taa || 0) * 10 / o.rd;
+    if (cm < 0.15 * w) add('taa', null, `Tåen på ${label[key]} blir bare ${num(cm)} cm: fellingene går for fort, og tåen blir flat.`);
+    else if (cm > 0.3 * w) add('taa', null, `Tåen på ${label[key]} blir ${num(cm)} cm: fellingene går for sakte, og tåen blir spiss.`);
+  });
+
+  // A pair: two equal socks.
+  const A = m.pieces.sokk1, B = m.pieces.sokk2;
+  if (!A || !B) add('par', null, 'Oppskriften strikker ikke begge sokkene.');
+  else {
+    const c1 = casts.find(c => c.piece === 'sokk1'), c2 = casts.find(c => c.piece === 'sokk2');
+    if (c1 && c2 && c1.n !== c2.n) add('par', c2.step, `Den første sokken har ${c1.n} m, den andre ${c2.n} m.`);
+    const PH = { mansjett: 'Mansjettene', legg: 'Leggene', hael: 'Hælklaffene', fot: 'Føttene', taa: 'Tærne' };
+    Object.keys(PH).forEach(ph => { if ((A.rows[ph] || 0) !== (B.rows[ph] || 0)) add('par', null, `${PH[ph]} blir ulikt lange: ${A.rows[ph] || 0} og ${B.rows[ph] || 0} omg.`); });
+    if ((A.turnRows || 0) !== (B.turnRows || 0)) add('par', null, `Hælene felles ulikt: ${A.turnRows || 0} og ${B.turnRows || 0} vendepinner.`);
+  }
+
+  const worstFloat = colourChecks(m, pattern, add, 'legg', 'leggen');
+
+  const gathers = m.events.filter(e => e.kind === 'gather');
+  if (gathers.length < 2) add('avslutning', null, 'Tåen trekkes ikke sammen på begge sokkene.');
+  gathers.forEach(g => { if (g.total > 12) add('avslutning', g.step, `Det er ${g.total} m igjen når tåen skal trekkes sammen, og det blir et hull.`); });
+  const live = Object.keys(m.pieces).filter(key => m.pieces[key].state !== 'off');
+  if (live.length) add('avslutning', null, `Det står igjen masker på ${live.map(key => label[key] || key).join(' og ')}.`);
+
+  const k = pattern.counts, c1 = casts[0];
+  const legCm = A ? ((A.rows.mansjett || 0) + (A.rows.legg || 0)) * 10 / o.rd : 0;
+  const footCm = A ? ((A.turnRows || 0) + (A.rows.fot || 0) + (A.rows.taa || 0)) * 10 / o.rd : 0, toeCm = A ? (A.rows.taa || 0) * 10 / o.rd : 0;
+  return verdict(SOCK_CHECKS, issues, m, stepIndex, Object.assign({
+    vidde: { text: c1 ? `${c1.n} m = ${num(c1.n * 10 / o.st)} cm rundt, til ${num(o.foot)} cm fot` : '' },
+    vrangbord: { text: c1 ? `${c1.n} m i ${o.R === 2 ? '1 r, 1 vr' : '2 r, 2 vr'}` : '' },
+    hael: { text: `Klaff på ${k.H} m × ${k.flapRows} pinner, felt til ${k.heelSts} m` },
+    kile: { text: `${k.pick} m opp på hver side, ${k.gussetDecs} kilefellinger til ${k.n} m` },
+    lengde: { text: `Legg ${num(legCm)} cm, fot ${num(footCm)} cm` },
+    taa: { text: `${num(toeCm)} cm tå, 2 m felt på hver side` },
+    par: { text: 'To like sokker' },
+    avslutning: { text: '8 m på tåen' },
+  }, colourNotes(pattern.colorwork, worstFloat, 'Ensfargede sokker, uten mønsterbord')));
+}
+
+// The socks' typical draft: a gusset that picks up too few stitches along the flap while the text still counts them
+// all, a toe that decreases every round from the start, and feet knitted 3 cm short.
+function sockDraft(pattern) {
+  const p = JSON.parse(JSON.stringify(pattern)), k = p.counts;
+  const all = [].concat.apply([], p.sections.map(s => s.steps));
+  all.filter(x => x.ops[0] && x.ops[0].op === 'gusset').forEach(x => {
+    x.ops[0].pick = k.pick - 3;
+    x.text = x.text.replace(/strikk opp (\d+) m langs/g, `strikk opp ${k.pick - 3} m langs`).replace(/Strikk opp (\d+) m langs/g, `Strikk opp ${k.pick - 3} m langs`);
+  });
+  all.filter(x => x.phase === 'taa' && x.ops[0] && x.ops[0].op === 'dec' && x.ops[0].every === 2).forEach(x => {
+    x.ops[0].every = 1;
+    x.text = x.text.replace('Strikk fellingsomgangen og så 1 omg glattstrikk. Gjenta disse 2 omgangene', 'Strikk fellingsomgangen på hver omgang,');
+  });
+  const short = Math.round(3 * p.order.rd / 10);
+  all.filter(x => x.phase === 'fot' && x.ops[0] && x.ops[0].op === 'knitTo').forEach(x => {
+    x.ops[0].rows -= short;
+    x.text = x.text.replace(/\((\d+) omg fra kilemaskene\)/, `(${x.ops[0].rows} omg fra kilemaskene)`);
+  });
+  p.draft = true;
+  return p;
+}
+
 // ─── a typical AI draft: the same pattern with the mistakes language models make ───────────────────
 // Each mutation changes what the text says (and so what the knitter would do), not the checker. The
 // Maskekontroll then has to find the mistakes on its own.
@@ -1688,6 +2076,7 @@ function mittenKontroll(pattern) {
 function aiDraft(pattern) {
   if (pattern.kind === 'lue') return hatDraft(pattern);
   if (pattern.kind === 'votter') return mittenDraft(pattern);
+  if (pattern.kind === 'sokker') return sockDraft(pattern);
   const p = JSON.parse(JSON.stringify(pattern));
   const k = p.counts;
   const all = [].concat.apply([], p.sections.map(s => s.steps));
@@ -1796,12 +2185,25 @@ function readOrder(text) {
   const has = re => new RegExp(B + re + E).test(t);
 
   const other = [['kofte', 'kofter'], ['cardigan', 'kofter'], ['jakke', 'jakker'], ['hanske', 'hansker'], ['vante', 'vanter'],
-    ['sokk', 'sokker'], ['skjerf', 'skjerf'], ['vest', 'vester'], ['teppe', 'tepper'], ['sjal', 'sjal'], ['pannebånd', 'pannebånd']];
+    ['skjerf', 'skjerf'], ['vest', 'vester'], ['teppe', 'tepper'], ['sjal', 'sjal'], ['pannebånd', 'pannebånd']];
   other.forEach(([w, plural]) => { if (new RegExp(B + w).test(t) && unsupported.indexOf(plural) < 0) unsupported.push(plural); });
   const hat = has('lue|lua|luer|hue|topplue|toppluer|beanie|strikkelue');
   const mittWords = 'vott|votter|votten|vottene|votte|tommelvott|tommelvotter|selbuvotter|labber';
   const mitt = !hat && has(mittWords);
   if (hat && has(mittWords)) unsupported.push('votter (én ting om gangen)');      // one garment per design
+  const sock = !hat && !mitt && has('sokk|sokker|sokken|sokkene|ullsokk|ullsokker|raggsokk|raggsokker|strømpe|strømper|knestrømper');
+  if (sock) {
+    spec.garment = 'sokker'; understood.push('Sokker');
+    const age = t.match(/(\d{1,2})\s*(?:år|års)/), shoe = t.match(/(?:skostørrelse|sko|str\.?|størrelse)\s*(\d{2})/);
+    if (age && +age[1] <= 4) { spec.size = 'barn2'; understood.push(`Barn, ${age[1]} år`); }
+    else if (age && +age[1] <= 8) { spec.size = 'barn6'; understood.push(`Barn, ${age[1]} år`); }
+    else if (shoe && +shoe[1] >= 22 && +shoe[1] <= 48) {
+      const z = +shoe[1];
+      spec.size = z <= 27 ? 'barn2' : z <= 32 ? 'barn6' : z <= 37 ? 'S' : z <= 40 ? 'M' : z <= 43 ? 'L' : 'XL'; understood.push(`Skostørrelse ${z}`);
+    } else if (has('herre|mann|pappa|bestefar|morfar|farfar')) { spec.size = 'L'; understood.push('Herrestørrelse'); }
+    if (has('raggsokk|raggsokker|tykke|tykk')) { spec.yarn = 'middels'; understood.push('Tykt sokkegarn'); }
+    else spec.yarn = spec.yarn || 'tynt';
+  }
   if (mitt) {
     spec.garment = 'votter'; understood.push('Votter');
     const age = t.match(/(\d{1,2})\s*(?:år|års)/);
@@ -1830,10 +2232,10 @@ function readOrder(text) {
   const sz = t.match(new RegExp(B + '(?:str\\.?|størrelse|size)\\s*(xxs|xs|s|m|l|xl|xxl|2xl|3xl|xxxl)' + E))
     || t.match(new RegExp(B + '(xxs|xs|xl|xxl|2xl|3xl|xxxl)' + E))
     || t.match(new RegExp(B + '(small|medium|large)' + E));
-  if (sz && !((hat || mitt) && spec.size)) {
+  if (sz && !((hat || mitt || sock) && spec.size)) {
     const map = { small: 'S', medium: 'M', large: 'L', '2xl': 'XXL', xxxl: '3XL', xxs: 'XS' };
     spec.size = map[sz[1]] || sz[1].toUpperCase();
-    if (hat || mitt) spec.size = { XS: 'S', XXL: 'XL', '3XL': 'XL' }[spec.size] || spec.size;
+    if (hat || mitt || sock) spec.size = { XS: 'S', XXL: 'XL', '3XL': 'XL' }[spec.size] || spec.size;
     understood.push(`Str. ${spec.size}`);
   }
   const chest = t.match(/bryst(?:vidde|mål|omkrets)?\D{0,14}(\d{2,3})/) || t.match(/(\d{2,3})\s*cm\s*(?:i\s*)?bryst/);
@@ -1846,7 +2248,7 @@ function readOrder(text) {
     understood.push(`Brystvidde ${c} cm`);
   }
   if (has('tettsittende|tett|slim|figursydd|smal|ettersittende')) { spec.fit = 'tett'; understood.push('Tettsittende'); }
-  else if (!hat && !mitt && has('oversized|overdimensjonert|ekstra vid|veldig romslig|stor og god')) { spec.fit = 'oversized'; understood.push('Oversized'); }
+  else if (!hat && !mitt && !sock && has('oversized|overdimensjonert|ekstra vid|veldig romslig|stor og god')) { spec.fit = 'oversized'; understood.push('Oversized'); }
   else if (has('romslig|løs|løstsittende|vid|god plass|avslappet|slouch|slouchy')) { spec.fit = 'romslig'; understood.push(hat ? 'Romslig (slouch)' : 'Romslig'); }
 
   if (has('tynt|tynn|sokkegarn|fingering|merinoull tynn')) { spec.yarn = 'tynt'; understood.push('Tynt garn'); }
@@ -1864,7 +2266,7 @@ function readOrder(text) {
   }
   if (/1\s*r(?:ett)?\s*,?\s*1\s*vr/.test(t) || has('1x1|1 x 1')) { spec.rib = '1x1'; understood.push('Vrangbord 1 r, 1 vr'); }
   else if (/2\s*r(?:ett)?\s*,?\s*2\s*vr/.test(t) || has('2x2|2 x 2')) { spec.rib = '2x2'; understood.push('Vrangbord 2 r, 2 vr'); }
-  if (hat || mitt) return { spec, understood, unsupported };
+  if (hat || mitt || sock) return { spec, understood, unsupported };
   if (has('uten vendepinner|ingen vendepinner|uten forhøyning')) { spec.shortRows = false; understood.push('Uten vendepinner'); }
   if (has('kort|cropped|kortere')) { spec.lengthAdj = -6; understood.push('Kortere bol'); }
   else if (has('lang|lengre|tunika')) { spec.lengthAdj = 6; understood.push('Lengre bol'); }
@@ -2008,7 +2410,7 @@ function frontPreview(p, opts) {
 // One call for an AI design: read the spec, build the pattern, run the Maskekontroll. Used by the model trial.
 function evaluateSpec(spec) {
   const f = fromSpec(spec);
-  const all = (spec && spec.garment === 'lue' ? HAT_CHECKS : spec && spec.garment === 'votter' ? MITT_CHECKS : CHECKS).length;
+  const all = (spec && spec.garment === 'lue' ? HAT_CHECKS : spec && spec.garment === 'votter' ? MITT_CHECKS : spec && spec.garment === 'sokker' ? SOCK_CHECKS : CHECKS).length;
   if (!f.ok) return { ok: false, stage: 'spec', passed: 0, total: all, failed: ['bestilling'], issues: f.issues.map(msg => ({ check: 'bestilling', msg })) };
   let p;
   try { p = build(f.input); } catch (e) { return { ok: false, stage: 'motor', passed: 0, total: all, failed: ['motor'], issues: [{ check: 'motor', msg: String(e && e.message || e) }] }; }
@@ -2024,7 +2426,8 @@ function evaluateSpec(spec) {
 root.TellaMotor = {
   SIZES, SIZE_ORDER, FITS, FIT_ORDER, YARNS, YARN_ORDER, CYC, NEEDLES, CHECKS,
   HAT_SIZES, HAT_SIZE_ORDER, HAT_FITS, HAT_FIT_ORDER, HAT_CHECKS, MITT_SIZES, MITT_SIZE_ORDER, MITT_FITS, MITT_FIT_ORDER, MITT_CHECKS,
-  resolve, raglan, resolveHat, lue, resolveMitten, votter, build, engineOf, LUE_ENGINE, VOTT_ENGINE, maskekontroll, aiDraft, readOrder, Machine,
+  SOCK_SIZES, SOCK_SIZE_ORDER, SOCK_FITS, SOCK_FIT_ORDER, SOCK_YARNS, SOCK_CHECKS,
+  resolve, raglan, resolveHat, lue, resolveMitten, votter, resolveSock, sokker, build, engineOf, LUE_ENGINE, VOTT_ENGINE, SOKK_ENGINE, maskekontroll, aiDraft, readOrder, Machine,
   FONT, nameChart, prepColorwork, composeBand, floats, fromSpec, evaluateSpec, frontPreview,
   roundPlan, ENGINE,
   gaugeFromSwatch, compareGauge, convertStitches, evenly, needleRow, cycFor, substitute,
