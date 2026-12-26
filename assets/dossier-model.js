@@ -410,7 +410,10 @@
     }
     S.grade = grade || []; S.ngrade = ngrade || []; S.cal = cal || []; S.hist = hist || [];
     S.price = lp && lp[0] && fin(lp[0].price) ? +lp[0].price : null;
-    const m0 = latest[0].meta || {}, fx = m0.eurnok && m0.reported_currency && m0.reported_currency !== 'NOK' ? +m0.eurnok : null;
+    // Yahoo's reported EPS is in the report currency: convert it at the model's own rate (meta.eurnok for Mowi,
+    // meta.usdnok for the tanker and energy models), so the bars sit on the model's NOK scale
+    const m0 = latest[0].meta || {}, rc = m0.reported_currency, fxRaw = rc && rc !== 'NOK' ? m0[rc.toLowerCase() + 'nok'] : null,
+      fx = fin(+fxRaw) && +fxRaw > 0 ? +fxRaw : null;
     S.yrep = (yre || []).filter((y) => QN[y.period]).map((y) => {
       const conv = fx && y.eps_ccy === m0.reported_currency;
       return { fy: y.fiscal_year, period: y.period, eps: conv ? +y.eps_actual * fx : +y.eps_actual, raw: +y.eps_actual, ccy: y.eps_ccy, fx: conv ? fx : null, at: y.published_at };
