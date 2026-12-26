@@ -359,7 +359,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (ENEXT `tella/server.py`: Claude Opus 5.5 + the Maskekontroll on the iMac, runbook ENEXT `docs/tella.md`), polls the job,
     applies the spec (`applyAI`) and keeps it in localStorage `tella.design.ai`. When the endpoint is down or over its cap it
     falls back to the old keyword reader (`readOrder`). `?api=http://127.0.0.1:8790/tella` points it at a local service for QA,
-    and `TellaDesign.apply(a)` puts a saved design on the page without spending a request, `regn.html` (Regnestua), `logg.html` (Strikkeloggen: localStorage `tella.logg.v1`, wake lock,
+    and `TellaDesign.apply(a)` puts a saved design on the page without spending a request; at the bottom, «Har du strikket
+    fra denne oppskriften?» (`#tilbakemelding`, T-13) POSTs a test knitter's answer to `/tella/feedback` (ENEXT, schema
+    `tella`, no contact field; `?tester=Navn` prefills the name and opens it), `regn.html` (Regnestua), `logg.html` (Strikkeloggen: localStorage `tella.logg.v1`, wake lock,
     space / arrows / foot pedal, JSON backup, synced to the account when logged in), `profil.html` (Min side, below), `designsprak.html` (the brand book), `modellprove.html` (the model trial:
     scoreboard, price vs time, every model's band knitted out; reads `data/modellprove.json`, written by ENEXT
     `research/strikk/bakeoff.py --publish`; chart colours validated with the dataviz palette check, all pairs, both themes).
