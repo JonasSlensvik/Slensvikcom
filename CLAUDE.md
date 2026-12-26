@@ -426,6 +426,25 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     - Board: the pair is shown as hands held up with their backs to you: the right mitten on the left with its thumb out
       to the left (`mittenModel`, frames H/V/TH/TV, drawn thumbs first). Tests: `test/mitten-test.js` (360 variants, 8
       colourwork pairs).
+  - **Socks, «sokker»** (2026-12-26, T-12, the fourth garment, `sokker()`, `SOKK_ENGINE`): a pair, each knitted in the round
+    from the cuff down, the round starting at the side, front of the leg (and later the instep) first (`half = n/2`).
+    - Heel: a slip-stitch flap over the back half, as many rows as stitches (`op: 'heelFlap'`, the instep waits), turned
+      2 stitches past the middle (`op: 'heelTurn'`, simulated stitch by stitch: each short row closes a gap and knits 1
+      more, left out when no stitch is left), then `op: 'gusset'` picks up one stitch per two flap rows each side and
+      brings the instep back; the round now starts at the instep. Gusset decreases (`dec` with `gusset: true`) every other
+      round back to n. Toe like the mitten top (4 a round at the sides, a third every other round) to 8, gathered.
+    - Band on the leg below the cuff, composeBand turned a quarter (like mittens), knitted top-down (not reversed);
+      `bandSegments` 'sock'. Name mid front of the leg, initials only.
+    - Sizes `SOCK_SIZES` barn2…XL (foot, foot length, leg, cuff, shoe sizes); fits `SOCK_FITS` −12 / −8 / −3 % of the
+      foot, +5 % with a band; foot knitted 1 cm shorter than the foot. `SOCK_YARNS`: no chunky (fromSpec refuses tykt).
+      n ≥ 24, a multiple of 4. 14 checks (`SOCK_CHECKS`): width, rib, band ×4, `hael` (flap ≈ half the round, rows ≈
+      stitches, even, turn keeps ⅓–¾), `kile` (pick-up = flap rows / 2, back to the leg's count), leg and foot lengths
+      (foot = turn rows + foot + toe from the heel's back), toe depth 0.15–0.3 × width, `par`, gathers. `sockDraft`
+      plants a pick-up 3 short, a toe decreasing every round, feet 3 cm short. Spec fields `garment: 'sokker'`,
+      `foot_adj_cm`, `length_adj_cm` (foot), `leg_adj_cm`.
+    - Workshop: «Sokker» chip, `.for-sokker` controls, `sockSchematic` (side view); board `sockModel` (legs down, feet
+      out to the right, flap and turn rows in the leg frame) and `sockMilestones`. Tests: `test/sock-test.js` (432
+      variants, 18 colourwork pairs, the draft, specs and orders).
   - **«Fra bilde»** (2026-12-11): a design from a photo of a garment. In `design.html` the «Fra bilde» button (`#photoFile`),
     drag and drop on the order box, or paste attaches a photo; the text becomes optional. `readPhoto` shrinks it in a canvas to
     ≤ 2576 px / 3.7 MP and re-encodes it as JPEG (no EXIF), plus a 560 px copy for this browser only; `askTella` sends
