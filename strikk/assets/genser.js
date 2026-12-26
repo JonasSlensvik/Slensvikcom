@@ -35,7 +35,7 @@ function toG(fr, x, y) {
 
 /* The garment as rows of stitches in frames, plus where each task of the plan sits. */
 function model(pattern, plan, opts) {
-  return pattern.kind === 'lue' ? hatModel(pattern, plan, opts) : pattern.kind === 'votter' ? mittenModel(pattern, plan, opts) : sweaterModel(pattern, plan, opts);
+  return pattern.kind === 'lue' ? hatModel(pattern, plan, opts) : pattern.kind === 'votter' ? mittenModel(pattern, plan, opts) : pattern.kind === 'sokker' ? sockModel(pattern, plan, opts) : sweaterModel(pattern, plan, opts);
 }
 function colorsOf(pattern, o) {
   const cw = pattern.colorwork, main = cw ? cw.palette[cw.main].hex : (o.color || PLAIN[0][1]);
@@ -109,6 +109,38 @@ function mittenModel(pattern, plan, opts) {
   });
   return { rows, marks, frames, order: ['TH', 'TV', 'H', 'V'], rho, R: pattern.order.R || 4, colors, main, plain: !cw, bbox: bounds(rows, frames, rho),
     key: ['votter', plan.length, rows.length, main, JSON.stringify(colors), k.n, sp.st, sp.rd].join('|') };
+}
+
+// Socks (kind 'sokker') seen from the side, the pair next to each other: each leg grows down from the cuff, the heel
+// flap and the heel turn continue it, and the foot grows out to the right from the heel to the toe.
+function sockModel(pattern, plan, opts) {
+  const o = opts || {}, k = pattern.counts, sp = pattern.spec, cw = pattern.colorwork;
+  const rho = sp.st / sp.rd, { main, colors } = colorsOf(pattern, o);
+  const front = cw ? M.frontPreview(pattern, { sewn: true }) : null;
+  const w = k.n / 2, legLen = (k.legRows + k.flapRows + k.turnRows) * rho, footLen = (k.footRows + k.toeRows) * rho;
+  const gap = Math.max(6, w * 0.4), D = w + footLen + gap;
+  const frames = {
+    L1: { x: 0, y: 0, a: Math.PI }, L2: { x: D, y: 0, a: Math.PI },                       // legs grow downwards
+    F1: { x: -w / 2, y: legLen - w / 2, a: Math.PI / 2 }, F2: { x: D - w / 2, y: legLen - w / 2, a: Math.PI / 2 },   // feet grow to the right
+  };
+  const rows = [], marks = new Array(plan.length), count = { L1: 0, L2: 0, F1: 0, F2: 0 }, last = { L1: -1, L2: -1, F1: -1, F2: -1 };
+  plan.forEach((t, i) => {
+    const side = t.piece === 'sokk1' ? '1' : t.piece === 'sokk2' ? '2' : null;
+    if (!side) { marks[i] = { type: 'all' }; return; }
+    const fr = (t.phase === 'fot' || t.phase === 'taa' ? 'F' : 'L') + side;
+    if (t.kind === 'round' || t.kind === 'row') {
+      const wd = Math.max(2, (t.kind === 'row' ? t.sts : t.sts / 2)), y = -(count[fr] + 1) * rho;
+      const ww = t.kind === 'row' ? Math.min(w, wd / 2) : Math.min(w * 1.4, wd);
+      rows.push({ i, fr, x0: -ww / 2, y, w: ww, rib: t.title === 'Vrangbord', chars: t.cw && front ? front[t.cw.d] : null, rag: null });
+      marks[i] = { type: 'row', fr, x0: -ww / 2, y, w: ww, h: rho };
+      last[fr] = rows.length - 1; count[fr]++;
+    } else if (t.title === 'Legg opp') marks[i] = { type: 'edge', fr, x0: -w / 2, y: 0, w };
+    else if (t.title === 'Kilemaskene') marks[i] = { type: 'edge', fr, x0: -w / 2, y: 0, w };
+    else if (t.off && last[fr] >= 0) marks[i] = { type: 'edge', fr, x0: rows[last[fr]].x0, y: rows[last[fr]].y, w: rows[last[fr]].w };
+    else marks[i] = { type: 'all' };
+  });
+  return { rows, marks, frames, order: ['L1', 'F1', 'L2', 'F2'], rho, R: pattern.order.R || 4, colors, main, plain: !cw, bbox: bounds(rows, frames, rho),
+    key: ['sokker', plan.length, rows.length, main, JSON.stringify(colors), k.n, sp.st, sp.rd].join('|') };
 }
 
 function sweaterModel(pattern, plan, opts) {
@@ -410,7 +442,24 @@ function still(canvas, mdl, pos, cssW, maxH) {
 
 /* The merker on the way, each reached when task `at` is done. */
 function milestones(pattern, plan) {
-  return pattern.kind === 'lue' ? hatMilestones(pattern, plan) : pattern.kind === 'votter' ? mittenMilestones(pattern, plan) : sweaterMilestones(pattern, plan);
+  return pattern.kind === 'lue' ? hatMilestones(pattern, plan) : pattern.kind === 'votter' ? mittenMilestones(pattern, plan) : pattern.kind === 'sokker' ? sockMilestones(pattern, plan) : sweaterMilestones(pattern, plan);
+}
+function sockMilestones(pattern, plan) {
+  const out = [], cw = pattern.colorwork;
+  const first = pred => plan.findIndex(pred);
+  const last = pred => { for (let i = plan.length - 1; i >= 0; i--) if (pred(plan[i])) return i; return -1; };
+  const add = (id, label, cheer, at) => { if (at >= 0 && !out.some(m => m.at === at)) out.push({ id, label, cheer, at }); };
+  add('opp', 'Lagt opp', 'Lagt opp! Den første sokken er i gang.', first(t => t.title === 'Legg opp'));
+  add('mansjett', 'Mansjetten', 'Mansjetten er ferdig. Nå kommer leggen.', last(t => t.piece === 'sokk1' && t.phase === 'mansjett'));
+  if (cw && cw.name) add('navn', `«${cw.name.text}»`, `«${cw.name.text}» er strikket inn!`, last(t => t.cw && t.cw.nRow != null && t.piece === 'sokk1'));
+  add('klaff', 'Hælklaffen', 'Hælklaffen er ferdig. Nå skal hælen felles.', last(t => t.piece === 'sokk1' && /^Hælklaff/.test(t.title)));
+  add('hael', 'Hælen', 'Hælen er snudd! Det vanskeligste er gjort.', last(t => t.piece === 'sokk1' && /^Hælfelling/.test(t.title)));
+  add('kile', 'Kilen', 'Kilen er ferdig. Nå er det bare foten igjen.', last(t => t.piece === 'sokk1' && t.title === 'Kilefelling'));
+  add('sokk1', 'Første sokk', 'Den første sokken er ferdig! Nå den andre.', first(t => t.off && t.piece === 'sokk1'));
+  add('hael2', 'Andre hæl', 'Den andre hælen er snudd. Godt jobbet!', last(t => t.piece === 'sokk2' && /^Hælfelling/.test(t.title)));
+  add('sokk2', 'Andre sokk', 'Den andre sokken er ferdig. Et helt par!', first(t => t.off && t.piece === 'sokk2'));
+  add('ferdig', 'Ferdig', 'Ferdig! Nå blir det varme føtter.', plan.length - 1);
+  return out.sort((a, b) => a.at - b.at);
 }
 function mittenMilestones(pattern, plan) {
   const out = [], cw = pattern.colorwork;

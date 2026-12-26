@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tella.css?v=20261204a">
-<script src="assets/tella.js?v=20261216"></script>
-<script src="assets/motor.js?v=20261204b"></script>
-<script src="assets/genser.js?v=20261204b"></script>
+<script src="assets/tella.js?v=20261226"></script>
+<script src="assets/motor.js?v=20261226"></script>
+<script src="assets/genser.js?v=20261226"></script>
 <style>
 .ws-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: clamp(20px, 4vw, 48px); align-items: center; padding-top: clamp(28px, 5vw, 60px); }
 .ws-hero h1 { font-size: clamp(40px, 5.6vw, 68px); margin: 14px 0 16px; }
@@ -124,7 +124,7 @@
 .ctl .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ctl .two .field > span { font-weight: 600; font-size: 12.5px; color: var(--torv-3); }
 .ctl .body-line { font-size: 13.5px; color: var(--torv-3); }
-#controls:not([data-garment="genser"]) .for-genser, #controls:not([data-garment="lue"]) .for-lue, #controls:not([data-garment="votter"]) .for-votter { display: none; }
+#controls:not([data-garment="genser"]) .for-genser, #controls:not([data-garment="lue"]) .for-lue, #controls:not([data-garment="votter"]) .for-votter, #controls:not([data-garment="sokker"]) .for-sokker { display: none; }
 .garment .chip[disabled] { text-decoration: none; }
 .garment .chip[disabled]::after { content: ' · kommer'; font-weight: 500; font-size: 12px; }
 
@@ -250,7 +250,7 @@
     <div>
       <div class="kicker">Mønsterverkstedet · prototype</div>
       <h1 id="ws-title">Hva vil du strikke?</h1>
-      <p class="lede">Beskriv genseren, lua eller vottene med egne ord, eller juster detaljene under. Tella regner ut oppskriften etter målene, garnet og strikkefastheten din, og teller over hver maske før du får den.</p>
+      <p class="lede">Beskriv genseren, lua, vottene eller sokkene med egne ord, eller juster detaljene under. Tella regner ut oppskriften etter målene, garnet og strikkefastheten din, og teller over hver maske før du får den.</p>
       <form class="order card" id="order" autocomplete="off">
         <label for="orderText">Bestillingen din</label>
         <div class="order-in">
@@ -269,6 +269,7 @@
           <button class="ex" type="button" data-ex="Tettsittende genser i tynt garn, str. S, med en enkel bord i blått og hvitt og trekvart ermer.">Tynn og tett</button>
           <button class="ex" type="button" data-ex="Lue til Ingrid, som er 5 år, med navnet INGRID i hvitt på rødt, dobbel bremm og dusk på toppen.">Lue til Ingrid</button>
           <button class="ex" type="button" data-ex="Votter til pappa i tynt garn, marineblå med et hvitt mønsterbord og forbokstavene hans, JS, på håndryggen.">Votter til pappa</button>
+          <button class="ex" type="button" data-ex="Ullsokker til mamma, skostørrelse 39, i tynt grått sokkegarn med et hvitt Selbu-bord på leggen.">Sokker til mamma</button>
           <a class="ex jump-doc" href="#doc" style="display:none;text-decoration:none">Se oppskriften ↓</a>
         </div>
         <p class="progress" id="progress" hidden><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="progressText"></span><span class="secs" id="progressSecs"></span></p>
@@ -306,8 +307,8 @@
           <button class="chip" type="button" data-garment="genser" aria-pressed="true">Raglangenser</button>
           <button class="chip" type="button" data-garment="lue" aria-pressed="false">Lue</button>
           <button class="chip" type="button" data-garment="votter" aria-pressed="false">Votter</button>
+          <button class="chip" type="button" data-garment="sokker" aria-pressed="false">Sokker</button>
           <button class="chip" type="button" disabled>Rundfelling</button>
-          <button class="chip" type="button" disabled>Sokker</button>
         </div>
       </div>
       <div class="ctl for-genser">
@@ -345,6 +346,18 @@
       <div class="ctl for-votter">
         <div class="lab">Passform</div>
         <div class="chips" id="cMittFit"></div>
+      </div>
+      <div class="ctl for-sokker">
+        <div class="lab">Størrelse</div>
+        <div class="chips" id="cSockSize"></div>
+        <div class="field"><span>Rundt foten (cm, over tråputen)</span>
+          <div class="stepper"><button type="button" data-step="foot:-0.5" aria-label="Mindre">−</button><input id="cFoot" type="number" inputmode="decimal" min="11" max="30" step="0.5"><button type="button" data-step="foot:0.5" aria-label="Større">+</button></div>
+        </div>
+        <div class="body-line" id="cFootLine"></div>
+      </div>
+      <div class="ctl for-sokker">
+        <div class="lab">Passform</div>
+        <div class="chips" id="cSockFit"></div>
       </div>
       <div class="ctl">
         <div class="lab">Garn</div>
@@ -392,6 +405,12 @@
         <div class="lab">Lengde <output id="oMittL"></output></div>
         <input id="cMittL" type="range" min="-3" max="4" step="1" aria-label="Juster lengden på handen">
       </div>
+      <div class="ctl for-sokker">
+        <div class="lab">Leggen <output id="oSockLeg"></output></div>
+        <input id="cSockLeg" type="range" min="-8" max="10" step="1" aria-label="Juster lengden på leggen">
+        <div class="lab">Foten <output id="oSockFoot"></output></div>
+        <input id="cSockFootL" type="range" min="-3" max="3" step="1" aria-label="Juster lengden på foten">
+      </div>
       <button class="btn ghost small" type="button" id="reset" data-icon-left="reset">Tilbakestill</button>
     </aside>
 
@@ -420,8 +439,9 @@
 const T = window.Tella, M = window.TellaMotor, $ = T.$, $$ = T.$$, num = M.num, mm = M.mm;
 const DEF = { garment: 'genser', size: 'M', fit: 'normal', yarn: 'dk', st: null, rd: null, needle: null, ribNeedle: null, m50: null, rib: '2x2', shortRows: true, lengthAdj: 0, sleeveAdj: 0, chestAdj: 0,
   hatSize: 'M', hatFit: 'normal', brim: 'enkel', pompom: true, headAdj: 0, heightAdj: 0,
-  mittSize: 'M', mittFit: 'normal', cuff: 'kort', handAdj: 0, mittLenAdj: 0 };
-const isHat = () => state.garment === 'lue', isMitt = () => state.garment === 'votter';
+  mittSize: 'M', mittFit: 'normal', cuff: 'kort', handAdj: 0, mittLenAdj: 0,
+  sockSize: 'M', sockFit: 'normal', footAdj: 0, sockLenAdj: 0, legAdj: 0 };
+const isHat = () => state.garment === 'lue', isMitt = () => state.garment === 'votter', isSock = () => state.garment === 'sokker';
 let state = Object.assign({}, DEF, T.store.get('tella.design', {}));
 let mode = 'tella', pattern = null, shown = null, result = null, moodTimer = null, expandSame = false;
 let ai = null;   // a design from the model trial: { spec, config, run, order, model }
@@ -467,6 +487,8 @@ function buildControls() {
   $('#cHatFit').innerHTML = M.HAT_FIT_ORDER.map(f => chip(M.HAT_FITS[f].label, false, `data-hatfit="${f}"`)).join('');
   $('#cMittSize').innerHTML = M.MITT_SIZE_ORDER.map(z => chip(M.MITT_SIZES[z].label, false, `data-mittsize="${z}"`, ` ${M.MITT_SIZES[z].age}`)).join('');
   $('#cMittFit').innerHTML = M.MITT_FIT_ORDER.map(f => chip(M.MITT_FITS[f].label, false, `data-mittfit="${f}"`)).join('');
+  $('#cSockSize').innerHTML = M.SOCK_SIZE_ORDER.map(z => chip(M.SOCK_SIZES[z].label, false, `data-socksize="${z}"`, ` ${M.SOCK_SIZES[z].age}`)).join('');
+  $('#cSockFit').innerHTML = M.SOCK_FIT_ORDER.map(f => chip(M.SOCK_FITS[f].label, false, `data-sockfit="${f}"`)).join('');
   const opts = NEEDLE_SIZES.map(n => `<option value="${n}">${mm(n)} mm</option>`).join('');
   $('#cNeedle').innerHTML = opts; $('#cRibNeedle').innerHTML = opts;
 }
@@ -475,7 +497,7 @@ function syncControls() {
   $('#controls').dataset.garment = state.garment;
   $$('#cGarment [data-garment]').forEach(b => b.setAttribute('aria-pressed', b.dataset.garment === state.garment));
   const setV = (el, v) => { if (el !== active) el.value = v; };
-  $$('#cYarn .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.yarn === state.yarn));
+  $$('#cYarn .chip').forEach(b => { b.setAttribute('aria-pressed', b.dataset.yarn === state.yarn); b.disabled = isSock() && M.SOCK_YARNS.indexOf(b.dataset.yarn) < 0; });
   $$('#cRib button').forEach(b => b.setAttribute('aria-pressed', b.dataset.rib === state.rib));
   setV($('#cSt'), s.st); setV($('#cRd'), s.rd); setV($('#cM50'), s.m50);
   $('#cNeedle').value = String(s.needle); $('#cRibNeedle').value = String(s.ribNeedle);
@@ -488,6 +510,17 @@ function syncControls() {
     setV($('#cHatH'), state.heightAdj);
     $('#oHatH').textContent = `${num(s.height)} cm${state.heightAdj ? ` (${state.heightAdj > 0 ? '+' : '−'}${Math.abs(state.heightAdj)})` : ''}`;
     $('#cHeadLine').textContent = `Luen strikkes ${num(Math.round(pattern.finished.circ))} cm rundt, litt mindre enn hodet, så den sitter. Størrelse ${M.HAT_SIZES[state.hatSize].label}: ${M.HAT_SIZES[state.hatSize].age}.`;
+    return;
+  }
+  if (isSock()) {
+    const z = M.SOCK_SIZES[state.sockSize], f = pattern.finished;
+    $$('#cSockSize .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.socksize === state.sockSize));
+    $$('#cSockFit .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.sockfit === state.sockFit));
+    setV($('#cFoot'), +s.foot.toFixed(1));
+    setV($('#cSockLeg'), state.legAdj); setV($('#cSockFootL'), state.sockLenAdj);
+    $('#oSockLeg').textContent = `${num(f.leg)} cm${state.legAdj ? ` (${state.legAdj > 0 ? '+' : '−'}${Math.abs(state.legAdj)})` : ''}`;
+    $('#oSockFoot').textContent = `${num(f.foot)} cm${state.sockLenAdj ? ` (${state.sockLenAdj > 0 ? '+' : '−'}${Math.abs(state.sockLenAdj)})` : ''}`;
+    $('#cFootLine').textContent = `Sokkene strikkes ${num(Math.round(f.circ * 2) / 2)} cm rundt, litt mindre enn foten, så de sitter uten rynker. Størrelse ${z.label}: ${z.age}, fot ${num(z.length)} cm lang.`;
     return;
   }
   if (isMitt()) {
@@ -522,7 +555,10 @@ function bindControls() {
   $('#controls').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.garment) { if (b.dataset.garment === state.garment) return; state.garment = b.dataset.garment; }
+    if (b.dataset.garment) { if (b.dataset.garment === state.garment) return; state.garment = b.dataset.garment; if (state.garment === 'sokker' && (state.yarn === 'dk' || M.SOCK_YARNS.indexOf(state.yarn) < 0)) { state.yarn = 'tynt'; state.st = state.rd = state.needle = state.ribNeedle = state.m50 = null; } }
+    else if (b.dataset.socksize) { state.sockSize = b.dataset.socksize; state.footAdj = 0; }
+    else if (b.dataset.sockfit) state.sockFit = b.dataset.sockfit;
+    else if (b.dataset.step && b.dataset.step.startsWith('foot')) { state.footAdj = +(state.footAdj + +b.dataset.step.split(':')[1]).toFixed(1); }
     else if (b.dataset.hatsize) { state.hatSize = b.dataset.hatsize; state.headAdj = 0; }
     else if (b.dataset.hatfit) state.hatFit = b.dataset.hatfit;
     else if (b.dataset.brim) state.brim = b.dataset.brim;
@@ -551,6 +587,9 @@ function bindControls() {
   $('#cPom').addEventListener('change', e => { state.pompom = e.target.checked; update(); });
   $('#cHatH').addEventListener('input', e => { state.heightAdj = +e.target.value; update(true); });
   $('#cMittL').addEventListener('input', e => { state.mittLenAdj = +e.target.value; update(true); });
+  $('#cSockLeg').addEventListener('input', e => { state.legAdj = +e.target.value; update(true); });
+  $('#cSockFootL').addEventListener('input', e => { state.sockLenAdj = +e.target.value; update(true); });
+  $('#cFoot').addEventListener('change', e => { const v = num0(e.target); if (v && v >= 11 && v <= 30) { state.footAdj = +(v - M.SOCK_SIZES[state.sockSize].foot).toFixed(1); update(); } });
   $('#cHand').addEventListener('change', e => { const v = num0(e.target); if (v && v >= 11 && v <= 28) { state.handAdj = +(v - M.MITT_SIZES[state.mittSize].hand).toFixed(1); update(); } });
   $('#cHead').addEventListener('change', e => { const v = num0(e.target); if (v && v >= 34 && v <= 66) { state.headAdj = +(v - M.HAT_SIZES[state.hatSize].head).toFixed(1); update(); } });
   $('#cLen').addEventListener('input', e => { state.lengthAdj = +e.target.value; update(true); });
@@ -753,6 +792,9 @@ function applyAI(a) {
   state = sp.garment === 'lue'
     ? Object.assign({}, DEF, { garment: 'lue', hatSize: sp.size, hatFit: sp.fit, yarn: sp.yarn, rib: sp.rib, brim: sp.brim === 'brett' ? 'brett' : 'enkel',
       pompom: !!sp.pompom, headAdj: sp.head_adj_cm || 0, heightAdj: sp.height_adj_cm || 0 })
+    : sp.garment === 'sokker'
+    ? Object.assign({}, DEF, { garment: 'sokker', sockSize: sp.size, sockFit: sp.fit, yarn: sp.yarn, rib: sp.rib,
+      footAdj: sp.foot_adj_cm || 0, sockLenAdj: sp.length_adj_cm || 0, legAdj: sp.leg_adj_cm || 0 })
     : sp.garment === 'votter'
       ? Object.assign({}, DEF, { garment: 'votter', mittSize: sp.size, mittFit: sp.fit, yarn: sp.yarn, rib: sp.rib, cuff: sp.cuff === 'lang' ? 'lang' : 'kort',
         handAdj: sp.hand_adj_cm || 0, mittLenAdj: sp.length_adj_cm || 0 })
@@ -815,8 +857,12 @@ function readOrder(text) {
   T.store.del('tella.design.ai');
   const n0 = $('#order .ai-origin'); if (n0) n0.remove();
   drawFromPhoto();
-  const next = Object.assign({}, DEF, { garment: s.garment === 'lue' || s.garment === 'votter' ? s.garment : 'genser' });
-  if (s.garment === 'votter') {
+  const next = Object.assign({}, DEF, { garment: s.garment === 'lue' || s.garment === 'votter' || s.garment === 'sokker' ? s.garment : 'genser' });
+  if (s.garment === 'sokker') {
+    if (M.SOCK_SIZES[s.size]) next.sockSize = s.size;
+    if (M.SOCK_FITS[s.fit]) next.sockFit = s.fit;
+    ['yarn', 'rib', 'st', 'needle'].forEach(k => { if (s[k] != null) next[k] = s[k]; });
+  } else if (s.garment === 'votter') {
     if (M.MITT_SIZES[s.size]) next.mittSize = s.size;
     if (M.MITT_FITS[s.fit]) next.mittFit = s.fit;
     if (s.cuff) next.cuff = s.cuff;
@@ -838,7 +884,7 @@ function readOrder(text) {
   update();
   if (r.unsupported.length) {
     clearTimeout(moodTimer);
-    setTella('teller', `${cap(r.unsupported.join(' og '))} kan jeg ikke ennå. Foreløpig strikker jeg raglangensere, luer og votter, så jeg begynte på ${next.garment === 'lue' ? 'en lue' : next.garment === 'votter' ? 'et par votter' : 'en genser'}.`);
+    setTella('teller', `${cap(r.unsupported.join(' og '))} kan jeg ikke ennå. Foreløpig strikker jeg raglangensere, luer, votter og sokker, så jeg begynte på ${next.garment === 'lue' ? 'en lue' : next.garment === 'votter' ? 'et par votter' : next.garment === 'sokker' ? 'et par sokker' : 'en genser'}.`);
   } else if (!r.understood.length) {
     clearTimeout(moodTimer);
     setTella('teller', 'Det forsto jeg ikke helt. Prøv med plagg, størrelse og garn, for eksempel «romslig genser i str. M i tykt garn» eller «lue med dusk til en på 5 år».');
@@ -940,6 +986,48 @@ function hatSchematic(p) {
 }
 
 // The right mitten from the back of the hand: cuff, hand, the top, the thumb leaning out, with measurements.
+// One sock from the side: the leg straight down, the heel at the back, the foot out to the right, with measurements.
+function sockSchematic(p) {
+  const f = p.finished, k = p.counts, s = p.spec, cw = p.colorwork;
+  const W = f.circ / 2, Lg = f.leg, F = f.foot;
+  const sc = Math.min(300 / (F + 2), 250 / (Lg + W));
+  const X = cm => +(cm * sc).toFixed(1);
+  const ox = 40, oy = 16, lw = X(W), top = oy, heelY = oy + X(Lg), sole = heelY + lw, toeX = ox + X(F), cuffY = oy + X(f.cuff);
+  const fill = 'color-mix(in srgb, var(--ull-3) 70%, transparent)';
+  const r = lw * 0.55, tr = Math.min(lw / 2, X(f.toe));
+  const body = `M${ox} ${top} L${ox + lw} ${top} L${ox + lw} ${heelY} L${toeX - tr} ${heelY} Q${toeX} ${heelY} ${toeX} ${heelY + lw / 2} Q${toeX} ${sole} ${toeX - tr} ${sole} L${ox + r} ${sole} Q${ox} ${sole} ${ox} ${sole - r} Z`;
+  let rib = '';
+  for (let x = ox + 3; x < ox + lw - 1; x += 4.5) rib += `<path d="M${x.toFixed(1)} ${top} v${cuffY - top}"/>`;
+  let band = '';
+  if (cw) {
+    const colors = bandColors(cw), accent = (cw.name && colors[cw.name.color]) || Object.values(colors)[1] || '#b03a2e';
+    const y0 = cuffY + X(k.gap * 10 / s.rd), y1 = y0 + X(cw.H * 10 / s.rd);
+    band = `<rect x="${ox + 1}" y="${y0}" width="${lw - 2}" height="${y1 - y0}" fill="${accent}" opacity=".35"/>`;
+  }
+  const flapH = X(f.flap);
+  const heel = `<path d="M${ox} ${sole - flapH} Q${ox + lw * 0.15} ${sole - lw * 0.1} ${ox + flapH} ${sole}" fill="none" stroke="var(--torv-3)" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+  const toe = `<path d="M${toeX - X(f.toe)} ${heelY} V${sole}" stroke="var(--torv-3)" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+  const arrow = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" marker-start="url(#ar)" marker-end="url(#ar)"/>`;
+  const vw = Math.ceil(toeX + 30), vh = Math.ceil(sole + 44);
+  return `<svg viewBox="0 0 ${vw} ${vh}" role="img" aria-label="Måleskisse: sokken fra siden med ferdige mål">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9" fill="none" stroke="var(--graphite)" stroke-width="1.6"/></marker></defs>
+    <path d="${body}" fill="${fill}" stroke="var(--torv)" stroke-width="2" stroke-linejoin="round"/>
+    ${band}${heel}${toe}
+    <path d="M${ox} ${cuffY} H${ox + lw}" stroke="var(--torv)" stroke-width="1.6"/>
+    <g stroke="var(--torv-3)" stroke-width="1.2">${rib}</g>
+    <g stroke="var(--graphite)" stroke-width="1.4" fill="none">
+      ${arrow(ox - 16, top, ox - 16, heelY)}
+      ${arrow(ox + 2, sole + 14, toeX - 2, sole + 14)}
+      ${arrow(ox + 2, (cuffY + heelY) / 2 + 26, ox + lw - 2, (cuffY + heelY) / 2 + 26)}
+    </g>
+    <g font-size="19" text-anchor="middle">
+      <text x="${ox - 22}" y="${(top + heelY) / 2}" transform="rotate(-90 ${ox - 22} ${(top + heelY) / 2})">${num(Lg, 0)} cm legg</text>
+      <text x="${(ox + toeX) / 2}" y="${sole + 34}">${num(F, 0)} cm fot</text>
+      <text x="${ox + lw + 12}" y="${(cuffY + heelY) / 2 + 32}" text-anchor="start">${num(f.circ, 0)} cm rundt</text>
+      <text x="${(ox + lw + toeX) / 2}" y="${heelY + lw / 2 + 8}" font-size="22" fill="var(--torv-3)">sokk</text>
+    </g>
+  </svg>`;
+}
 function mittenSchematic(p) {
   const f = p.finished, k = p.counts, s = p.spec, cw = p.colorwork;
   const W = f.circ / 2, L = f.length, C = f.cuff;
@@ -1021,7 +1109,7 @@ function bandBlock(p) {
     });
   }
   return `<section class="band-block" aria-label="Mønsterbordet">
-    <h4>Mønsterbordet · ${p.kind === 'lue' ? 'foran' : p.kind === 'votter' ? 'håndryggen' : 'forstykket'}</h4>
+    <h4>Mønsterbordet · ${p.kind === 'lue' ? 'foran' : p.kind === 'votter' ? 'håndryggen' : p.kind === 'sokker' ? 'foran på leggen' : 'forstykket'}</h4>
     <div class="band-front">${T.knitSVG([pad, pad].concat(front, [pad, pad]), colors, 8)}</div>
     <div class="band-charts">
       <figure><figcaption>Diagram A · bordet, ${cw.w} m × ${cw.h} omg</figcaption>${T.chartSVG(cw.motif, colors, { cell: 13 })}</figure>
@@ -1031,7 +1119,7 @@ function bandBlock(p) {
   </section>`;
 }
 function renderDoc(p, res) {
-  const s = p.spec, f = p.finished, o = p.order, mat = p.materials, y = M.YARNS[s.yarn], hat = p.kind === 'lue', mitt = p.kind === 'votter';
+  const s = p.spec, f = p.finished, o = p.order, mat = p.materials, y = M.YARNS[s.yarn], hat = p.kind === 'lue', mitt = p.kind === 'votter', sock = p.kind === 'sokker';
   const draft = !!p.draft;
   const doc = $('#doc');
   doc.classList.toggle('draft', draft);
@@ -1040,6 +1128,7 @@ function renderDoc(p, res) {
     : `<div class="stamp bad in">Sendt tilbake<small>${res.passed} av ${res.total} i orden</small></div>`;
   const rows = hat
     ? [['Omkrets', f.circ, o.circ], ['Høyde', f.height, o.height], ['Bremm', f.brim, s.brimH], ['Toppen', f.crown, null]]
+    : sock ? [['Rundt foten', f.circ, o.circ], ['Leggen fra oppleggskanten', f.leg, o.legLen], ['Foten fra hælen', f.foot, o.footLen], ['Mansjett', f.cuff, s.cuffH], ['Hælklaff', f.flap, null], ['Tåen', f.toe, null]]
     : mitt ? [['Rundt handen', f.circ, o.circ], ['Lengde over mansjetten', f.length, o.length], ['Mansjett', f.cuff, s.cuffH], ['Tommel', f.thumb, o.thumbLen], ['Rundt tommelen', f.thumbCirc, null]]
     : [
       ['Brystvidde', f.chest, o.chest], ['Lengde fra halskanten', f.length, o.length], ['Bærestykke', f.yoke, o.yoke],
@@ -1065,7 +1154,9 @@ function renderDoc(p, res) {
   });
   const glob = res.issues.filter(i => !i.step);
   doc.innerHTML = `
-    <div class="draft-banner">${mitt
+    <div class="draft-banner">${sock
+      ? '<b>Et konstruert eksempel.</b> Dette er Tellas egne sokker med tre typiske feil fra AI-skrevne oppskrifter lagt inn: en kile som plukker opp tre masker for lite langs hælklaffen mens teksten regner med alle, en tå som feller på hver omgang helt fra starten, og føtter som blir 3 cm for korte. Maskekontrollen vet ikke hvor feilene er; den finner dem selv.'
+      : mitt
       ? '<b>Et konstruert eksempel.</b> Dette er Tellas egne votter med tre typiske feil fra AI-skrevne oppskrifter lagt inn: tommelåpningen på samme sted på begge vottene (to høyre votter), en tommel uten de to hjørnemaskene som teksten regner med, og hender som blir 3 cm for korte. Maskekontrollen vet ikke hvor feilene er; den finner dem selv.'
       : hat
       ? '<b>Et konstruert eksempel.</b> Dette er Tellas egen lueoppskrift med tre typiske feil fra AI-skrevne oppskrifter lagt inn: to masker for mye i opplegget, en topp som feller på hver omgang helt fra starten, og for få fellinger, så det blir et hull på toppen. Maskekontrollen vet ikke hvor feilene er; den finner dem selv.'
@@ -1073,8 +1164,10 @@ function renderDoc(p, res) {
     <header class="doc-head">
       <div>
         <div class="kicker">${draft ? 'Utkast · ikke godkjent' : 'Oppskrift · talt over av Tella'}</div>
-        <h2>${T.esc(ai ? ai.spec.title : hat ? 'Lue' : mitt ? 'Votter' : 'Raglangenser ovenfra')}</h2>
-        <p class="sub">${mitt
+        <h2>${T.esc(ai ? ai.spec.title : hat ? 'Lue' : mitt ? 'Votter' : sock ? 'Sokker' : 'Raglangenser ovenfra')}</h2>
+        <p class="sub">${sock
+          ? `${ai ? 'Sokker · ' : ''}Str. ${T.esc(M.SOCK_SIZES[s.size].label)} (${M.SOCK_SIZES[s.size].age}) · ${M.SOCK_FITS[s.fit].label.toLowerCase()} · ${y.label.toLowerCase()} (${y.alias.split(',')[0]}) · et par, strikket rundt fra mansjetten og ned, med hælklaff og kile`
+          : mitt
           ? `${ai ? 'Votter · ' : ''}Str. ${T.esc(M.MITT_SIZES[s.size].label)} (${M.MITT_SIZES[s.size].age}) · ${M.MITT_FITS[s.fit].label.toLowerCase()} · ${y.label.toLowerCase()} (${y.alias.split(',')[0]}) · et par, strikket rundt fra mansjetten og opp`
           : hat
           ? `${ai ? 'Lue · ' : ''}Str. ${T.esc(M.HAT_SIZES[s.size].label)} (${M.HAT_SIZES[s.size].age}) · ${M.HAT_FITS[s.fit].label.toLowerCase()} · ${y.label.toLowerCase()} (${y.alias.split(',')[0]}) · strikket rundt fra bremmen og opp`
@@ -1085,7 +1178,7 @@ function renderDoc(p, res) {
       <div class="stamp-slot">${stamp}</div>
     </header>
     <div class="facts">
-      <div class="schematic grid-paper"><div class="cap">Måleskisse · ferdige mål</div>${hat ? hatSchematic(p) : mitt ? mittenSchematic(p) : schematic(p)}</div>
+      <div class="schematic grid-paper"><div class="cap">Måleskisse · ferdige mål</div>${hat ? hatSchematic(p) : mitt ? mittenSchematic(p) : sock ? sockSchematic(p) : schematic(p)}</div>
       <div>
         <div class="fact"><h4>Garn</h4>
           <div class="yarn-big num">ca. ${num(mat.metres)} m<small>${mat.skeins} nøster à 50 g (${num(s.m50)} m) med 10 % margin · ${y.label.toLowerCase()}</small></div>
@@ -1119,7 +1212,8 @@ function renderDoc(p, res) {
 
 function currentInput() {
   const hat = isHat(), mitt = isMitt();
-  const input = hat
+  const input = isSock() ? { garment: 'sokker', size: state.sockSize, fit: state.sockFit, yarn: state.yarn, rib: state.rib, footAdj: state.footAdj, lengthAdj: state.sockLenAdj, legAdj: state.legAdj }
+    : hat
     ? { garment: 'lue', size: state.hatSize, fit: state.hatFit, yarn: state.yarn, rib: state.rib, brim: state.brim, pompom: !!state.pompom, headAdj: state.headAdj, heightAdj: state.heightAdj }
     : mitt ? { garment: 'votter', size: state.mittSize, fit: state.mittFit, yarn: state.yarn, rib: state.rib, cuff: state.cuff, handAdj: state.handAdj, lengthAdj: state.mittLenAdj }
       : { size: state.size, fit: state.fit, yarn: state.yarn, rib: state.rib, shortRows: state.shortRows, lengthAdj: state.lengthAdj, sleeveAdj: state.sleeveAdj, chestAdj: state.chestAdj };
@@ -1127,7 +1221,7 @@ function currentInput() {
   // An AI design's band and name go with whichever garment is chosen: the same design as a sweater or a hat.
   if (ai && ai.spec.band) {
     const f = M.fromSpec(Object.assign({}, ai.spec, { garment: state.garment }));
-    if (f.input.colorwork) input.colorwork = hat || mitt ? Object.assign({}, f.input.colorwork, { sleeves: false }) : f.input.colorwork;
+    if (f.input.colorwork) input.colorwork = hat || mitt || isSock() ? Object.assign({}, f.input.colorwork, { sleeves: false }) : f.input.colorwork;
   }
   return input;
 }
@@ -1150,7 +1244,7 @@ function toast(html) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 4200);
 }
 function plainText(p) {
-  const s = p.spec, mat = p.materials, lines = [`${ai ? ai.spec.title.toUpperCase() + ' · ' : ''}${p.kind === 'lue' ? `LUE · str. ${M.HAT_SIZES[s.size].label}` : p.kind === 'votter' ? `VOTTER · str. ${M.MITT_SIZES[s.size].label}` : `RAGLANGENSER OVENFRA · str. ${s.size}`}`, `Strikkefasthet: ${num(s.st)} m og ${num(s.rd)} omg = 10 × 10 cm på pinne ${mm(s.needle)} mm`, `Garn: ca. ${num(mat.metres)} m (${mat.skeins} nøster à 50 g, ${num(s.m50)} m)`, ''];
+  const s = p.spec, mat = p.materials, lines = [`${ai ? ai.spec.title.toUpperCase() + ' · ' : ''}${p.kind === 'lue' ? `LUE · str. ${M.HAT_SIZES[s.size].label}` : p.kind === 'votter' ? `VOTTER · str. ${M.MITT_SIZES[s.size].label}` : p.kind === 'sokker' ? `SOKKER · str. ${M.SOCK_SIZES[s.size].label}` : `RAGLANGENSER OVENFRA · str. ${s.size}`}`, `Strikkefasthet: ${num(s.st)} m og ${num(s.rd)} omg = 10 × 10 cm på pinne ${mm(s.needle)} mm`, `Garn: ca. ${num(mat.metres)} m (${mat.skeins} nøster à 50 g, ${num(s.m50)} m)`, ''];
   p.sections.forEach((sec, si) => { lines.push(`${si + 1}. ${sec.title.toUpperCase()}`); sec.steps.forEach((x, i) => lines.push(`${si + 1}.${i + 1} ${x.sub ? '[' + x.sub + '] ' : ''}${x.text.replace(/\*\*/g, '')}`)); lines.push(''); });
   lines.push('Talt over av Tella · slensvik.com/strikk');
   return lines.join('\n');
@@ -1158,13 +1252,13 @@ function plainText(p) {
 function saveToLog() {
   const p = pattern, s = p.spec, input = currentInput(), plan = M.roundPlan(p);
   const proj = {
-    id: 'p' + Date.now().toString(36), name: ai ? ai.spec.title : p.kind === 'lue' ? `Lue str. ${M.HAT_SIZES[s.size].label}` : p.kind === 'votter' ? `Votter str. ${M.MITT_SIZES[s.size].label}` : `Raglangenser str. ${s.size}`, status: 'planlagt', created: new Date().toISOString(), updated: new Date().toISOString(),
+    id: 'p' + Date.now().toString(36), name: ai ? ai.spec.title : p.kind === 'lue' ? `Lue str. ${M.HAT_SIZES[s.size].label}` : p.kind === 'votter' ? `Votter str. ${M.MITT_SIZES[s.size].label}` : p.kind === 'sokker' ? `Sokker str. ${M.SOCK_SIZES[s.size].label}` : `Raglangenser str. ${s.size}`, status: 'planlagt', created: new Date().toISOString(), updated: new Date().toISOString(),
     needle: `${mm(s.needle)} mm og ${mm(s.ribNeedle)} mm`, yarn: `${M.YARNS[s.yarn].label} · ca. ${num(p.materials.metres)} m`, gauge: `${num(s.st)} m × ${num(s.rd)} omg`,
     notes: '', counters: [{ id: 'c1', label: 'Omganger', value: 0 }],
-    pattern: { title: p.kind === 'lue' ? 'Lue' : p.kind === 'votter' ? 'Votter' : 'Raglangenser ovenfra', spec: { size: s.size, fit: s.fit, yarn: s.yarn }, sections: p.sections.map((sec, si) => ({ title: sec.title, steps: sec.steps.map((x, i) => ({ id: x.id, idx: `${si + 1}.${i + 1}`, sub: x.sub || null, text: x.text, count: x.claim && !x.claim.off ? x.claim.total : null, rounds: x.rounds || null })) })) },
+    pattern: { title: p.kind === 'lue' ? 'Lue' : p.kind === 'votter' ? 'Votter' : p.kind === 'sokker' ? 'Sokker' : 'Raglangenser ovenfra', spec: { size: s.size, fit: s.fit, yarn: s.yarn }, sections: p.sections.map((sec, si) => ({ title: sec.title, steps: sec.steps.map((x, i) => ({ id: x.id, idx: `${si + 1}.${i + 1}`, sub: x.sub || null, text: x.text, count: x.claim && !x.claim.off ? x.claim.total : null, rounds: x.rounds || null })) })) },
     done: {}, current: null,
     // The whole design, so the log can rebuild the round plan and guide the knitting round by round.
-    design: { engine: M.engineOf(input), input, title: ai ? ai.spec.title : p.kind === 'lue' ? 'Lue' : p.kind === 'votter' ? 'Votter' : 'Raglangenser ovenfra', tasks: plan.length, saved: ai && ai.saved || null }, pos: 0,
+    design: { engine: M.engineOf(input), input, title: ai ? ai.spec.title : p.kind === 'lue' ? 'Lue' : p.kind === 'votter' ? 'Votter' : p.kind === 'sokker' ? 'Sokker' : 'Raglangenser ovenfra', tasks: plan.length, saved: ai && ai.saved || null }, pos: 0,
   };
   const main = !p.colorwork && mainColor();     // a plain AI design is knitted in its own colour
   if (ai) proj.yarn = p.materials.colors.map(c => `${c.name || (main ? main.name : 'garn')} ${c.skeins} n.`).join(', ');
