@@ -9,13 +9,23 @@ backend architecture, scheduled jobs, DB access, and working agreements.
 
 ## Pages
 
-- `index.html` — landing: live pulse strip (World regime + OSEBX/USDNOK/Brent/VIX/S&P), rotating brief line,
-  **What changed** (2026-12-05: the newest AI brief from `api.market_brief`, written weekdays 06:45 and 17:45 by ENEXT
-  World Intel source `whatchanged` from our own data; tickers link to the dossier via `api.instruments`; hidden until a
-  brief exists), bento gateway grid (World feature card with sparklines, Radar earnings risk, Portfolio ex-dates, Galton,
-  Dossier, Market Maker, Fastrente with live Norges Bank/NGB rates), data-health footer. Counts use
-  `HEAD` + `Prefer: count=exact` — never download a table just to count it (the old Galton KPI pulled all
-  ~20k `daily_close` rows on every load).
+- `index.html` + `assets/home-sky.js` + `assets/home.js` — **the front page, rebuilt 2026-12-27** around the market itself (Jonas: "I
+  really like fancy UIs"; it gets 43 % of the views). Order: the headline and a search button (⌘K) → **the sky** (`HomeSky`: every
+  listed company a lit body sized by market value on a plain 2D canvas, rearranged by question: last session, this year, sector, next
+  report, what prices assume = `DossierAssume.growthIn`; an exact beeswarm, largest first; one sentence computed from the same rows;
+  `HomeSky.wait` draws the dust and takes clicks before the table lands; the report window is the radar's, 35 days from the last
+  session) → the market strip (`api.world_board`) → **What changed** (the newest `api.market_brief`, folded to headlines) beside **What
+  comes next** (reports, ex-dates, rate decisions and statistics for 52 days) → the instruments, each card drawing its own live
+  reading (`put(id, sentence, svg)` in home.js; the banks card counts only banks three analysts or more follow; Galton beside the
+  index) → data health. Every feed goes through `INTEL.once`, so a dead one leaves only its own box quiet.
+- **The navigation** (2026-12-27, `assets/intel.js` `PAGES` = the one list behind the nav, the **All pages** panel and ⌘K): `top: true`
+  pages are links, the page you are on always is, the rest sit in the panel (it hangs on `<body>`, because a topbar's
+  backdrop-filter would trap a fixed child). A new page = one line in `PAGES`. ⌘K opens on the companies looked at last
+  (`INTEL.recent`). `intel.css` carries a `?v=` like the scripts: bump both together on every page.
+- **Shared helpers in intel.js:** `INTEL.once(path)` (one request per path and page load; use it in every section), `INTEL.overview()`
+  (every stock, from ENEXT's ready-made `api.stock_overview_now`, kept 15 min for the session), `INTEL.niceName(name, ticker)` (the
+  exchange shouts names and cuts them at 18 characters; `NAMES` has the cut ones in full). Anything live must use `safeGet`.
+- `404.html` — GitHub Pages serves it for any missing address (`<base href="/">` keeps its links right at any depth).
 - `radar.html (formerly markedsradar.html)` — the radar's purpose is informed positioning ahead of company reports
   (Jonas, 2026-09-29); since 2026-11-19 (v2) its score is **earnings risk**: `risk_points` 0–3 (weak momentum, a bad last
   report, peers that rallied first; `risk_flags`, `risk_band`) and `exp_move`, short side only, judged live from Q4 2026 —
@@ -42,6 +52,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   `nowcast_attribution`, runbook `../ENEXT/docs/nowcast.md`), then "The model" for companies with one (`drModel`: the
   years against consensus, the value range, a link to the dossier's Model section; `api.model_latest`, T-85), "why N",
   insider filings, analyst mix / targets / actions, past graded reactions.
+  Since 2026-12-27 the drawer also has **Since the last report** (`assets/since-report.js`, shared with the dossier: what has moved,
+  line by line, facts only, no total) and **What the price assumes** (one sentence, `DossierAssume.say`).
   Deep link `radar.html#report=<ISIN>` opens it on load (handy for headless screenshots, with `?static=1`).
   **The models** (`#models`, `assets/radar-models.js`, 2026-12-22): every company model (ENEXT `api.model_latest`, guided
   variant) as a scatter (next year's EPS against consensus × our value against the price; size = market value; hollow =
@@ -61,7 +73,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   depends on. Keep them in step: the page creates the DuckDB instance and hands it to `vg.wasmConnector`.
   `trades_raw.trading_time` holds UTC wall-clock labelled +02, so the page converts it (`osloClock`). Avoid
   DuckDB reserved words as aliases (`names` broke the KPI query). The prints come in ONE request ordered by
-  `trade_date`, which reads the partial index. `order=id` walked all 11.8 M trades, and an exact count cost ~5 s.
+  `trade_date`, which reads a covering partial index (ENEXT `sql/dark_prints_index.sql`, 0.8 s). The filter must be
+  **`is_dark=eq.true`**: `is.true` becomes `is_dark IS TRUE`, which PostgreSQL 16 can't match to an index `WHERE is_dark`, so it scanned
+  the whole tape and the page never loaded (found 2026-12-27). `order=id` walked every trade, and an exact count cost ~5 s.
   This relies on PostgREST having no `db-max-rows`. First load is ~5 s, mostly the WASM download.
   Headless screenshots need real time (DuckDB runs in a Worker), not `--virtual-time-budget`.
 - `portfolio.html` — personal portfolio tracker; 5D chart merges `api.intraday_live` for
@@ -99,7 +113,15 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   dark flow, insiders, shorts, events → **In the News** (`api.company_news`, `api.broker_actions`; deduplicated on display —
   the wires repeat one action in two languages) → signals → analysts + financials (quarterly by default) → health →
   return distribution. `DossierReport.render(isin)` fetches and renders the report sections and resolves to the data the
-  tape takes its bands from. The "Radar Book" KPI is `api.conviction` (select `model` + `ev_*`, or
+  tape takes its bands from. **Since 2026-12-27, Stereo's parts for every company:** the band under the name
+  (`assets/dossier-meet.js`: drivers, peers and the market on one side, analysts, our model and value on the other, the price and what
+  it assumes in the middle) · **What the Price Assumes** (`assets/dossier-assume.js`: a financial's return on equity for ever,
+  g + P/B × (CoE − g); for the rest ten years of growth solved from next year's consensus EPS, new investment earning 25 %; rows
+  against what is happening, the landscape of value ÷ price by growth or ROE × cost of equity, a slider) · **our value range** on the
+  price tape (`makeValueBand`, from the first `api.model_daily` row, never earlier) · **Since the last report** above the Road
+  (`assets/since-report.js`; our nowcast counts only from its current card, share programmes are left out as in the radar) · **Seen
+  from Outside** (`PLAYBOOKS.panel`: the industry's observables with this company's readings). The name and price show after three
+  requests. The "Radar Book" KPI is `api.conviction` (select `model` + `ev_*`, or
   `INTEL.convictionBreakdown` falls back to v3's NULL `pts_*`).
 - `galton.html` + `assets/galton3d.js` — Galton weekly-strategy page; live tracker mirrors the portfolio's
   minute-level resolution (cold-start seeds `prev_close` at week-open, then merges
@@ -133,8 +155,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   - **SEB data:** `rpc/world_history` `sw.nok.{1..10,12,15}y`. Since 2026-11-02 ENEXT `seb_swap_mail.py` writes SEB's
     quotes at 10:00 each weekday; World Intel's `seb` source is retired. The weeks 2026-08-20 → 2026-10-29 are missing,
     and the history tabs show that as a band, never a bridging line.
-  - **Other data:** `api.lanekassen_rates` (official), `rpc/world_history` (NGB 3/5/10Y + `pol.no`), and the Google
-    Sheet's `fp_obs_*` Wednesday readings. Don't read the sheet's swap tab (dead since 2026-08-19; its history now
+  - **Other data:** `api.lanekassen_rates` (official), `rpc/world_history` (NGB 3/5/10Y + `pol.no`), and the Wednesday
+    readings from `api.fastrente_readings` (`fetchReadings`; ENEXT World source `fpreadings` copies the Google Sheet hourly, because
+    Google takes ~10 s to answer after a quiet spell; the sheet is the fallback). Don't read the sheet's swap tab (dead since 2026-08-19; its history now
     lives in `sw.nok.*`) or its `rate_variabel` (dead since June 2026). Gain = Lånekassen's described
   method (same remaining term, fixed repayment plan); `?today=YYYY-MM-DD` replays another date's logic.
   - **The Wednesday readings come from github JonasSlensvik/lanekaseen-monitor** (clone in `../lanekaseen-monitor`): a GitHub
@@ -154,7 +177,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   screenshots. Since 2026-12-16 the chokepoints section ends with **Tanker earnings, booked so far** (`renderTankers`:
   `api.shipping_guidance`, each release's booked share and rate for the next quarter against what the quarter achieved, plus
   the frozen Q4 2026 nowcast in `data/shipping/q4-2026-nowcast.json`, a copy of ENEXT `research/shipping/frozen/`; ENEXT T-40),
-  and the Norway lens's salmon panel carries SalMar's EBIT/kg nowcast (`renderSalmonCard`, `api.nowcast_latest`, ENEXT T-54).
+  and the Norway lens's salmon panel carries SalMar's EBIT/kg nowcast (`renderSalmonCard`, `api.nowcast_latest`, ENEXT T-54). The
+  Norway lens ends with **Gas to Europe** (2026-12-27, T-91, `renderGas` / `drawGasMap`: the pipelines at the last gas day's flow on a
+  North Sea map, the daily total with drops over 15 %, the landing points; `gas.no.*`, `api.world_gas_no_month`, `world_gas_flow_drops`).
   **Companies in the physical world** (section `#companies`, `renderCompanies`, 2026-12-16): the asset register
   (`api.company_assets`, grouped by company, Norwegian sites first; a click focuses the globe) with disasters in reach
   (`api.asset_hazards`), Hydro's alumina into Norway (World series `tr.*`), and airlines today from Avinor (`api.airline_day`;
@@ -178,12 +203,13 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (phones: the copy and the legend).
   - Test hooks: `window.__globe` (`pick`, `detail`, `state`). Real-input test: ENEXT `research/world/globe_test.py`.
   - Runbook: ENEXT `docs/world-intel.md` → Frontend.
-- `playbooks.html` + `assets/playbooks.js` — **Industry playbooks** (2026-12-19, ENEXT T-60; in the nav and ⌘K since 2026-12-20): one
-  panel per industry (banks, shipping, seafood, energy, aluminium), one line per observable: its source, latest reading and
-  date, the lead it should give, its test status with the task behind it, and a link to where it is drawn. Each line fetches
-  on its own, so one failing table blanks one line. **Every new intel task adds its line to `BOOKS` in `assets/playbooks.js`**
-  (status: not collected → untested → in sample → live). The research notes are in the private ENEXT repo, so a line names its
-  task id instead of linking the note.
+- `playbooks.html` + `assets/playbooks.js` — **Industry playbooks** (2026-12-19, ENEXT T-60; shared with the dossier since 2026-12-27,
+  T-100): one list per industry (banks, shipping, seafood, energy, aluminium, airlines, insurers), one line per observable: source,
+  latest reading and date, the lead it should give, its test status with the task behind it, where it is drawn. A line's
+  `read(ctx)` gets `{ ticker, isin }` on a dossier and answers for that company (null = left out); `only` limits it to tickers,
+  `page: true` keeps it off the dossiers; `match` says which companies an industry covers. **Every new intel task adds its line to
+  `BOOKS`, and a task that tests or retires one updates its status** (untested → in sample → live): several lines had gone stale
+  within a week. The research notes are in the private ENEXT repo, so a line names its task id instead of linking the note.
 - `banks.html` — Nordic banks, rebuilt 2026-12-02 into one story with a **country switch** (Jonas: the Nordic-for-some,
   Norway-for-others split was "not very intuitive"; "include all IRB entities under the capital and models sections"). World
   shell; the sticky rail holds the switch (Nordics · NO · SE · DK · FI · IS) and the chapter links. Four scripts:
