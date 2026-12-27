@@ -94,8 +94,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   without one, Hydro first: ENEXT `worldintel/models`, `api.model_latest` / `model_daily` / `model_grade` / `nowcast_grade`,
   runbook `../ENEXT/docs/nowcast.md` → Models. KPI strip (the years, next 12 months, value on the own P/E band, net debt),
   EPS by quarter (reported · nowcast · model, ranges, consensus, the nowcast's pre-report call), the years and the value as
-  strips, what-if sliders on the three drivers with the biggest 1σ EBITDA swing (recomputed in the page: Δ level ×
-  (1 − known share) × sens × `below.eps_per_mnok`; `paint()` once per variant, `update()` on every move so the slider keeps
+  strips, **scenarios** (T-98, 2026-12-27, `buildScenarios`: named moves defined by data, with next year's EPS and value for each, a
+  click applies one; priced goods, tankers and banks have their own sets), what-if sliders on the three drivers with the biggest
+  1σ EBITDA swing (recomputed in the page: Δ × the level that quarter carries (`levelIn`: today's, or the model's own path for
+  tankers and salmon) × (1 − known share) × sens × `below.eps_per_mnok`; radar-models.js `sensFY` is the same rule, keep them in step; `paint()` once per variant, `update()` on every move so the slider keeps
   the drag), segments by quarter with each quarter's bridge (top 8, the rest folded), every driver's path, below EBITDA and
   net debt, the model's record and the nowcast's live one; variant switch from `meta.variants`) → the **price tape** →
   **Against its Peers** (`assets/dossier-peers.js`, 2026-12-22, T-83; every stock with a Yahoo profile: `api.stock_overview`,

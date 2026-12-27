@@ -28,9 +28,12 @@
   const THIN = 2;                       // a consensus of two analysts or fewer: shown hollow, left out of the widest gaps
   // next year's EPS for a standard move in the driver that swings the model most: +0.25 pp for a rate, else +10 %
   function sensFY(m, d, fy) {
-    const slope = +((m.below || {}).eps_per_mnok) || 0, pp = d.unit === '%', step = pp ? 0.25 : 0.1 * (+d.latest || 0);
+    // the level each quarter carries: today's, or the model's own path (tanker rates fade, salmon follows its season). As
+    // levelIn in dossier-model.js: keep the two identical
+    const slope = +((m.below || {}).eps_per_mnok) || 0, pp = d.unit === '%', tk = (m.meta || {}).template === 'tankers';
+    const lev = (l, k) => { const p = (d.path || {})[l]; return fin(p) && (tk || k < 0.05) ? +p : +d.latest || 0; };
     let dE = 0;
-    for (const p of ['Q1', 'Q2', 'Q3', 'Q4']) { const k = (d.known || {})[`${p} ${fy}`]; if (k == null) continue; dE += step * (1 - +k) * (+d.sens || 0); }
+    for (const p of ['Q1', 'Q2', 'Q3', 'Q4']) { const l = `${p} ${fy}`, k = (d.known || {})[l]; if (k == null) continue; dE += (pp ? 0.25 : 0.1 * lev(l, +k)) * (1 - +k) * (+d.sens || 0); }
     return { pp, eps: dE * slope };
   }
 

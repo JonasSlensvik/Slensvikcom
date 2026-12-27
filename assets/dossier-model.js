@@ -33,7 +33,7 @@
   const short = (l) => String(l || '').replace(/\s*\([^)]*\)/g, '').split(',')[0].trim();
   const COL = { rep: 'rgba(164,173,191,.42)', now: 'var(--amber)', model: 'var(--ice)', cons: 'var(--text1)', wi: 'var(--purple)' };
 
-  const S = { rows: {}, variant: null, shifts: {}, sel: null, acts: new Map(), grade: [], ngrade: [], cal: [], hist: [], price: null, isin: null, yrep: [] };
+  const S = { rows: {}, variant: null, shifts: {}, extra: 0, sc: null, sens: null, sel: null, acts: new Map(), grade: [], ngrade: [], cal: [], hist: [], price: null, isin: null, yrep: [] };
   const row = () => S.rows[S.variant];
   // the measure in the model's ebitda slot: adjusted EBITDA (Hydro) or operational EBIT (seafood, meta.metric)
   const mName = (r) => { const m = ((r && r.meta) || {}).metric; return m ? m.replace(/\s*\(.*\)\s*$/, '').replace(/^./, (c) => c.toUpperCase()) : 'Adjusted EBITDA'; };
@@ -58,6 +58,7 @@
         let p = d0.label; for (const d of x.ds) while (p && !d.label.startsWith(p)) p = p.slice(0, -1);
         x.label = short(p.trim()) || short(d0.label);
       } else x.label = short(d0.label) + (d0.calibrate ? ' + mark-up' : '');
+      if ((r.meta || {}).template === 'tankers') { x.ds.sort((a, b) => b.swing - a.swing); x.label = x.ds.length > 1 ? 'Spot rates, every class' : short(d0.label); }
       x.unit = d0.unit; x.latest = +d0.latest; x.last_obs = d0.last_obs; x.vol = +d0.vol_q || 0.1;
       x.pp = d0.unit === '%';                     // a rate (the policy rate): what-ifs in percentage points, ±1.5 in 25 bp steps
       x.step = x.pp ? 0.25 : 0.1;                 // the unit move the card quotes: +0.25 pp, or +10 %
@@ -69,22 +70,31 @@
     return [...g.values()].sort((a, b) => b.swing - a.swing);
   }
 
-  /* ── what-ifs: Δ EBITDA and EPS per forward quarter for the current slider shifts ── */
-  function whatIf(r, shifts = S.shifts) {
+  /* The level a quarter's unseen days carry, which is what a move in percent scales: today's price, or the model's own path where
+     it has one. Tanker rates fade from the booked quarter toward an average year and salmon follows its season; until 2026-12-27
+     every quarter was scaled from the last one's level, so +10 % on Frontline's VLCC rate moved Q1 2027 by a third of what it
+     should. Exact copy in radar-models.js (sensFY). */
+  const knownIn = (d, lab) => d.known && fin(d.known[lab]) ? +d.known[lab] : 0;
+  const levelIn = (r, d, lab) => { const p = (d.path || {})[lab]; return fin(p) && ((r.meta || {}).template === 'tankers' || knownIn(d, lab) < 0.05) ? +p : +d.latest; };
+
+  /* ── what-ifs: Δ EBITDA and EPS per forward quarter. A shift is one number for every quarter (a slider) or one per quarter
+     (a scenario); `extra` = MNOK added to each quarter's profit outside the drivers (a bank's losses in a scenario) ── */
+  function whatIf(r, shifts = S.shifts, extra = shifts === S.shifts ? S.extra : 0) {
     const slope = +((r.below || {}).eps_per_mnok) || 0;
-    const dE = r.quarters.map(() => 0);
+    const dE = r.quarters.map((q, i) => Array.isArray(extra) ? extra[i] || 0 : extra || 0);
     for (const g of groups(r)) {
-      const s = shifts[g.key] || 0;
-      if (!s) continue;
       for (const d of g.ds) r.quarters.forEach((q, i) => {
+        const sh = shifts['d:' + d.k] != null ? shifts['d:' + d.k] : shifts[g.key];      // a scenario can set each ship class by itself
+        if (!sh) return;
         if (i === 0 && d.guided) return;                        // the company guided this level for the next quarter
-        const kn = d.known && fin(d.known[qLab(q.fy, q.period)]) ? +d.known[qLab(q.fy, q.period)] : 0;
-        dE[i] += (g.pp ? s : s * (+d.latest)) * (1 - kn) * (+d.sens);
+        const lab = qLab(q.fy, q.period), s = Array.isArray(sh) ? sh[i] || 0 : sh;
+        dE[i] += (g.pp ? s : s * levelIn(r, d, lab)) * (1 - knownIn(d, lab)) * (+d.sens);
       });
     }
     return dE.map((e) => ({ ebitda: e, eps: e * slope }));
   }
-  const active = () => Object.values(S.shifts).some((v) => v);
+  const active = () => !!S.extra || Object.values(S.shifts).some((v) => Array.isArray(v) ? v.some((x) => x) : v);
+  const meanOf = (v) => Array.isArray(v) ? v.reduce((a, b) => a + b, 0) / v.length : v || 0;
 
   function derived(r, wi) {
     const years = (r.years || []).map((y) => {
@@ -271,15 +281,112 @@
   }
 
   /* ── drivers and what-ifs ── */
+  // +10 % (a rate +0.25 pp) on the average forward quarter, MNOK; and "397 → 119" for a driver whose path moves by itself
+  const per10 = (r, g) => { const Q = r.quarters.slice(1); return Q.reduce((t, q) => t + g.ds.reduce((a, d) => a + (+d.sens) * (g.pp ? g.step : levelIn(r, d, qLab(q.fy, q.period)) * g.step), 0), 0) / Math.max(1, Q.length); };
+  const fades = (r, g) => { if ((r.meta || {}).template !== 'tankers' || r.quarters.length < 3) return ''; const L = r.quarters.slice(1).map((q) => levelIn(r, g.ds[0], qLab(q.fy, q.period))); return `${((g.ds[0].items || [{}])[0].segment || '')} ${num(L[0], 0)} → ${num(L[L.length - 1], 0)}`; };
+  // what the slider stands on when a scenario has set the classes one by one: their average move
+  const shiftOf = (g) => { const own = g.ds.map((d) => S.shifts['d:' + d.k]).filter((v) => v != null); return own.length ? own[0].map((_, i) => own.reduce((t, v) => t + v[i], 0) / own.length) : S.shifts[g.key] || 0; };
+
+  /* ═══ SCENARIOS (T-98, 2026-12-27; from Stereo's levers) ═══════════════════════════════════════════════════════════════════
+     Named sets of moves, each defined by data and saying where it comes from, so a reader needn't know what to put on the
+     sliders. Every row shows next year's EPS and the value it gives; a click applies it to the whole section.
+       priced goods (Hydro, salmon, oil and gas): the prices on the day the company last reported · last year's, quarter by quarter ·
+         the product's 12-month low and high (inputs and currencies left at today's)
+       tankers: the booked quarter's rates for the whole horizon · an average year (the model's 2025–26 average) · 2025's own
+         reported rates, quarter by quarter (api.shipping_guidance)
+       banks: two cuts, one more hike, loan losses at the bank's worst quarter on record (api.bank_metrics), the cuts and the losses
+     A scenario's shift per quarter = its level ÷ the level the quarter carries − 1 (levelIn), so the seen part of a quarter stays. */
+  const SC = { variant: null, list: null };
+  const lastOn = (h, d, n = 1) => { const v = h.filter((p) => p[0] <= d).slice(-n); return v.length ? v.reduce((a, p) => a + p[1], 0) / v.length : null; };
+  const QS = { Q1: ['01-01', '03-31'], Q2: ['04-01', '06-30'], Q3: ['07-01', '09-30'], Q4: ['10-01', '12-31'] };
+  async function buildScenarios(r) {
+    const tpl = (r.meta || {}).template, G = groups(r), Q = r.quarters, labs = Q.map((q) => qLab(q.fy, q.period)), out = [], I = encodeURIComponent(S.isin);
+    const today = r.asof_date, back = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') - n * 864e5).toISOString().slice(0, 10);
+    if (tpl === 'bank') {
+      const g = G.find((x) => x.pp); if (!g) return [];
+      const m = ((await safeGet(`bank_metrics?ticker=eq.${encodeURIComponent(r.ticker)}&metric=eq.impairment_losses&select=period,value,status&order=period.desc`)) || []).filter((x) => fin(x.value) && x.status !== 'disputed');
+      const cut = { [g.key]: -0.5 }, lvl = (d) => `${num(g.latest + d, 2)} %`;
+      out.push({ id: 'cut', name: 'Norges Bank cuts twice', src: `the policy rate at ${lvl(-0.5)} from here on`, shifts: cut });
+      out.push({ id: 'hike', name: 'One more hike', src: `the policy rate at ${lvl(0.25)}`, shifts: { [g.key]: 0.25 } });
+      const w = m.slice().sort((a, b) => b.value - a.value)[0];
+      if (w && m.length >= 6 && w.value > 0) {
+        const extra = Q.map((q, i) => i === 0 ? 0 : Math.min(0, -w.value - (+(q.segments || {}).LOSS || 0))), first = m[m.length - 1].period;
+        if (extra.some((x) => x < 0)) {
+          const src = `${num(w.value, w.value < 20 ? 1 : 0)} MNOK a quarter, as in ${w.period.replace(/(\d+)(Q\d)/, '$2 $1')}: its worst quarter in our record, which starts in ${first.replace(/(\d+)(Q\d)/, '$2 $1')}`;
+          out.push({ id: 'loss', name: 'Loan losses at their worst', src, shifts: {}, extra });
+          out.push({ id: 'both', name: 'Two cuts and those losses', src: 'both of the above', shifts: cut, extra });
+        }
+      }
+      return out;
+    }
+    if (tpl === 'tankers') {
+      const D = G.flatMap((g) => g.ds), cls = (d) => (d.items || [{}])[0].segment, set = (f) => { const sh = {}; for (const d of D) { const v = f(cls(d), d); if (!v) return null; sh['d:' + d.k] = Q.map((q, i) => i === 0 ? 0 : v[i] / levelIn(r, d, labs[i]) - 1); } return sh; };
+      const usd = (k) => '$' + num(k * 1000, 0), names = D.map(cls), avg = ((r.value || {}).cycle || {}).spot_avg || {};
+      const hold = set((c, d) => { const v = +(d.path || {})[labs[0]]; return fin(v) ? Q.map(() => v) : null; });
+      if (hold) out.push({ id: 'hold', name: `${labs[0].slice(0, 2)}’s rates last all next year`, src: D.map((d) => `${cls(d)} ${usd(+(d.path || {})[labs[0]])}`).join(', ') + ' a day', shifts: hold });
+      const av = set((c) => fin(avg[c]) ? Q.map(() => avg[c] / 1000) : null);
+      if (av) out.push({ id: 'avg', name: 'An average year from now on', src: names.map((c) => `${c} $${num(avg[c], 0)}`).join(', ') + ' a day, the 2025–26 average', shifts: av });
+      const h = await safeGet(`shipping_guidance?ticker=eq.${encodeURIComponent(r.ticker)}&reported_tce=not.is.null&select=segment,reported_q,reported_tce`) || [];
+      const at = (c, p) => { const x = h.find((q) => q.segment === c && q.reported_q === `2025${p}`); return x ? +x.reported_tce / 1000 : null; };
+      const y25 = set((c) => { const v = Q.map((q) => at(c, q.period)); return v.slice(1).every(fin) ? v.map((x) => x || 0) : null; });
+      if (y25) out.push({ id: 'y25', name: '2025’s rates again', src: `what it reported, quarter by quarter: ${names.map((c) => `${c} ${usd(at(c, 'Q1'))} in Q1`).join(', ')}`, shifts: y25 });
+      return out;
+    }
+    // priced goods: the World page's own history behind each driver
+    const raw = (d) => (d.series || []).filter((x) => !x.startsWith('api.')), ids = [...new Set(G.flatMap((g) => g.ds.flatMap(raw)))];
+    const [hist, rep] = await Promise.all([safeGet(`rpc/world_history?ids=${encodeURIComponent('{' + ids.join(',') + '}')}&since=${back(today, 640)}`), safeGet(`report_reactions?isin=eq.${I}&order=report_session.asc`)]);
+    if (!hist || !hist.length) return [];
+    const H = Object.fromEntries(hist.map((x) => [x.series_id, x.dates.map((d, i) => [d, x.vals[i]]).filter((p) => fin(p[1])).map((p) => [p[0], +p[1]])]));
+    const smooth = tpl === 'energy' ? 10 : 1;                    // the energy models carry a ten-session average forward
+    const lev = (d, on) => { const [a, b] = raw(d); const x = lastOn(H[a] || [], on, smooth), y = b ? lastOn(H[b] || [], on, smooth) : 1; return x != null && y ? x / y : null; };
+    const avgIn = (d, a0, a1) => { const [a, b] = raw(d), v = (H[a] || []).filter((p) => p[0] >= a0 && p[0] <= a1 && p[0] <= today); if (v.length < (/^nor\./.test(a) ? 3 : 10)) return null; const y = b ? lastOn(H[b] || [], a1, 60) : 1; return v.reduce((t, p) => t + p[1], 0) / v.length / y; };
+    // a level in the model's terms: a calibrated driver sits a fixed mark-up above its series
+    const model = (d, x) => { const now = lev(d, today); return x == null || now == null ? null : d.calibrate ? +d.latest + (x - now) : x * (+d.latest / now); };
+    // `season` = the scenario states the quarter's own level; otherwise it scales whatever path the quarter has (salmon's season stays)
+    const make = (f, pickG, season) => { const sh = {}, txt = []; for (const g of G) { if (pickG && !pickG(g)) continue; const d = g.ds[0], v = Q.map((q, i) => { const x = model(d, f(d, q, i)); return x == null ? 0 : x / (season ? levelIn(r, d, labs[i]) : +d.latest) - 1; });
+      if (v.some((x) => Math.abs(x) > 0.004)) { sh[g.key] = v; const k = v.length > 1 ? 1 : 0; txt.push([g, season ? levelIn(r, d, labs[k]) * (1 + v[k]) : +d.latest * (1 + v[k])]); } } return { sh, txt }; };
+    const say = (t) => t.slice(0, 4).map(([g, x]) => `${esc(g.label.replace(/ \+ mark-up$/, '').replace(/ \(.*\)$/, ''))} ${num(x, x < 20 ? 2 : 0)}`).join(', ');
+    const last = (rep || []).filter((x) => x.report_session && x.report_session < today).slice(-1)[0];
+    if (last) { const m = make((d) => lev(d, last.report_session)); if (Object.keys(m.sh).length) out.push({ id: 'rep', name: `Prices when it last reported, ${dLabel(last.report_session)}`, src: say(m.txt), shifts: m.sh }); }
+    const ly = make((d, q) => { const [a, b] = QS[q.period] || []; return a ? avgIn(d, `${q.fy - 1}-${a}`, `${q.fy - 1}-${b}`) : null; }, null, true);
+    if (Object.keys(ly.sh).length) out.push({ id: 'ly', name: 'Last year’s prices, quarter by quarter', src: `${labs[1] || labs[0]} at ${say(ly.txt)}`, shifts: ly.sh });
+    // the product's own price at its extremes: what earns the money, not the inputs or the currencies
+    const prod = (g) => /^(cmd|nor)\./.test(raw(g.ds[0])[0] || '') && g.ds.reduce((t, d) => t + +d.sens, 0) > 0 && g.swing >= G[0].swing * 0.25 && !/alumina/i.test(g.label);
+    const ext = (fn) => (d) => { const v = (H[raw(d)[0]] || []).filter((p) => p[0] >= back(today, 365)).map((p) => p[1]); return v.length > 20 || /^nor\./.test(raw(d)[0]) ? fn(...v) : null; };
+    const lo = make(ext(Math.min), prod), hi = make(ext(Math.max), prod);
+    // a price that is at its extreme today moves nothing: say so instead of leaving it out
+    const there = (m) => { const t = G.filter((g) => prod(g) && !m.sh[g.key]).map((g) => esc(g.label)); return t.length && t.length < G.filter(prod).length ? ` (${t.join(', ')} is there already)` : ''; };
+    if (Object.keys(lo.sh).length) out.push({ id: 'lo', name: 'The low of the last 12 months', src: say(lo.txt) + there(lo), shifts: lo.sh });
+    if (Object.keys(hi.sh).length) out.push({ id: 'hi', name: 'The high of the last 12 months', src: say(hi.txt) + there(hi), shifts: hi.sh });
+    return out;
+  }
+  function scenarioTable(r) {
+    const L = SC.list; if (!L || !L.length) return '';
+    const base = derived(r, whatIf(r, {}, 0)), price = S.price != null ? S.price : (r.value || {}).price, fy = base.years.slice(-1)[0]; if (!fy) return '';
+    const rows = [{ id: null, name: (r.meta || {}).template === 'tankers' ? 'Our own path' : 'Today’s prices', src: (r.meta || {}).template === 'tankers' ? 'rates fade halfway each quarter toward an average year' : 'held flat from here on', D: base }]
+      .concat(L.map((s) => Object.assign({}, s, { D: derived(r, whatIf(r, s.shifts, s.extra || 0)) })));
+    const E = rows.map((x) => x.D.years.slice(-1)[0].eps_w), con = fin(fy.consensus_eps) ? +fy.consensus_eps : null, all = E.concat(con != null ? [con] : [], [0]), lo = Math.min(...all), hi = Math.max(...all), X = (v) => ((v - lo) / (hi - lo || 1) * 100).toFixed(2);
+    return `<div class="md-sc" role="table" aria-label="Scenarios"><div class="md-sc-r hd" role="row"><span>Scenario</span><span>EPS ${fy.fy}${con != null ? ' · white line: the analysts' : ''}</span><span class="n">EPS</span><span class="n">${con != null ? 'vs analysts' : ''}</span><span class="n">Worth</span><span class="n">vs price</span></div>${rows.map((x, i) => {
+      const e = E[i], vb = valueBand(x.D), v = vb && vb[1].mid, on = x.id === S.sc && (x.id || !active());
+      return `<button type="button" class="md-sc-r${on ? ' on' : ''}" role="row" data-sc="${x.id || ''}" aria-pressed="${on}"><span class="nm"><b>${x.name}</b><small>${x.src}</small></span>
+        <span class="tr">${con != null ? `<i class="c" style="left:${X(con)}%"></i>` : ''}<i class="b" style="left:${X(Math.min(0, e))}%;width:${(Math.abs(e) / (hi - lo || 1) * 100).toFixed(2)}%"></i><i class="p" style="left:${X(e)}%"></i></span>
+        <span class="n">${num(e, 2)}</span><span class="n">${con != null ? pctSpan(vsPct(e, con)) : ''}</span><span class="n">${v != null && v > 0 ? num(v, v < 20 ? 1 : 0) : '—'}</span><span class="n">${v != null && v > 0 && price ? pctSpan(vsPct(v, price)) : '—'}</span></button>`; }).join('')}</div>`;
+  }
+  async function drawScenarios() {
+    const r = row(), el = $('mdSc'); if (!r || !el) return;
+    if (SC.variant !== S.variant) { SC.variant = S.variant; SC.list = null; const l = await buildScenarios(r).catch((e) => { console.error('scenarios', e); return []; }); if (SC.variant !== S.variant || row() !== r) return; SC.list = l; }
+    const box = $('mdSc'); if (box) { box.innerHTML = scenarioTable(r); box.parentNode.hidden = !box.innerHTML; }
+  }
+
   function whatIfCards(r, G) {
     const fyN = (r.years || []).slice(-1)[0];
     return `<div class="md-wi">${G.slice(0, 3).map((g) => {
-      const s = S.shifts[g.key] || 0, one = {}; one[g.key] = g.step;
+      const s = meanOf(shiftOf(g)), one = {}; one[g.key] = g.step;
       const e10 = whatIf(r, one), dFy = fyN ? r.quarters.reduce((t, q, i) => t + (q.fy === fyN.fy ? e10[i].eps : 0), 0) : null;
-      return `<div class="md-wi-card"><div class="h"><span>${esc(g.label)}</span><small>${num(g.latest, g.latest < 20 ? 3 : 0)} ${esc(g.unit)} · ${dLabel(g.last_obs)}</small></div>
+      return `<div class="md-wi-card"><div class="h"><span>${esc(g.label)}</span><small>${fades(r, g) ? `${fades(r, g)} ${esc(g.unit)}` : `${num(g.latest, g.latest < 20 ? 3 : 0)} ${esc(g.unit)} · ${dLabel(g.last_obs)}`}</small></div>
         <input type="range" min="${-g.range}" max="${g.range}" step="${g.pp ? 25 : 1}" value="${Math.round(s * 100)}" data-g="${esc(g.key)}" aria-label="${esc(g.label)}, change from today's level in ${g.pp ? 'basis points' : 'percent'}">
         <div class="rd"></div>
-        <div class="ef">${g.pp ? '+0.25 pp' : '+10 %'} → ${sgn(g.per10)} MNOK ${mWord(r)} a quarter${dFy != null ? ` · FY${fyN.fy} EPS ${sgn(dFy, 2)}` : ''} · 1σ a quarter ±${num(g.swing)} MNOK${g.guided ? ` · next quarter guided (${num(g.guided[1], 0)}–${num(g.guided[2], 0)})` : ''}</div></div>`;
+        <div class="ef">${g.pp ? '+0.25 pp' : '+10 %'} → ${sgn(per10(r, g))} MNOK ${mWord(r)} a quarter${dFy != null ? ` · FY${fyN.fy} EPS ${sgn(dFy, 2)}` : ''} · 1σ a quarter ±${num(g.swing)} MNOK${g.guided ? ` · next quarter guided (${num(g.guided[1], 0)}–${num(g.guided[2], 0)})` : ''}</div></div>`;
     }).join('')}</div>`;
   }
   function driverTable(r, G) {
@@ -337,6 +444,7 @@
     $('mdBody').innerHTML = `<div class="md-top"><div class="md-lede" id="mdLede"></div>${vars.length > 1 ? `<div class="md-seg" role="group" aria-label="Model variant">${vars.map((k) => `<button data-v="${esc(k)}" class="${k === S.variant ? 'on' : ''}" aria-pressed="${k === S.variant}">${esc(lab(k))}</button>`).join('')}</div>` : ''}</div>
       <div id="mdKpis"></div><div class="md-legend" id="mdLegend"></div><div class="md-chart" id="mdChart"></div>
       <div class="md-cols"><div><div class="rp-sub-h">The years</div><div id="mdYears"></div></div><div><div class="rp-sub-h">Value</div><div id="mdValue"></div></div></div>
+      <div class="md-sc-wrap" hidden><div class="rp-sub-h">Scenarios <small style="text-transform:none;letter-spacing:.03em;color:var(--text3)">· each defined by data; click one to put the whole section on it</small></div><div id="mdSc"></div></div>
       <div class="rp-sub-h">What-if · ${nG === 1 ? `the price that swings ${mWord(r)}` : `the ${nG === 2 ? 'two' : 'three'} prices that swing ${mWord(r)} most`}</div>${whatIfCards(r, G)}<div class="md-wi-res" id="mdWiRes"></div>
       <div class="rp-sub-h">Segments by quarter <small style="text-transform:none;letter-spacing:.03em;color:var(--text4)">· pick a forecast quarter to see what moves it</small></div><div id="mdSeg"></div>
       <div class="rp-sub-h">Every driver</div>${driverTable(r, G)}
@@ -348,7 +456,7 @@
     const r = row(); if (!r) return;
     const wi = whatIf(r), D = derived(r, wi), on = active(), price = S.price != null ? S.price : (r.value || {}).price;
     const fyN = D.years.slice(-1)[0], gapN = fyN ? vsPct(fyN.eps_w, fyN.consensus_eps) : null;
-    $('mdLede').innerHTML = fyN ? `${on ? 'With the moves below' : "At today's prices"} ${esc((r.meta || {}).name || r.ticker)} earns <b>${num(fyN.eps_w, 2)}</b> a share in ${fyN.fy}` +
+    $('mdLede').innerHTML = fyN ? `${on ? 'With the moves below' : "At today's prices"} ${esc(window.INTEL.niceName((r.meta || {}).name || r.ticker, r.ticker))} earns <b>${num(fyN.eps_w, 2)}</b> a share in ${fyN.fy}` +
       `${fin(fyN.consensus_eps) ? `, ${gapN < 0 ? 'below' : 'above'} the analysts' ${num(fyN.consensus_eps, 2)} (${pctSpan(gapN)})` : ''}. ` +
       `${valueBand(D) ? `On ${({ 'fair P/B from ROE': 'a fair price-to-book for that return on equity', 'own P/E band': 'its own P/E band', 'at average rates': "the 2025–26 average rates at its sector's P/E, plus the boom's extra earnings," })[valueBand(D)[0]] || "its sector's forward P/E"} that is worth <b>${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}</b> NOK a share, against ${num(price, 2)}.` : ''}` : '';
     $('mdKpis').innerHTML = kpis(r, D);
@@ -360,16 +468,17 @@
       (on ? `<span><i class="md-lg-wi"></i>What-if</span>` : '');
     $('mdYears').innerHTML = yearStrips(D);
     $('mdValue').innerHTML = valueStrips(r, D);
-    $('mdWiRes').innerHTML = on ? `With these moves: ${D.years.map((y) => `FY${y.fy} EPS <b>${num(y.eps_w, 2)}</b> (${sgn(y.d, 2)})`).join(' · ')} · next 12 months ${num(D.ntm, 2)}${valueBand(D) ? ` · value ${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}` : ''} <button id="mdReset">reset</button>`
+    $('mdWiRes').innerHTML = on ? `With these moves: ${D.years.map((y) => `FY${y.fy} EPS <b>${num(y.eps_w, 2)}</b> (${sgn(y.d, 2)})`).join(' · ')} · next 12 months ${num(D.ntm, 2)}${valueBand(D) ? ` · value ${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}` : ''}${S.extra ? ` · with ${esc((SC.list || []).find((x) => x.id === 'loss')?.src || 'higher losses')}` : ''} <button id="mdReset">reset</button>`
       : "Move a slider: the quarters, the years and the value recompute from the model's own sensitivities.";
     $('mdBody').querySelectorAll('input[data-g]').forEach((el) => {
-      const g = groups(r).find((x) => x.key === el.dataset.g), sh = S.shifts[el.dataset.g] || 0, rd = el.parentNode.querySelector('.rd');
+      const g = groups(r).find((x) => x.key === el.dataset.g), raw = g ? shiftOf(g) : 0, varies = Array.isArray(raw) && Math.max(...raw.slice(1)) - Math.min(...raw.slice(1)) > 0.01, sh = Array.isArray(raw) ? meanOf(raw.slice(1)) : raw, rd = el.parentNode.querySelector('.rd');
       if (+el.value !== Math.round(sh * 100)) el.value = Math.round(sh * 100);
       if (g && rd) rd.innerHTML = g.pp ? `<span>${sh ? sgn(sh, 2) + ' pp' : 'today'}</span><span>${num(g.latest + sh, 2)} %</span>`
-        : `<span>${sh ? sgn(sh * 100, 0) + '%' : 'today'}</span><span>${num(g.latest * (1 + sh), g.latest < 20 ? 3 : 0)} ${esc(g.unit)}</span>`;
+        : `<span>${sh ? sgn(sh * 100, 0) + '%' + (varies ? ' on average' : '') : fades(r, g) ? 'our own path' : 'today'}</span><span>${varies ? 'its own level each quarter' : fades(r, g) ? (sh ? `${num(levelIn(r, g.ds[0], qLab(r.quarters[1].fy, r.quarters[1].period)) * (1 + sh), 0)} ${esc(g.unit)} next quarter` : '') : `${num(g.latest * (1 + sh), g.latest < 20 ? 3 : 0)} ${esc(g.unit)}`}</span>`;
     });
     $('mdSeg').innerHTML = segTable(r, wi) + bridge(r);
     drawChart();
+    drawScenarios();
   }
   function drawChart() {
     const r = row(), box = $('mdChart'); if (!r || !box) return;
@@ -390,15 +499,17 @@
   function wire() {
     const body = $('mdBody');
     body.addEventListener('click', (e) => {
-      const v = e.target.closest('[data-v]'), q = e.target.closest('[data-q]');
-      if (v) { S.variant = v.dataset.v; S.shifts = {}; paint(); }
+      const v = e.target.closest('[data-v]'), q = e.target.closest('[data-q]'), sc = e.target.closest('[data-sc]');
+      if (sc) { const x = (SC.list || []).find((y) => y.id === sc.dataset.sc); S.sc = x ? x.id : null; S.shifts = x ? Object.assign({}, x.shifts) : {}; S.extra = x && x.extra ? x.extra : 0; update(); const b = body.querySelector(`[data-sc="${sc.dataset.sc}"]`); if (b) b.focus({ preventScroll: true }); }
+      else if (v) { S.variant = v.dataset.v; S.shifts = {}; S.extra = 0; S.sc = null; paint(); }
       else if (q) { S.sel = +q.dataset.q; update(); }
-      else if (e.target.id === 'mdReset') { S.shifts = {}; update(); }
+      else if (e.target.id === 'mdReset') { S.shifts = {}; S.extra = 0; S.sc = null; update(); }
     });
     let raf = 0;
     body.addEventListener('input', (e) => {
       const g = e.target.dataset && e.target.dataset.g; if (!g) return;
-      S.shifts[g] = (+e.target.value) / 100;
+      groups(row()).filter((x) => x.key === g).forEach((x) => x.ds.forEach((d) => delete S.shifts['d:' + d.k]));
+      S.shifts[g] = (+e.target.value) / 100; S.sc = null;
       cancelAnimationFrame(raf); raf = requestAnimationFrame(update);
     });
     let w = window.innerWidth, t;
