@@ -27,47 +27,27 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   shift)` (what a price does to a model's EPS: radar and portfolio share it; `levelIn` in dossier-model.js is the same rule), `INTEL.niceName(name, ticker)` (the
   exchange shouts names and cuts them at 18 characters; `NAMES` has the cut ones in full). Anything live must use `safeGet`. **Numbers are written 1,234.5 on every English page** since 2026-12-27 (`en-GB`; fastrente.html is in Norwegian and keeps its own).
 - `404.html` — GitHub Pages serves it for any missing address (`<base href="/">` keeps its links right at any depth).
-- `radar.html (formerly markedsradar.html)` — the radar's purpose is informed positioning ahead of company reports
-  (Jonas, 2026-09-29); since 2026-11-19 (v2) its score is **earnings risk**: `risk_points` 0–3 (weak momentum, a bad last
-  report, peers that rallied first; `risk_flags`, `risk_band`) and `exp_move`, short side only, judged live from Q4 2026 —
-  v1's `positioning` / `direction` are still served and graded but only shown as "v1 · retired". Dark-pool days are
-  side-free (purple): the tape has no side. World-style shell since 2026-09-29 (header LED pills, sticky scrollspy rail, report ticker tape,
-  glass panels, drawer). Order: **Horizon** (orbital hero — ring = days to report, size = expected move, red = risk points; the sky sits
-  right of the copy while `.hero-sky` is absolutely positioned, centred when stacked) → **The season** (2026-12-27,
-  `assets/radar-season.js`: every filed report date to the season's end as a skyline, a block a company by market value, coloured by
-  risk points or our forecast (the chance of beating the analysts), the radar's 35-day window shaded; a row a day on phones; the five-week weekday board is folded under it
-  until twelve reports are in the window) → **Event radar** (`api.report_radar` rows on a shared
-  calendar axis with a faint price line from `api.daily_close_adj`; solid chips scored, dashed context) →
-  **Report reactions** (season scoreboard, `api.report_radar_graded` / `api.report_radar_forward`; v2 first — a ladder by
-  points on `x_1d` (report day vs the median stock), flagged vs not with the exact test, moves beyond `exp_move` — then v1
-  graded by confidence band, strong 60+ / firm 33–59 / faint < 33 (`RS_SURE` / `RS_STRONG`). The cuts were fixed
-  2026-10-06 before any Q3 reaction: don't move them after seeing a season, see ENEXT `docs/event-radar.md`) → the
-  event-agnostic **book** (`api.conviction`, top 6 a side until expanded) → **Track record** (tabs: forward / entries /
-  backtest) → **The tape** (market intelligence) → **Watchtower**. Any report (calendar chip, tape item, row, orbital
-  body) opens the **report drawer**. Its chart is TradingView **Lightweight Charts v5.2** (jsDelivr; Apache-2.0, keep
-  the attribution logo). It has three panes on one time axis: candles on dividend-adjusted tape prices
-  (`price_ohlcv` × `daily_close_adj` adj/close), volume, and short interest as a step line. Background bands mark
-  the run-up, closed period, previous report, last session and report day. Dark-pool days sit on the candles and
-  insider trades point down from above. `drLwc`; the SVG `drDots` is the fallback when the CDN script is missing.
-  Then, for companies with a nowcast card, "What the prices say" (`drNowcast`: EPS ranges against consensus per quarter;
-  a card with no EPS, like SalMar's EBIT/kg since 2026-12-16, shows its `*_KG` segment instead (`ncUnit`, also in dossier-report.js),
-  the daily record, "Priced in?" attribution, segments and bridge; ENEXT `api.nowcast_latest` / `nowcast_daily` /
-  `nowcast_attribution`, runbook `../ENEXT/docs/nowcast.md`), then "The model" for companies with one (`drModel`: the
-  years against consensus, the value range, a link to the dossier's Model section; `api.model_latest`, T-85), "why N",
-  insider filings, analyst mix / targets / actions, past graded reactions.
-  Since 2026-12-27 the drawer also has **Since the last report** (`assets/since-report.js`, shared with the dossier: what has moved,
-  line by line, facts only, no total) and **What the price assumes** (one sentence, `DossierAssume.say`).
-  Deep link `radar.html#report=<ISIN>` opens it on load (handy for headless screenshots, with `?static=1`).
-  **The models** (`#models`, `assets/radar-models.js`, 2026-12-22): every company model (ENEXT `api.model_latest`, guided
-  variant) as a scatter (next year's EPS against consensus × our value against the price; size = market value; hollow =
-  a consensus of ≤ 2 analysts), a summary that names the widest well-covered gaps beside the nowcast's graded record
-  (`api.nowcast_grade`), and a sortable table with each model's top driver and its sensitivity (+0.25 pp for a rate, else
-  +10 %, on next year's EPS). Its own script, loaded with `defer`; the section HTML sits between Event radar and Scoreboard.
+- **One reading per company** (`assets/reading.js`, 2026-12-28; ENEXT docs/reading.md; Jonas: "a little bit confusing that the different sections have different
+  conclusions"). `api.company_reading` holds the words and the sentence; the pages only draw them. Three questions: **the next report** (chance of beating the
+  analysts: green, grey, red; an ordinary report day; three warning signs on trial), **a normal year** (what the share pays a buyer a year against the ordinary, always
+  blue, never "cheap" or "buy"), **around it** (facts, no verdict). `Reading.strip / tone / mini / season`. **Any page that says something about a company takes it from
+  here; a new measurement becomes part of an answer or a fact, never another verdict.** "This season" = `Reading.season` everywhere. Off every page since then: the long
+  and short calls (conviction v4), v1 positioning, dark "accumulation / distribution", "worth" and "our value" (now *price tags to compare with*).
+- `radar.html (formerly markedsradar.html)` — what the next reports are likely to bring, rebuilt around the reading 2026-12-28. Order: **Horizon** (orbital hero:
+  ring = days to the report, size = an ordinary report day, colour = our forecast, small red dots = warning signs) → **The season** (`assets/radar-season.js`: every filed date to
+  the season's end as a skyline, same colours; a row a day on phones; the five-week board folded under it) → **Five weeks ahead** (`api.report_radar` rows on a shared
+  calendar: the reading on the left, the facts on the line) → **Our models** (`assets/radar-models.js`: our profit next year against the analysts' × a normal year's pay; the pay
+  column is not sortable, because a list ranked by return would be a public recommendation) → **Who is trading** (`assets/radar-reading.js`, `facts` in the reading) → **The last
+  session** → **Every company** → **Are we right?** (`radar-reading.js` + the warning signs' ladder: what each part has shown, and what was taken off with its record).
+  Any report opens the **drawer** (deep link `#report=<ISIN>`): the reading, the three signs, then the dots on TradingView **Lightweight Charts v5.2** (Apache-2.0, keep the
+  attribution logo; candles on dividend-adjusted tape prices, volume and short interest in panes; `drLwc`, with the SVG `drDots` as fallback), since the last report, what the
+  price assumes, the nowcast (`drNowcast`; `ncUnit` for cards without EPS), the model, short sellers, insiders, analysts, past reports. Days are counted from today
+  (`daysTo`), the feed's `days_to_report` from the last session. The radar's frozen tests (v2 judged on Q4 2026, `RS_COLS`, `V2_BASIS`) are untouched by the rebuild.
   portfolio.html still uses Lightweight Charts **4.2.3** (dossier.html moved to v5.2.1 on 2026-10-19). v5 changed the
   API (`addSeries(X, …)`, `createSeriesMarkers`), so migrate it deliberately.
   The event-radar axis is sticky inside `.er-board`, which must stay `overflow: clip` — `hidden` makes the board a
   scroll container and shoves the axis over the first row. Backend runbook: `../ENEXT/docs/event-radar.md`.
-  Do **not** edit this file with `sed` — it wiped the file once; use the Edit tool.
+  Do **not** edit this file with `sed` — it wiped the file once; use the Edit tool (or a script that asserts every match).
 - `dark.html` — dark-pool explorer (2026-10-10), in the nav as "Dark pool". It loads every mid-point (mechanism 3) and
   off-book (mechanism 4) print of the last 90 days (~25k rows) from `api.trades_raw` (`is_dark`, partial index) into
   **DuckDB-WASM** in the tab. **Mosaic vgplot** cross-filters four views (notional per session, names, Oslo time of
@@ -112,6 +92,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (kept in `localStorage['slv.model.key']` once typed). `optimiser.js` is ENEXT's `optimise.py` line for line: change both, then run
     `research/portfolio/same_answer.py`. QA with `?sample=1`; test hook `window.ModelBook`.
   - No login by design; Jonas confirmed on 27 Dec 2026 that portfolios stay open for now. The door says a portfolio is public.
+- **The dossier in four chapters** (2026-12-28): the reading under the name (`#reading`), then *The next report*, *A normal year*, *Around it* and *The accounts*. The inline `CHAPTERS`
+  after `</main>` puts the sections in order, writes the headings (class `chap`: `.ch` belongs to since-report.js) and keeps the link bar in step with the sections that
+  show; modules no longer add links themselves. The section notes below are still right about what each one holds, not about the order; the Radar Book figure, v1's evidence, the
+  value band on the price tape and the dark-pool side are gone.
 - `dossier.html` + `assets/dossier-report.js` — one company, rebuilt around its next report on 2026-10-19 (a superset of
   the radar's report drawer). Order: hero + KPIs → **The Report Ahead** (countdown ring, the earnings-risk box (radar v2,
   replaced the positioning dial on 2026-11-19), tiles, "Why ▼n?", the nowcast with daily record / "priced in?" / segments
@@ -145,12 +129,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   (`assets/dossier-meet.js`: drivers, peers and the market on one side, analysts, our model and value on the other, the price and what
   it assumes in the middle) · **What the Price Assumes** (`assets/dossier-assume.js`: a financial's return on equity for ever,
   g + P/B × (CoE − g); for the rest ten years of growth solved from next year's consensus EPS, new investment earning 25 %; rows
-  against what is happening, the landscape of value ÷ price by growth or ROE × cost of equity, a slider) · **our value range** on the
-  price tape (`makeValueBand`, from the first `api.model_daily` row, never earlier) · **Since the last report** above the Road
+  against what is happening, the landscape of value ÷ price by growth or ROE × cost of equity, a slider) · **Since the last report** above the Road
   (`assets/since-report.js`; our nowcast counts only from its current card, share programmes are left out as in the radar) · **Seen
   from Outside** (`PLAYBOOKS.panel`: the industry's observables with this company's readings). The name and price show after three
-  requests. The "Radar Book" KPI is `api.conviction` (select `model` + `ev_*`, or
-  `INTEL.convictionBreakdown` falls back to v3's NULL `pts_*`).
+  requests.
 - **Looking ahead** (`assets/dossier-outlook.js`, 2026-12-27; ENEXT docs/forecast.md, docs/long-game.md), two dossier panels for every company:
   - **What We Expect** (`#secExpect`, top of the page; `api.report_forecast_latest`, `api.eps_history`): the chance that the next report beats the
     analysts, EPS with its 80 % range beside the company's own beats and misses, why, revenue and margin. A forecast of the report, never of the
@@ -575,13 +557,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
 - `api.intraday_live` — 15-min delayed live ticks (`isin, ts, price`), today's session.
 - `api.insider_trades_clean` — insider trades, each once (many are filed in Norwegian and English), `programme` = a staff programme;
   read this, not `insider_trades` (ENEXT `sql/insider_trades_clean.sql`, 2026-12-27).
-- `api.conviction` — radar book, conviction v4 since 2026-09-29 (`model`, `score`, `ev_dark` / `ev_insider` /
-  `ev_short`, `agreement`, `families`; v3's `pts_*` are NULL). "Why N?" breakdowns go through
-  `INTEL.convictionBreakdown` (mirrored in ENEXT `conviction_alerts.py`) — keep the two identical.
-  Query each side separately (`side=eq.LONG` / `side=eq.SHORT`): a shared top-N crowds shorts out.
-  Formula + evidence: `../ENEXT/docs/conviction-v4.md`.
+- `api.company_reading` — one reading per company (above). `api.conviction` (the retired long/short calls) is still computed and graded, and shown nowhere.
 - Grading: `api.fwd_returns` (next-close entry, vs same-size peers, `pe1…pe120`); the radar's track records read the
-  `pe*` columns of `api.radar_calls` / `api.radar_league` / `api.conviction_entries` and `api.conviction_forward`
+  `pe*` columns (`api.conviction_forward` holds the retired calls' record)
   (the live snapshots). Never grade from the signal day's close or against the cap-weighted index.
 - `api.galton_weights` / `api.galton_metrics` / `api.galton_matrices`.
 - Event radar: `api.report_radar` (live, ~0.7 s — the point-in-time function runs per request; v2 `risk_points`,
@@ -589,8 +567,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   `api.report_radar_graded` (every report since 2026-06-15: the radar two sessions before + `reaction` = pe1,
   `reaction_5d` = pe5, and v2's `x_1d` / `x_5d`), `api.report_radar_forward` (the frozen snapshots graded — the honest record),
   `api.report_calendar` / `api.report_events` / `api.report_event_sessions`. Landing card reads `api.report_radar`.
-- `api.catalyst_radar` — dropped 2026-12-10 (off the page since 2026-09-29; ENEXT `sql/cleanup_2026-12.sql`). `intel.js`'s
-  `catalystBreakdown` is the last trace and has no caller.
+- `api.catalyst_radar` — dropped 2026-12-10 (off the page since 2026-09-29; ENEXT `sql/cleanup_2026-12.sql`).
 
 ## Working agreements
 

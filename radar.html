@@ -9,9 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
-<script src="assets/intel.js?v=20261227f"></script>
-<script src="assets/radar-models.js?v=20261227d" defer></script>
-<script src="assets/radar-season.js?v=20261227e" defer></script>
+<script src="assets/intel.js?v=20261228a"></script>
+<script src="assets/reading.js?v=20261228b"></script>
+<script src="assets/radar-reading.js?v=20261228b" defer></script>
+<script src="assets/radar-models.js?v=20261228b" defer></script>
+<script src="assets/radar-season.js?v=20261228a" defer></script>
 <script src="assets/since-report.js?v=20261227e" defer></script>
 <script src="assets/dossier-assume.js?v=20261227d" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
@@ -353,7 +355,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .rs-plot .thr.hi { stroke: rgba(245,166,35,0.22); }
 .rs-plot text.thr-l { fill: var(--amber); opacity: .75; }
 .rs-plot circle.f { opacity: .38; }
-/* how sure: one row per positioning band, every call on a shared "move the called way" axis */
+/* one row per number of warning signs, every report on a shared axis */
 .rs-sure { margin-bottom: 14px; }
 .rl-row { display: grid; grid-template-columns: 190px minmax(0, 1fr) minmax(0, 340px); gap: 18px; align-items: center;
           padding: 10px 0; border-bottom: 1px solid var(--border); }
@@ -418,75 +420,9 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .tt .td { color: var(--text3); font-size: 9.5px; letter-spacing: .06em; margin-bottom: 3px; }
 .tt b { color: var(--text1); font-weight: 600; }
 
-/* ═══ TODAY'S BOOK (event-agnostic conviction) ════════════════════════════ */
-.conviction-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
-.conviction-col { border: 1px solid var(--border); border-radius: 10px; background: var(--panel); padding: 14px 14px 12px; min-width: 0; }
-.conv-col-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
-                 font-size: 10px; letter-spacing: 0.16em; font-variant-numeric: tabular-nums; }
-.conv-col-arrow { font-size: 13px; line-height: 1; }
-.conv-col-arrow.long { color: var(--up); } .conv-col-arrow.short { color: var(--dn); }
-.conv-col-label { color: var(--text1); font-weight: 500; }
-.conv-col-count { margin-left: auto; color: var(--text3); font-size: 10px; }
-.conv-list { display: flex; flex-direction: column; gap: 8px; }
-.conviction-grid:not(.all) .conv-card:nth-child(n+7) { display: none; }   /* top 6 a side until asked */
-.conv-card { position: relative; border: 1px solid var(--border); border-radius: 8px; background: rgba(17,22,31,0.7); padding: 11px 12px 10px;
-             cursor: pointer; transition: border-color .15s, background .15s; }
-.conv-card.long { box-shadow: inset 2px 0 0 var(--up); } .conv-card.short { box-shadow: inset 2px 0 0 var(--dn); }
-.conv-card:hover { background: var(--bg3); border-color: var(--border2); }
-.conv-row1 { display: flex; align-items: baseline; gap: 10px; }
-.conv-arrow { font-size: 11px; line-height: 1; }
-.conv-arrow.long { color: var(--up); } .conv-arrow.short { color: var(--dn); }
-.conv-ticker { font-size: 13px; font-weight: 600; color: var(--text1); letter-spacing: 0.04em; }
-.conv-name { font-family: var(--sans); font-size: 11px; color: var(--text3); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conv-score { font-size: 20px; font-weight: 600; color: var(--amber); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.conv-bar { height: 2px; background: var(--bg3); margin: 7px 0 9px; overflow: hidden; border-radius: 1px; }
-.conv-bar-fill { height: 100%; transition: width 0.4s; }
-.conv-bar-fill.long { background: linear-gradient(90deg, rgba(67,224,151,.5), var(--up)); }
-.conv-bar-fill.short { background: linear-gradient(90deg, rgba(240,96,96,.5), var(--dn)); }
-.conv-signals { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 9px; }
-.conv-chip { font-size: 9px; letter-spacing: 0.08em; color: var(--text2); background: var(--bg3); border: 1px solid var(--border);
-             padding: 2px 6px; display: inline-flex; align-items: center; gap: 5px; border-radius: 3px; }
-.conv-chip .g { color: var(--amber); font-size: 10px; }
-.conv-chip.event { border-color: rgba(245,166,35,0.32); color: var(--amber); }
-.conv-chip.si { border-color: rgba(245,166,35,0.32); color: var(--amber); }
-.conv-chip.si.high { background: rgba(245,166,35,0.10); }
-.conv-chip.up, .conv-chip.dark.up { border-color: rgba(67,224,151,0.40); color: var(--up); }
-.conv-chip.dn, .conv-chip.dark.dn { border-color: rgba(240,96,96,0.40); color: var(--dn); }
-.conv-chip.dark .g, .conv-chip.up .g, .conv-chip.dn .g { color: inherit; }
-.conv-chip.dark.confirmed { background: rgba(245,166,35,0.10); border-color: var(--amber); }
-.conv-footer { display: flex; gap: 14px; flex-wrap: wrap; font-size: 10px; color: var(--text3); letter-spacing: 0.06em;
-               border-top: 1px solid var(--border); padding-top: 8px; font-variant-numeric: tabular-nums; }
-.conv-footer strong { color: var(--text1); font-weight: 500; }
-.conv-break { margin-top: 8px; }
-.conv-break summary { cursor: pointer; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); list-style: none; }
-.conv-break summary::-webkit-details-marker { display: none; }
-.conv-break summary::before { content: '▸ '; }
-.conv-break[open] summary::before { content: '▾ '; }
-.conv-break summary:hover { color: var(--text1); }
-.conv-break-body { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
-.conv-break-row { display: grid; grid-template-columns: 1fr 62px 38px; gap: 8px; align-items: center; margin-bottom: 4px; font-size: 10px; }
-.conv-break-lbl { color: var(--text2); }
-.conv-break-track { position: relative; height: 8px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
-.conv-break-fill { position: absolute; inset: 0 auto 0 0; background: var(--amber); }
-.conv-break-fill.neg { background: var(--dn); }
-.conv-break-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--text1); }
-.conv-break-cap { margin-top: 6px; font-size: 9.5px; color: var(--text3); line-height: 1.5; }
-
-/* ═══ TRACK RECORD (tabs) ══════════════════════════════════════════════════ */
-.rec-tabs { margin-bottom: 14px; }
-.rec-tabs .chip small { color: var(--text4); margin-left: 6px; letter-spacing: .06em; text-transform: none; }
-.rec-pane { display: none; }
-.rec-pane.on { display: block; }
-.ir-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
-.ir-sub { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; line-height: 1.5; }
-.ir-league-row { display: grid; grid-template-columns: 128px minmax(0, 1fr) 104px; gap: 10px; align-items: center; margin-bottom: 7px; font-size: 10.5px; }
-.ir-bar-track { position: relative; height: 12px; background: rgba(255,255,255,.05); border-radius: 3px; overflow: hidden; }
-.ir-bar-track::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.14); }
-.ir-bar { position: absolute; top: 0; bottom: 0; opacity: .85; }
-.ir-reads { border-left: 2px solid var(--ice); padding: 4px 0 4px 14px; margin: 6px 0 12px; }
-.ir-read { font-size: 11.5px; line-height: 1.75; }
-.ir-read b { color: var(--ice); font-weight: 600; }
-.ir-note { font-size: 10px; color: var(--text4); line-height: 1.7; }
+/* ═══ WHO IS TRADING, ARE WE RIGHT? (assets/radar-reading.js) ═════════════ */
+.cal-chip s { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; text-decoration: none; vertical-align: 1px; }
+.er-row { border-left-color: var(--tone, var(--border)); }
 
 /* ═══ THE TAPE (market intelligence) ═══════════════════════════════════════ */
 .mi-headline { font-family: var(--sans); font-size: 19px; font-weight: 600; color: var(--text1); line-height: 1.45; margin: 0 0 14px; }
@@ -639,7 +575,6 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   .hero-cta { margin-top: 14px; }
   .hero-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .hero-legend { display: none; }
-  .conviction-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px) {
   header { flex-wrap: wrap; }
@@ -726,7 +661,7 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   <header>
     <div class="logo-block">
       <div class="logo">Slensvik<span>radar</span></div>
-      <div class="logo-sub">Earnings risk ahead of Oslo Børs reports</div>
+      <div class="logo-sub">What the next Oslo Børs reports are likely to bring</div>
     </div>
     <div data-intel-nav></div>
     <div class="header-meta">
@@ -736,8 +671,8 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   </header>
 
   <nav class="rail" id="rail" aria-label="Sections">
-    <a href="#horizon">Horizon</a><a href="#season">Season</a><a href="#radar">Event radar</a><a href="#models">Models</a><a href="#scoreboard">Scoreboard</a>
-    <a href="#book">Book</a><a href="#record">Track record</a><a href="#market">Tape</a><a href="#watchtower">Watchtower</a>
+    <a href="#horizon">Horizon</a><a href="#season">The season</a><a href="#radar">Five weeks ahead</a><a href="#models">Our models</a><a href="#trading">Who is trading</a>
+    <a href="#market">The last session</a><a href="#watchtower">Every company</a><a href="#scoreboard">Are we right?</a>
     <span class="rail-asof" id="railAsof"></span>
   </nav>
 
@@ -746,29 +681,29 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   <!-- ═══ HORIZON — every report ahead, by days to go ═══════════════════════ -->
   <section class="hero" id="horizon" aria-label="Event horizon — every company reporting in the next 35 days, by days to its report">
     <div class="hero-sky" id="orbitalSection">
-      <canvas id="orbCanvas" role="img" aria-label="Orbital map of upcoming reports: ring = days to report, size = expected move, colour = earnings-risk points"></canvas>
+      <canvas id="orbCanvas" role="img" aria-label="Orbital map of upcoming reports: ring = days to report, size = an ordinary report day, colour = our forecast of the report"></canvas>
       <div class="orb-center">
         <div class="orb-now">◉ Event horizon</div>
         <div class="orb-date" id="orbDate">—</div>
         <div class="orb-counts" id="orbCounts">—</div>
       </div>
       <div class="orb-status" id="orbStatus"></div>
-      <div class="hero-legend"><span><b>Ring</b> days to report</span><span><b>Size</b> expected move</span><span><b>Red</b> risk points</span><span><b>Pulse</b> dark-pool days</span><span><b>Trail</b> run-up</span></div>
+      <div class="hero-legend"><span><b>Ring</b> days to report</span><span><b>Size</b> an ordinary report day</span><span><b>Green</b> likely to beat, <b>red</b> to miss</span><span><b>Dots</b> warning signs</span><span><b>Pulse</b> dark-pool days</span><span><b>Trail</b> run-up</span></div>
       <div class="flyout" id="orbFlyout"></div>
     </div>
     <div class="hero-copy">
       <div class="hero-kicker" id="heroKicker">◉ Reporting season</div>
-      <h1 class="hero-title">Which reports are set up to <em>disappoint</em>?</h1>
-      <p class="hero-lede">On 2,600 Oslo reports since 2024, three things public beforehand marked weak reactions: a share
-        already lagging the market, a bad last report, and industry peers that rallied first. One point each, beside the
-        move the stock usually makes — with dark pools, short sellers and insiders lined up as context, and every call graded.</p>
+      <h1 class="hero-title">What will the next reports <em>bring</em>?</h1>
+      <p class="hero-lede">Every company gets the same reading here and on its dossier: how likely its next report is to beat the analysts, how far
+        the share moves on an ordinary report day, and what a normal year pays a buyer. Dark pools, short sellers and insiders are facts beside it,
+        not calls.</p>
       <div class="hero-stats" id="heroStats">
         <div class="hs"><div class="l">Reports ahead</div><div class="v">—</div><div class="s">&nbsp;</div></div>
-        <div class="hs"><div class="l">Flagged</div><div class="v">—</div><div class="s">&nbsp;</div></div>
-        <div class="hs"><div class="l">Insiders locked out</div><div class="v">—</div><div class="s">&nbsp;</div></div>
+        <div class="hs"><div class="l">Likely to beat</div><div class="v">—</div><div class="s">&nbsp;</div></div>
+        <div class="hs"><div class="l">Likely to miss</div><div class="v">—</div><div class="s">&nbsp;</div></div>
         <div class="hs"><div class="l">Next up</div><div class="v">—</div><div class="s">&nbsp;</div></div>
       </div>
-      <div class="hero-cta"><a href="#season">Season calendar ↓</a><a href="#radar">The dots ↓</a><a href="#scoreboard">Scoreboard ↓</a></div>
+      <div class="hero-cta"><a href="#season">The season ↓</a><a href="#radar">Five weeks ahead ↓</a><a href="#scoreboard">Are we right? ↓</a></div>
     </div>
   </section>
 
@@ -776,8 +711,8 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   <section class="sec" id="season">
     <div class="sec-title">
       <h2><span class="g">▦</span>The season</h2>
-      <p>Every results date on the companies' filed financial calendars, a block a company, its height by market value. Red
-        blocks carry earnings-risk points: weak momentum, a bad last report, peers that rallied first. Click one for its dots.</p>
+      <p>Every results date on the companies' filed financial calendars, a block a company, its height by market value and its colour by our
+        forecast of the report. Click one for its reading.</p>
       <span class="asof" id="calAsof"></span>
     </div>
     <!-- the whole season as a skyline: assets/radar-season.js -->
@@ -785,9 +720,10 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
     <details class="cal-fold" id="calFold" open><summary>The next five weeks, day by day</summary>
     <div class="cal" id="calBoard"><div class="empty">Loading the calendar …</div></div>
     <div class="cal-legend">
-      <span><span class="cal-chip risk" style="--p:.33"><i>▼</i> TKR <b>1</b></span> one point · watch</span>
-      <span><span class="cal-chip risk" style="--p:1"><i>▼</i> TKR <b>3</b></span> three points · high</span>
-      <span><span class="cal-chip">TKR</span> no points</span>
+      <span><span class="cal-chip"><s style="background:#43e097"></s>TKR</span> likely to beat</span>
+      <span><span class="cal-chip"><s style="background:#f06060"></s>TKR</span> likely to miss</span>
+      <span><span class="cal-chip"><s style="background:#a4adbf"></s>TKR</span> a coin toss</span>
+      <span><span class="cal-chip"><s style="background:#3b465c"></s>TKR <b>▼1</b></span> no analysts · a warning sign</span>
       <span><span class="cal-chip est">TKR</span> estimated date</span>
     </div>
     </details>
@@ -796,26 +732,23 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   <!-- ═══ EVENT RADAR — the dots, report by report ═════════════════════════ -->
   <section class="sec" id="radar">
     <div class="sec-title">
-      <h2><span class="g">◬</span>Event radar</h2>
-      <p>One row per report on a shared calendar: the run-up since the last report, the days dark-pool prints moved the
-        price, insider trades as they were published, the 30-day closed period and the report itself, with the price
-        drawn faintly behind. The score is earnings risk — a point each for weak momentum, a bad last report and peers
-        that rallied first — with the move to expect either way. Dark pools, short sellers, insiders and analysts are
-        context: the tape shows that a dark trade happened, not which side started it.</p>
+      <h2><span class="g">◬</span>Five weeks ahead</h2>
+      <p>One row a report on a shared calendar: the reading on the left, and what has happened around the company on the line. The days
+        dark-pool prints moved the price, insider trades as they were published, the 30-day closed period and the report itself, with the price
+        faintly behind. The line shows facts: that a dark trade happened, not which side started it.</p>
       <span class="asof" id="erCount">—</span>
     </div>
     <div class="er-top">
       <div class="er-controls" id="erFilters" role="group" aria-label="Filter reports">
-        <button class="wt-filter on" data-f="flagged">Flagged</button>
-        <button class="wt-filter" data-f="date">All by date</button>
-        <button class="wt-filter" data-f="two">▼ 2+ points</button>
+        <button class="wt-filter on" data-f="date">All by date</button>
+        <button class="wt-filter" data-f="flagged">With warning signs</button>
         <button class="wt-filter" data-f="week">Next 7 days</button>
         <button class="wt-filter" data-f="insiders">Insider trades</button>
       </div>
       <span class="sort">Click a row for every dot</span>
     </div>
     <div class="er-board">
-      <div class="er-axis" id="erAxis"><div class="er-axis-lbl">Report · risk points</div><div class="er-axis-track"></div></div>
+      <div class="er-axis" id="erAxis"><div class="er-axis-lbl">Report · the reading</div><div class="er-axis-track"></div></div>
       <div class="er-list" id="erList"><div class="conv-empty">LOADING THE CALENDAR …</div></div>
     </div>
     <div class="er-foot">
@@ -836,9 +769,8 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   <section class="sec" id="models">
     <div class="sec-title">
       <h2><span class="g">∑</span>The models</h2>
-      <p>Every company we model, at today's prices: next year's earnings against the analysts', and what that is worth
-        against the share price (a bank's fair price-to-book for its return on equity, else the company's own P/E band, else
-        its sector's). The next quarter is the nowcast; later quarters roll the same bridge with prices held where they are.</p>
+      <p>Every company we model: across, our profit next year against the analysts'; up, what a normal year pays a buyer at today's share price.
+        Two different questions, so a company can be high on one and low on the other.</p>
       <span class="asof" id="mdlAsof"></span>
     </div>
     <div class="mdl-top">
@@ -856,135 +788,28 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
     <div id="mdlTable"></div>
   </section>
 
-  <!-- ═══ SCOREBOARD — did the dots call it? ═══════════════════════════════ -->
-  <section class="sec" id="scoreboard">
+  <!-- ═══ WHO IS TRADING — facts, no direction called (assets/radar-reading.js, api.company_reading.facts) ═══ -->
+  <section class="sec" id="trading">
     <div class="sec-title">
-      <h2><span class="g">◈</span>Report reactions</h2>
-      <p>Did the points call it? Every report graded on its reaction, using what the radar showed two sessions before —
-        the last evening you could still act on. Earnings risk is graded on the report-day move against the median Oslo
-        stock, the measure it was built on; the retired positioning score (v1) is still graded alongside, against
-        same-size peers.</p>
-      <span class="asof" id="rsCount">—</span>
+      <h2><span class="g">⇆</span>Who is trading</h2>
+      <p>What insiders and short sellers have done, largest first. Facts, not calls: we used to turn them into long and short calls, and those were
+        no better than a coin toss (see <a href="#scoreboard" style="color:var(--ice)">Are we right?</a>).</p>
     </div>
-    <div class="rs-season"><div class="rs-tabs" id="rsTabs"></div><div class="rs-prog" id="rsProg"></div></div>
-    <div class="ir-kpis" id="rsKpis"></div>
-    <div class="panel rs-sure rs-v2">
-      <h3><span><span class="g">▼</span>Earnings risk · did the points call it?</span><small>report-day move vs the median Oslo stock</small></h3>
-      <div id="rsV2"></div>
-      <div class="rs-verdict" id="rsV2Verdict" hidden></div>
-      <div class="rs-basis" id="rsBasis"></div>
-    </div>
-    <div class="panel rs-sure rs-v1">
-      <h3><span><span class="g">≣</span>v1 · how sure the positioning score was</span><small><b>retired from the score 19 Nov 2026</b> · report-day move the called way · vs same-size peers</small></h3>
-      <div id="rsLadder"></div>
-      <div class="rs-verdict" id="rsVerdict" hidden></div>
-    </div>
-    <div class="rs-grid">
-      <div class="panel">
-        <h3><span><span class="g">≡</span>By what the radar saw</span><small>vs same-size peers</small></h3>
-        <div class="table-wrap"><table class="perf-table"><thead><tr>
-          <th>Evidence before the report</th><th>N</th><th>Day mean</th><th>Day median</th><th>+5d mean</th><th>Called</th>
-        </tr></thead><tbody id="rsTable"><tr><td colspan="6" class="perf-empty">LOADING …</td></tr></tbody></table></div>
-      </div>
-      <div class="panel">
-        <h3><span><span class="g">⁘</span>v1 · each report</span><small>◂ short · positioning · long ▸ against the report-day move · dashed: sure from 33</small></h3>
-        <div class="rs-plot" id="rsPlot"></div>
-      </div>
-    </div>
-    <div class="note" id="rsNote"></div>
-  </section>
-
-  <!-- ═══ BOOK — the event-agnostic conviction book ════════════════════════ -->
-  <section class="sec" id="book">
-    <div class="sec-title">
-      <h2><span class="g">▣</span>Today's book<span class="tag ctx">event-agnostic</span></h2>
-      <p>Beside the calendar: names ranked by agreeing evidence from informed participants — dark-pool impact, insiders
-        buying, short sellers building. Conflicting evidence costs points and no single source can max the score.
-        Click a card for the dossier.</p>
-      <span class="asof" id="convictionCount">—</span>
-    </div>
-    <div class="book-kpis" id="bookKpis"></div>
-    <div class="conviction-grid" id="bookGrid">
-      <div class="conviction-col">
-        <div class="conv-col-head"><span class="conv-col-arrow long">▲</span><span class="conv-col-label">LONG CONVICTION</span><span class="conv-col-count" id="longCount">—</span></div>
-        <div class="conv-list" id="longList"><div class="conv-empty">LOADING …</div></div>
-      </div>
-      <div class="conviction-col">
-        <div class="conv-col-head"><span class="conv-col-arrow short">▼</span><span class="conv-col-label">SHORT CONVICTION</span><span class="conv-col-count" id="shortCount">—</span></div>
-        <div class="conv-list" id="shortList"><div class="conv-empty">LOADING …</div></div>
-      </div>
-    </div>
-    <div class="er-more" style="margin-top:12px"><button class="wt-filter" id="bookMore">Show the full book</button></div>
-  </section>
-
-  <!-- ═══ TRACK RECORD — the book, graded ══════════════════════════════════ -->
-  <section class="sec" id="record">
-    <div class="sec-title">
-      <h2><span class="g">◇</span>Track record</h2>
-      <p>How the book has done, graded from the next close against same-size peers. The forward record was frozen live,
-        day by day; the other two rebuild history with today's formula — in-sample, leads rather than proof.</p>
-    </div>
-    <div class="rec-tabs" id="recTabs" role="tablist" aria-label="Track record views">
-      <button class="chip" role="tab" aria-pressed="true" data-pane="fr">Forward · live</button>
-      <button class="chip" role="tab" aria-pressed="false" data-pane="ce">Entries ≥ 60 · in-sample</button>
-      <button class="chip" role="tab" aria-pressed="false" data-pane="ir">Backtest regrade · in-sample</button>
-    </div>
-    <div class="rec-pane on" id="pane-fr" role="tabpanel">
-      <div class="panel">
-        <h3><span><span class="g">◈</span>Forward track record</span><small id="frCount">—</small></h3>
-        <div class="table-wrap"><table class="perf-table"><thead><tr>
-          <th>Horizon</th><th>Matured</th><th>Long hit</th><th>Long med excess</th><th>Short hit</th><th>Short med excess</th>
-        </tr></thead><tbody id="frTable"><tr><td colspan="6" class="perf-empty">LOADING …</td></tr></tbody></table></div>
-      </div>
-      <div class="note" id="frNote"></div>
-    </div>
-    <div class="rec-pane" id="pane-ce" role="tabpanel">
-      <div class="ir-kpis" id="ceKpis"></div>
-      <div class="panel">
-        <h3><span><span class="g">◇</span>Conviction entries</span><small id="ceCount">—</small></h3>
-        <div class="table-wrap"><table class="perf-table"><thead><tr>
-          <th>Horizon</th><th>Long N</th><th>Long hit</th><th>Long med excess</th><th>Short N</th><th>Short hit</th><th>Short med excess</th>
-        </tr></thead><tbody id="ceTable"><tr><td colspan="7" class="perf-empty">LOADING …</td></tr></tbody></table></div>
-      </div>
-      <div class="note" id="ceNote">Buy the day conviction first reaches 60, hold for N days — one entry per name per streak.
-        Reconstructed with today's point-in-time formula (conviction v4, live since 2026-09-29) applied to each historical day —
-        in-sample, not proof. Conviction ≥ 60 only, so N is small by design: treat every row as a lead, not a verdict. Hit = beat
-        same-size peers in the called direction, measured from the next close; median in % (sign-adjusted for shorts).</div>
-    </div>
-    <div class="rec-pane" id="pane-ir" role="tabpanel">
-      <div class="ir-kpis" id="irKpis"></div>
-      <div class="ir-grid">
-        <div class="panel">
-          <h3><span><span class="g">◎</span>Book scorecard</span><small id="irCount">—</small></h3>
-          <div class="ir-sub">Top-10 per side · vs same-size peers, from the next close</div>
-          <div class="table-wrap"><table class="perf-table"><thead><tr>
-            <th>Side</th><th>Calls</th><th>+1d hit</th><th>+5d hit</th><th>+5d med</th><th>+10d hit</th><th>+10d med</th>
-          </tr></thead><tbody id="irScore"><tr><td colspan="7" class="perf-empty">LOADING …</td></tr></tbody></table></div>
-          <div class="ir-sub" style="margin-top:16px">Best ◈ and worst ◇ graded calls (+10d excess)</div>
-          <div id="irCalls" style="font-size:10.5px; line-height:2.1">—</div>
-        </div>
-        <div class="panel">
-          <h3><span><span class="g">≡</span>Signal league</span><small>median vs peers, 10 sessions</small></h3>
-          <div id="irLeague">—</div>
-        </div>
-      </div>
-      <div class="ir-reads" id="irReads"></div>
-      <div class="ir-note" id="irNote"></div>
-    </div>
+    <div class="tw-g" id="twBox"><div class="panel"><div class="empty">Loading …</div></div></div>
   </section>
 
   <!-- ═══ THE TAPE — the last session ══════════════════════════════════════ -->
   <section class="sec" id="market">
     <div class="sec-title">
-      <h2><span class="g">⊞</span>The tape</h2>
-      <p>The last session in one place — turnover, breadth, true dark share, flow leaders and the session minute by minute.
+      <h2><span class="g">⊞</span>The last session</h2>
+      <p>Turnover, how many rose and fell, the share traded in the dark, and the day minute by minute.
         Every dark print of the last 90 sessions, cross-filtered: <a href="dark.html" style="color:var(--ice)">the dark-pool explorer →</a></p>
       <span class="asof" id="miCount">—</span>
     </div>
     <div class="mi-headline" id="miHeadline">Reading the tape …</div>
     <div class="mi-grid">
       <div class="panel">
-        <div class="mi-band-head"><span>Session flow · NOK per minute</span><span id="miBandMeta">—</span></div>
+        <div class="mi-band-head"><span>Turnover minute by minute</span><span id="miBandMeta">—</span></div>
         <canvas id="miBand"></canvas>
       </div>
       <div class="mi-tiles" id="miTiles"></div>
@@ -995,30 +820,48 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   <!-- ═══ WATCHTOWER — every active name ═══════════════════════════════════ -->
   <section class="sec" id="watchtower">
     <div class="sec-title">
-      <h2><span class="g">◭</span>Watchtower</h2>
-      <p>Every active name, micro and macro — price, flow, evidence, catalysts. Any row opens the dossier.</p>
+      <h2><span class="g">◭</span>Every company</h2>
+      <p>The last session and the reading, for every company that trades. Any row opens the dossier.</p>
       <span class="asof" id="wtCount">—</span>
     </div>
     <div class="wt-top">
       <div class="wt-filters" id="wtFilters" role="group" aria-label="Filter names">
         <button class="wt-filter on" data-f="all">All</button>
-        <button class="wt-filter" data-f="long">▲ Long</button>
-        <button class="wt-filter" data-f="short">▼ Short</button>
+        <button class="wt-filter" data-f="good">Likely to beat</button>
+        <button class="wt-filter" data-f="weak">Likely to miss</button>
         <button class="wt-filter" data-f="movers">Movers ≥3%</button>
         <button class="wt-filter" data-f="insider">Insiders</button>
-        <button class="wt-filter" data-f="event">Event ≤7d</button>
+        <button class="wt-filter" data-f="event">Something within 7 days</button>
       </div>
     </div>
     <div class="wt-wrap">
       <table class="wt">
         <thead><tr>
-          <th>Name</th><th>Close</th><th>1D</th><th>Session</th><th>Verdict</th>
-          <th>Signals 14d</th><th>Dark</th><th>Insiders 7d</th><th>Adv-Z</th><th>Catalyst</th>
+          <th>Company</th><th>Close</th><th>One day</th><th>Session</th><th>The next report</th>
+          <th>A normal year pays</th><th>In the dark</th><th>Insider trades, 7 days</th><th>Coming up</th>
         </tr></thead>
-        <tbody id="wtBody"><tr><td colspan="10" class="dim" style="padding:20px">LOADING THE TAPE …</td></tr></tbody>
+        <tbody id="wtBody"><tr><td colspan="9" class="dim" style="padding:20px">LOADING THE TAPE …</td></tr></tbody>
       </table>
     </div>
     <div class="wt-more"><button class="wt-filter" id="wtMore" style="display:none">Show all names</button></div>
+  </section>
+
+  <!-- ═══ ARE WE RIGHT? — every part of the reading, graded, and what we have stopped showing (assets/radar-reading.js + the ladder below) ═══ -->
+  <section class="sec" id="scoreboard">
+    <div class="sec-title">
+      <h2><span class="g">◈</span>Are we right?</h2>
+      <p>Everything the readings say is stored the evening before and graded when the answer comes. What does no better than a coin toss is taken off the page.</p>
+      <span class="asof" id="rsCount">—</span>
+    </div>
+    <div class="aw-g" id="awBox"></div>
+    <div class="panel rs-sure rs-v2">
+      <h3><span><span class="g">▼</span>The warning signs, on trial</span><small>the report day against the median Oslo stock</small></h3>
+      <div class="rs-season"><div class="rs-tabs" id="rsTabs"></div><div class="rs-prog" id="rsProg"></div></div>
+      <div id="rsV2"></div>
+      <div class="rs-verdict" id="rsV2Verdict" hidden></div>
+      <div class="rs-basis" id="rsBasis"></div>
+    </div>
+    <div class="note" id="rsNote"></div>
   </section>
 
   <footer class="radar-footer">
@@ -1103,423 +946,13 @@ async function APIall(table, params, pageSize = 1000) {
   return rows;
 }
 
-/* ─── Today's Book / Conviction Shortlist ──────────────────────────────── */
-const CONV_GLYPH = {
-  DARK_ACCUMULATION: '◍',  DARK_DISTRIBUTION: '◍',  DARK_BLOCK: '◍',
-  EOD_SWEEP:         '╳',  LARGE_NOTIONAL:    '■',
-  CEILING_BREAK:     '▲',  FLOOR_BREAK:       '▼',
-};
+/* ─── What is coming up, one glyph a kind ───────────────────────────────── */
 const EVT_GLYPH = {
   RESULTS:'▢', EARNINGS_CALL:'◴', AGM:'Ⅱ', EX_DATE:'◇',
   WARNING:'△', INSIDER:'◐', PLACEMENT:'▦', DELISTING:'⊘',
   IPO:'▴', PROSPECTUS:'▤', REGULATED:'▣', PRESS_RELEASE:'≡',
 };
 
-function renderConvictionCard(r, side) {
-  const ticker = isinTicker(r.isin) || r.isin.slice(-6);
-  const name   = isinName(r.isin) || '';
-  const arrow  = side === 'long' ? '▲' : '▼';
-  const sigChips = (r.signal_types || []).map(t =>
-    `<span class="conv-chip"><span class="g">${CONV_GLYPH[t] || '▢'}</span>${t.replace(/_/g,' ')}</span>`
-  ).join('');
-  const evChip = r.next_event_date
-    ? `<span class="conv-chip event"><span class="g">${EVT_GLYPH[r.next_event_type]||'▌'}</span>${r.next_event_type} in ${r.days_to_event}d</span>`
-    : '';
-  const siPct = r.short_pct != null ? Number(r.short_pct) : null;
-  const siChip = (siPct != null && siPct >= 0.5)
-    ? `<span class="conv-chip si ${siPct >= 3 ? 'high' : ''}"><span class="g">⊖</span>SI ${siPct.toFixed(2)}%</span>`
-    : '';
-  // Impact-confirmed dark flow: net buyer/seller-initiated dark volume over the
-  // window that *predicted* subsequent price drift (informed-money marker).
-  const isV4 = r.model === 'v4';
-  const dDays = isV4 ? Number((side === 'long' ? r.dark_buy_days : r.dark_sell_days) || 0) : 0;
-  const ndir = Number(r.net_dark_dir || 0);
-  const darkDir = ndir > 0 ? 'BUY' : ndir < 0 ? 'SELL' : null;
-  const darkChip = isV4
-    ? (dDays > 0 ? `<span class="conv-chip dark ${side === 'long' ? 'up' : 'dn'}" title="Dark mid-point prints followed by ${side === 'long' ? 'rising' : 'falling'} prices on ${dDays} of the last 10 sessions"><span class="g">◧</span>DARK ${side === 'long' ? 'BUY' : 'SELL'} ${dDays}d</span>` : '')
-    : (Number(r.confirmed_days || 0) > 0 && darkDir)
-      ? `<span class="conv-chip dark ${darkDir === 'BUY' ? 'up' : 'dn'} confirmed" title="Impact-confirmed dark flow on ${r.confirmed_days} day(s)"><span class="g">◧</span>DARK ${darkDir} ✓${r.confirmed_days}d</span>`
-      : '';
-  const insChip = isV4 && Number(r.ev_insider || 0) > 0
-    ? `<span class="conv-chip up" title="Distinct insiders buying in the last 14 days (employee/incentive programmes excluded)"><span class="g">◐</span>${r.insider_buyers_14d} INSIDER${Number(r.insider_buyers_14d) === 1 ? '' : 'S'} BUYING</span>` : '';
-  const siBuild = isV4 && Number(r.ev_short || 0) < 0 && r.short_pct_change != null
-    ? `<span class="conv-chip dn" title="Disclosed short interest change over ~2 weeks"><span class="g">⊖</span>SHORTS +${Number(r.short_pct_change).toFixed(2)}pp</span>` : '';
-  const move = (r.day_close != null && r.modal_price != null && Number(r.modal_price) > 0)
-    ? ((Number(r.day_close) - Number(r.modal_price)) / Number(r.modal_price) * 100)
-    : null;
-  const moveCls = move == null ? '' : move >= 0 ? 'up' : 'dn';
-  const moveStr = move == null ? '' : `<span class="${moveCls}">${move >= 0 ? '+' : ''}${move.toFixed(1)}%</span>`;
-  const wall = r.modal_price ? `<span>WALL <strong>${Number(r.modal_price).toFixed(2)}</strong></span>` : '';
-  const vw   = r.vwap        ? `<span>VWAP <strong>${Number(r.vwap).toFixed(2)}</strong></span>`         : '';
-  const darkPct = r.dark_pct != null ? `<span>DARK <strong>${Number(r.dark_pct).toFixed(0)}%</strong></span>` : '';
-  // Fundamentals overlay: analyst consensus + balance-sheet health (leverage,
-  // FCF). Price for upside prefers the last close, then the volume wall.
-  const fprice = r.day_close != null ? Number(r.day_close)
-    : (r.modal_price != null ? Number(r.modal_price) : null);
-  const finRow = (_convFin[r.isin] || [])[0];
-  const fundChips = [
-    INTEL.analystChip(_convCons[r.isin], fprice),
-    INTEL.leverageChip(finRow),
-    INTEL.fcfChip(finRow),
-  ].filter(Boolean).join('');
-  const fundRow = fundChips
-    ? `<div class="conv-signals" style="margin-top:5px">${fundChips}</div>` : '';
-  // Driver transparency: why this number (INTEL.convictionBreakdown — the v4
-  // evidence families allocated over the score; v3's pts_* for older rows).
-  // stopPropagation is required: the whole card navigates on click, and
-  // without it expanding <details> would also fire drillIntoISIN.
-  const breakdown = INTEL.convictionBreakdown(r);
-  let breakRow = '';
-  if (breakdown.length) {
-    const maxAbs = Math.max(...breakdown.map(([, p]) => Math.abs(p)), 1);
-    const sum = breakdown.reduce((s, [, p]) => s + p, 0);
-    const rows = breakdown.map(([lbl, pts]) => {
-      const w = Math.abs(pts) / maxAbs * 100;
-      return `<div class="conv-break-row"><span class="conv-break-lbl">${lbl}</span>
-        <div class="conv-break-track"><div class="conv-break-fill${pts < 0 ? ' neg' : ''}" style="width:${w.toFixed(0)}%"></div></div>
-        <span class="conv-break-val">${pts > 0 ? '+' : ''}${pts}</span></div>`;
-    }).join('');
-    const capNote = isV4
-      ? `<div class="conv-break-cap">${r.families} independent source${Number(r.families) === 1 ? '' : 's'} agree · agreement ${Math.round(Number(r.agreement || 0) * 100)}%` +
-        `${r.info_event_date ? ` · ${r.info_event_type} ${r.info_event_date}` : ''}</div>`
-      : sum > r.conviction
-        ? `<div class="conv-break-cap">Components sum to ${sum.toFixed(0)} — score is capped at 100.</div>` : '';
-    breakRow = `
-      <details class="conv-break" onclick="event.stopPropagation()">
-        <summary>why ${r.conviction}?</summary>
-        <div class="conv-break-body">${rows}${capNote}</div>
-      </details>`;
-  }
-  return `
-    <div class="conv-card ${side}" onclick="drillIntoISIN('${r.isin}','${r.venue}')">
-      <div class="conv-row1">
-        <span class="conv-arrow ${side}">${arrow}</span>
-        <span class="conv-ticker">${INTEL.tkLink(r.isin, ticker)}</span>
-        <span class="conv-name">${name}</span>
-        <span class="conv-score">${r.conviction}</span>
-      </div>
-      <div class="conv-bar"><div class="conv-bar-fill ${side}" style="width:${r.conviction}%"></div></div>
-      <div class="conv-signals">${isV4 ? darkChip + insChip + siBuild + siChip + evChip : sigChips + evChip + siChip + darkChip}</div>
-      ${fundRow}
-      <div class="conv-footer">${wall}${vw}${darkPct}${moveStr}</div>
-      ${breakRow}
-    </div>`;
-}
-
-function renderBookKpis(longs, shorts) {
-  const all = [...longs, ...shorts];
-  const avgConv = all.length ? Math.round(all.reduce((s,r) => s + (r.conviction||0), 0) / all.length) : null;
-  // what the book is built on: v4 evidence families pointing each name's way
-  // (raw signal types are context only since v4 and would mislead here)
-  const famCounts = {};
-  for (const r of all) {
-    const sgn = r.side === 'LONG' ? 1 : -1;
-    for (const [k, lbl] of [['ev_dark', 'DARK FLOW'], ['ev_insider', 'INSIDER BUYING'], ['ev_short', 'SHORTS BUILDING']])
-      if (Number(r[k] || 0) * sgn > 0) famCounts[lbl] = (famCounts[lbl] || 0) + 1;
-  }
-  const topSig = Object.entries(famCounts).sort((a,b) => b[1] - a[1])[0];
-  const kpi = (label, value, sub) => `
-    <div class="book-kpi">
-      <div class="book-kpi-label">${label}</div>
-      <div class="book-kpi-value">${value}</div>
-      <div class="book-kpi-sub">${sub || ''}</div>
-    </div>`;
-  document.getElementById('bookKpis').innerHTML =
-    kpi('LONG SIGNALS',  longs.length,  longs.length  ? 'top conviction ' + longs[0].conviction  : 'none today') +
-    kpi('SHORT SIGNALS', shorts.length, shorts.length ? 'top conviction ' + shorts[0].conviction : 'none today') +
-    kpi('AVG CONVICTION', avgConv != null ? avgConv : '—', `across ${all.length} names`) +
-    kpi('TOP EVIDENCE', topSig ? topSig[0] : '—', topSig ? `behind ${topSig[1]} of ${all.length} names` : '');
-}
-
-// Fundamentals lookups for conviction cards (filled per load): analyst
-// consensus + latest-annual financials keyed by ISIN.
-let _convCons = {}, _convFin = {};
-
-async function loadConviction() {
-  try {
-    // one query per side: a shared top-N let a busy LONG side crowd shorts out
-    // entirely (2026-09-29: a top-40 showed 4 of the 9 SHORT names)
-    const [longs, shorts] = await Promise.all([
-      API('conviction', 'side=eq.LONG&order=conviction.desc,score.desc&limit=10'),
-      API('conviction', 'side=eq.SHORT&order=conviction.desc,score.desc&limit=10'),
-    ]);
-    document.getElementById('longCount').textContent  = longs.length;
-    document.getElementById('shortCount').textContent = shorts.length;
-    document.getElementById('convictionCount').textContent = `${longs.length}L · ${shorts.length}S`;
-
-    // Enrich with analyst consensus + balance-sheet health for the shortlist.
-    const shown = [...longs, ...shorts].map(r => r.isin);
-    _convCons = {}; _convFin = {};
-    if (shown.length) {
-      const inList = `(${shown.join(',')})`;
-      const [cons, fin] = await Promise.all([
-        API('analyst_consensus', `isin=in.${inList}`).catch(() => []),
-        API('financials_key', `isin=in.${inList}&freq=eq.annual&order=period_end.desc`).catch(() => []),
-      ]);
-      for (const c of (cons || [])) _convCons[c.isin] = c;
-      for (const f of (fin  || [])) (_convFin[f.isin] = _convFin[f.isin] || []).push(f);
-    }
-
-    renderBookKpis(longs, shorts);
-    document.getElementById('longList').innerHTML  = longs.length
-      ? longs.map(r => renderConvictionCard(r, 'long')).join('')
-      : '<div class="conv-empty">NO LONG CANDIDATES</div>';
-    document.getElementById('shortList').innerHTML = shorts.length
-      ? shorts.map(r => renderConvictionCard(r, 'short')).join('')
-      : '<div class="conv-empty">NO SHORT CANDIDATES</div>';
-  } catch(e) {
-    console.error('Conviction load failed:', e);
-    document.getElementById('longList').innerHTML  = '<div class="conv-empty">DATA UNAVAILABLE</div>';
-    document.getElementById('shortList').innerHTML = '<div class="conv-empty">DATA UNAVAILABLE</div>';
-  }
-}
-/* ═══ Radar Intelligence — graded book + signal league ════════════════════ */
-async function loadIntelReport() {
-  try {
-    const [calls, league] = await Promise.all([
-      API('radar_calls', 'select=call_date,isin,side,conviction,pe1,pe5,pe10&order=call_date'),
-      API('radar_league', 'order=med_pe10_bps.desc.nullslast'),
-    ]);
-    if (!calls.length) { document.getElementById('irCount').textContent = 'NO DATA YET'; return; }
-    // graded the tradeable way (ENEXT sql/fwd_returns.sql): from the NEXT close — the book is published after
-    // the close — and against same-size peers, not the cap-weighted index (a size effect, not skill, otherwise)
-    for (const c of calls) { c.x1 = c.pe1; c.x5 = c.pe5; c.x10 = c.pe10; }
-    for (const r of league) { r.avg_x10_bps = r.avg_pe10_bps; r.med_x10_bps = r.med_pe10_bps; r.n10 = r.n_pe10; r.up10_pct = r.up_pe10_pct; }
-
-    const days = new Set(calls.map(c => c.call_date));
-    const agg = side => {
-      const rows = calls.filter(c => c.side === side);
-      const h = k => {
-        const v = rows.map(r => r[k]).filter(x => x != null).map(Number);
-        if (!v.length) return { n: 0, hit: null, med: null };
-        const hits = v.filter(x => side === 'LONG' ? x > 0 : x < 0).length;
-        const s = [...v].sort((a, b) => a - b);
-        return { n: v.length, hit: hits / v.length * 100, med: s[Math.floor(s.length / 2)] * 10000 };
-      };
-      return { n: rows.length, x1: h('x1'), x5: h('x5'), x10: h('x10') };
-    };
-    const L = agg('LONG'), S = agg('SHORT');
-    document.getElementById('irCount').textContent = `${days.size} DAYS · ${calls.length} CALLS GRADED`;
-
-    const pct = v => v == null ? '—' : v.toFixed(0) + '%';
-    const kpi = (lbl, val, sub, cls = '') =>
-      `<div class="ir-kpi"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div><div class="sub">${sub}</div></div>`;
-    // "best" = strongest on BOTH mean and median (min of the two) — a high
-    // median with a collapsed mean signals an ugly left tail, not an edge
-    const robust = [...league].sort((a, b) =>
-      Math.min(Number(b.avg_x10_bps), Number(b.med_x10_bps)) -
-      Math.min(Number(a.avg_x10_bps), Number(a.med_x10_bps)));
-    const top = robust[0];
-    document.getElementById('irKpis').innerHTML =
-      kpi('DAYS GRADED', days.size, `${calls.length} top-10 book calls`) +
-      kpi('LONG HIT +10D', pct(L.x10.hit), `${L.x10.n} calls graded`, L.x10.hit >= 55 ? 'pos' : L.x10.hit <= 45 ? 'neg' : '') +
-      kpi('SHORT HIT +10D', pct(S.x10.hit), `${S.x10.n} calls graded`, S.x10.hit >= 55 ? 'pos' : S.x10.hit <= 45 ? 'neg' : '') +
-      kpi('BEST SIGNAL', top ? top.signal_type.replace(/_/g, ' ') : '—',
-          top ? `${Number(top.med_x10_bps) >= 0 ? '+' : ''}${Number(top.med_x10_bps).toFixed(0)} bps med vs peers, 10d · n=${top.n10}` : '');
-
-    const bps = v => v == null ? '—' :
-      `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${v.toFixed(0)}</span>`;
-    const row = (name, a) => `<tr><td>${name}</td><td>${a.n}</td><td>${pct(a.x1.hit)}</td>
-      <td>${pct(a.x5.hit)}</td><td>${bps(a.x5.med)}</td><td>${pct(a.x10.hit)}</td><td>${bps(a.x10.med)}</td></tr>`;
-    document.getElementById('irScore').innerHTML = row('▲ LONG', L) + row('▼ SHORT', S);
-
-    const graded = calls.filter(c => c.x10 != null)
-      .map(c => ({ ...c, sgn: (c.side === 'LONG' ? 1 : -1) * c.x10 }))
-      .sort((a, b) => b.sgn - a.sgn);
-    const chip = c => `${INTEL.tkLink(c.isin, isinTicker(c.isin))}
-      <span class="${c.x10 > 0 ? 'pos' : 'neg'}">${(c.x10 * 100).toFixed(1)}%</span>
-      <span style="color:var(--text-dim)">${c.side.toLowerCase()} @ conviction ${c.conviction} · ${c.call_date}</span>`;
-    document.getElementById('irCalls').innerHTML =
-      graded.slice(0, 2).map(c => '◈ ' + chip(c)).join('<br>') + '<br>' +
-      graded.slice(-2).reverse().map(c => '◇ ' + chip(c)).join('<br>');
-
-    const maxAbs = Math.max(...league.map(r => Math.abs(r.med_x10_bps || 0)), 1);
-    document.getElementById('irLeague').innerHTML = league.map(r => {
-      const v = Number(r.med_x10_bps || 0);
-      const w = Math.abs(v) / maxAbs * 50;
-      const bar = v >= 0
-        ? `<div class="ir-bar" style="left:50%;width:${w}%;background:var(--green,#43e097)"></div>`
-        : `<div class="ir-bar" style="right:50%;width:${w}%;background:var(--red,#f06060)"></div>`;
-      return `<div class="ir-league-row"><span>${r.signal_type.replace(/_/g, ' ')}</span>
-        <div class="ir-bar-track">${bar}</div>
-        <span style="text-align:right">${v > 0 ? '+' : ''}${v.toFixed(0)} bps · n=${r.n10}</span></div>`;
-    }).join('');
-
-    // Auto-generated reads — derived from the live numbers, honest by design.
-    const reads = [];
-    if (S.x10.n >= 20 && S.x10.hit < 35)
-      reads.push(`<b>Short flags have been inverse indicators:</b> only ${pct(S.x10.hit)} of SHORT calls
-        beat the market down over 10 days — flagged names typically <i>rebounded</i>. Read the short
-        column as capitulation / mean-reversion candidates, not as shorts.`);
-    if (L.x10.n >= 20)
-      reads.push(`<b>Long flags lean right, but modestly:</b> ${pct(L.x10.hit)} hit at 10 days,
-        median ${L.x10.med > 0 ? '+' : ''}${L.x10.med.toFixed(0)} bps — a thin edge where fat-tailed
-        winners (and their hangovers) dominate the averages.`);
-    document.getElementById('irReads').innerHTML = reads.map(r => `<div class="ir-read">${r}</div>`).join('');
-
-    document.getElementById('irNote').textContent =
-      `Method: the daily book is rebuilt as of each historical date by the same point-in-time function that ` +
-      `drives the live book (conviction v4: dark-pool impact, insider buying dated by publication, fresh short-` +
-      `interest building), then graded on dividend-adjusted closes from the NEXT close (the first price you can ` +
-      `trade after the book is published) against same-size peers (the day's market-cap tercile). Caveats: v4's ` +
-      `components were chosen with this period in view, so history here is in-sample ` +
-      `validation, not proof; overlapping windows mean calls are not independent; ${days.size} trading days is a ` +
-      `small sample. The honest test is the forward record below.`;
-  } catch (e) {
-    console.error('intel report failed', e);
-    document.getElementById('irCount').textContent = 'DATA UNAVAILABLE';
-  }
-}
-
-/* Collapse toggle for the Backtest Regrade panel — CSS already had
-   .section.collapsed / .section-chevron rules sitting unused; this is the
-   only place that wires them up. */
-function toggleSection(id) {
-  document.getElementById(id).classList.toggle('collapsed');
-}
-
-/* ═══ Max Conviction Entries — api.conviction_entries, first-hit-only ══════
-   Same reconstruction as Backtest Regrade (in-sample, not proof), but each
-   name's first day at conviction ≥ 60 (v4) is one entry — buy-and-hold for N days
-   — not one row for every day it stayed there. The raw/excess columns on
-   each row are the underlying's own return (radar_calls' convention, a
-   fraction, not a percent); SHORT rows get sign-flipped here, in JS, same
-   as loadIntelReport's hit-rate check already does — never pre-flipped in SQL. */
-async function loadConvictionEntries() {
-  try {
-    const rows = await API('conviction_entries',
-      'select=entry_date,isin,side,pe1,pe5,pe20,pe60,pe120&order=entry_date');
-    const longs  = rows.filter(r => r.side === 'LONG');
-    const shorts = rows.filter(r => r.side === 'SHORT');
-    document.getElementById('ceCount').textContent = `${longs.length}L · ${shorts.length}S ENTRIES`;
-    if (!rows.length) {
-      document.getElementById('ceTable').innerHTML = '<tr><td colspan="7" class="perf-empty">NO ENTRIES YET</td></tr>';
-      return;
-    }
-
-    // one question for both columns: did the call beat same-size peers, from the next close?
-    // (hit used raw returns and the median index-excess before 2026-09-29 — two different questions)
-    const agg = (side, key) => {
-      const set = rows.filter(r => r.side === side && r[key] != null);
-      if (!set.length) return { n: 0, hit: null, med: null };
-      const pnl = set.map(r => side === 'LONG' ? Number(r[key]) : -Number(r[key]));
-      const hits = pnl.filter(v => v > 0).length;
-      const sx = [...pnl].sort((a, b) => a - b);
-      return { n: set.length, hit: hits / set.length * 100, med: sx[Math.floor(sx.length / 2)] * 100 };
-    };
-
-    const pct = v => v == null ? '—' : v.toFixed(0) + '%';
-    const medStr = v => v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
-    const kpi = (lbl, val, sub) => `<div class="ir-kpi"><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
-    const longNames  = new Set(longs.map(r => r.isin)).size;
-    const shortNames = new Set(shorts.map(r => r.isin)).size;
-    document.getElementById('ceKpis').innerHTML =
-      kpi('LONG ENTRIES',  longs.length,  `${longNames} unique name${longNames === 1 ? '' : 's'}`) +
-      kpi('SHORT ENTRIES', shorts.length, `${shortNames} unique name${shortNames === 1 ? '' : 's'}`) +
-      kpi('EARLIEST ENTRY', rows[0].entry_date, 'reconstruction start');
-
-    document.getElementById('ceTable').innerHTML = [
-      ['1', 'pe1'], ['5', 'pe5'], ['20', 'pe20'], ['60', 'pe60'], ['120', 'pe120'],
-    ].map(([d, k]) => {
-      const L = agg('LONG', k), S = agg('SHORT', k);
-      const hitCls = h => h == null ? '' : h >= 55 ? 'pos' : h <= 45 ? 'neg' : '';
-      const medCls = m => m == null ? '' : m > 0 ? 'pos' : m < 0 ? 'neg' : '';
-      return `<tr>
-        <td>T+${d}</td>
-        <td>${L.n || '—'}</td>
-        <td class="${hitCls(L.hit)}">${pct(L.hit)}</td>
-        <td class="${medCls(L.med)}">${medStr(L.med)}</td>
-        <td>${S.n || '—'}</td>
-        <td class="${hitCls(S.hit)}">${pct(S.hit)}</td>
-        <td class="${medCls(S.med)}">${medStr(S.med)}</td>
-      </tr>`;
-    }).join('');
-  } catch (e) {
-    console.error('conviction entries load failed', e);
-    document.getElementById('ceCount').textContent = 'DATA UNAVAILABLE';
-    document.getElementById('ceTable').innerHTML = '<tr><td colspan="7" class="perf-empty">DATA UNAVAILABLE</td></tr>';
-  }
-}
-
-/* ═══ Forward Track Record — api.conviction_snapshot, the true point-in-time
-   test (see ENEXT sql/conviction_snapshot.sql). Unlike Backtest Regrade
-   above, nothing here is reconstructed: every row was frozen live, on the
-   day it was made, before anyone knew what happened next. ═══════════════ */
-const FR_HORIZONS = [1, 5, 20, 60, 120];
-
-async function loadForwardRecord() {
-  try {
-    const cols = ['snapshot_date', 'isin', 'side', 'model', ...FR_HORIZONS.map(n => `pe${n}`)].join(',');
-    // api.conviction_forward = the frozen snapshots graded from the next close vs same-size peers (fractions)
-    const all = await API('conviction_forward', `select=${cols}&order=snapshot_date.asc`);
-    for (const r of all) for (const n of FR_HORIZONS)
-      r[`excess_return_t${n}_pct`] = r[`pe${n}`] == null ? null : Number(r[`pe${n}`]) * 100;
-    // the forward record keeps model eras apart: show the live model once it has matured calls,
-    // otherwise the retired v3 era (clearly labelled) while v4 accumulates
-    const v4rows = all.filter(r => r.model === 'v4');
-    const v4Matured = v4rows.some(r => r.pe5 != null);
-    const era = v4Matured ? 'v4' : 'v3';
-    const rows = all.filter(r => (r.model || 'v3') === era);
-    const tbl = document.getElementById('frTable');
-    if (!rows.length) {
-      document.getElementById('frCount').textContent = 'NO DATA YET';
-      tbl.innerHTML = '<tr><td colspan="6" class="perf-empty">Snapshotting starts today — check back tomorrow.</td></tr>';
-      document.getElementById('frNote').textContent = '';
-      return;
-    }
-
-    const days = new Set(rows.map(r => r.snapshot_date));
-    const firstDay = [...days].sort()[0];
-    document.getElementById('frCount').textContent = `${era.toUpperCase()} · ${days.size} DAY${days.size === 1 ? '' : 'S'} TRACKED · ${rows.length} CALLS`;
-
-    const pct = v => v == null ? '—' : v.toFixed(0) + '%';
-    // conviction_snapshot's excess_return_tN_pct is already a PERCENT
-    // (computed as a *100 in SQL), not a fraction — display it directly
-    // rather than reusing Backtest Regrade's fraction*10000-to-bps scaling,
-    // which would be a real unit bug against this table's actual units.
-    const fmtExcess = v => v == null ? '—' :
-      `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
-    const MIN_N = 5; // below this, a hit-rate would be one or two names, not a stat
-
-    const perHorizon = FR_HORIZONS.map(n => {
-      const excCol = `excess_return_t${n}_pct`;
-      const agg = side => {
-        const vals = rows.filter(r => r.side === side && r[excCol] != null).map(r => Number(r[excCol]));
-        if (!vals.length) return { n: 0, hit: null, med: null };
-        const hits = vals.filter(x => side === 'LONG' ? x > 0 : x < 0).length;
-        const s = [...vals].sort((a, b) => a - b);
-        return { n: vals.length, hit: hits / vals.length * 100, med: s[Math.floor(s.length / 2)] };
-      };
-      return { n, long: agg('LONG'), short: agg('SHORT') };
-    });
-
-    const label = n => n < 60 ? `T+${n}d` : `T+${n}d (~${Math.round(n / 20)}mo)`;
-    tbl.innerHTML = perHorizon.map(h => {
-      const cell = a => a.n < MIN_N
-        ? `<td colspan="2" class="perf-empty">n=${a.n} — accumulating</td>`
-        : `<td>${pct(a.hit)}</td><td>${fmtExcess(a.med)}</td>`;
-      return `<tr><td>${label(h.n)}</td><td>${h.long.n + h.short.n}</td>${cell(h.long)}${cell(h.short)}</tr>`;
-    }).join('');
-
-    const anyMatured = perHorizon.some(h => h.long.n + h.short.n > 0);
-    const eraNote = era === 'v3'
-      ? `Showing the retired v3 era (${days.size} days to ${[...days].sort().pop()}). Conviction v4 went live 2026-09-29` +
-        (v4rows.length ? ` — ${new Set(v4rows.map(r => r.snapshot_date)).size} day(s) snapshotted, first returns mature after 5 trading days. ` : '. ')
-      : 'Conviction v4 (live since 2026-09-29). ';
-    document.getElementById('frNote').textContent = eraNote + (anyMatured
-      ? `Method: api.conviction_snapshot freezes the full universe's conviction score once — live, the day the ` +
-        `call is made, never revised afterward. Returns run from the NEXT close (the book is published after the ` +
-        `close) on dividend-adjusted prices, relative to same-size peers (the day's market-cap tercile), not the ` +
-        `cap-weighted index. ${days.size} day${days.size === 1 ? '' : 's'} of live snapshots since ` +
-        `${firstDay}. The 60/120-trading-day columns need ~3-6 months of calendar time to start filling in — that's ` +
-        `expected, not a gap.`
-      : `Live tracking since ${firstDay} — nothing has reached even the T+1 horizon yet; check back after the next ` +
-        `trading session.`);
-  } catch (e) {
-    console.error('forward record failed', e);
-    document.getElementById('frCount').textContent = 'DATA UNAVAILABLE';
-  }
-}
 
 
 /* Every drill lands on the company dossier. */
@@ -1532,7 +965,7 @@ const fmtMn  = v => v == null ? '—' : (v / 1e6).toFixed(0) + 'M';
 
 /* ═══ ACT I — THE EVENT HORIZON ═══════════════════════════════════════════
    Polar starfield: the centre is now; rings are days to each company's next
-   report (7/14/21/28/35d). Body size = event-radar positioning, colour =
+   report (7/14/21/28/35d). Body size = an ordinary report day, colour =
    direction (grey = quiet), pulse = dark-pool days in the run-up, comet
    trail = run-up vs peers. Fed by loadEventRadar (api.report_radar). Engine
    follows the portfolio command deck: pre-rendered sprites, 30fps cap,
@@ -1605,13 +1038,13 @@ function makeOrbital(canvas) {
     const inner = 0.22;   // innermost ring fraction (imminent events hug the core)
     return { cx, cy, maxRx, maxRy, inner };
   }
-  // rows: {isin, tk, pts 0–3 (earnings-risk points), size 0–100 (expected move, ±10 % = 100), days (to the report),
+  // rows: {isin, tk, pts 0–3 (warning signs), code (our forecast of the report), size 0–100 (expected move, ±10 % = 100), days (to the report),
   //        pulse 0–1 (dark-pool days in the run-up), trail 0–1 (run-up vs peers), row}
   function setBodies(rows) {
     bodies = rows.map(b => {
       const h = orbHash(b.isin);
-      // one hue, deeper with each point (four fixed colours keep the glow-sprite cache small)
-      const col = ['rgb(104,118,146)', 'rgb(204,132,122)', 'rgb(236,104,96)', 'rgb(255,76,76)'][Math.min(3, b.pts || 0)];
+      // our forecast of the report; four fixed colours keep the glow-sprite cache small
+      const col = { good: 'rgb(67,224,151)', weak: 'rgb(240,96,96)', even: 'rgb(164,173,191)', none: 'rgb(104,118,146)' }[b.code || 'none'];
       // days → radial fraction: tomorrow hugs the core, the 35-day horizon sits near the rim
       const frac = Math.min(1, Math.pow(Math.max(0, Math.min(b.days, ORB_HORIZON)) / ORB_HORIZON, 0.8)) * 0.92;
       return {
@@ -1623,7 +1056,7 @@ function makeOrbital(canvas) {
         darkAmp: b.pulse || 0,
         pulseW: 0.8 + 2.6 * (b.pulse || 0),
         ph: h * Math.PI * 2,
-        dim: !b.pts,
+        dim: b.code === 'none' || b.code === 'even',
         x: 0, y: 0,
       };
     });
@@ -1711,6 +1144,7 @@ function makeOrbital(canvas) {
       ctx.strokeStyle = i === hoverIdx ? 'rgba(232,238,247,0.95)' : 'rgba(232,238,247,0.2)';
       ctx.lineWidth = i === hoverIdx ? 1.5 : 1;
       ctx.stroke();
+      for (let k = 0; k < (b.pts || 0); k++) { ctx.beginPath(); ctx.fillStyle = 'rgb(255,76,76)'; ctx.arc(x + (k - (b.pts - 1) / 2) * 6, y - b.R - 6, 1.9, 0, Math.PI * 2); ctx.fill(); }      // the warning signs
       ctx.globalAlpha = 1;
 
       if (W > 620 && (b.R >= 9 || i === hoverIdx)) {
@@ -1783,9 +1217,9 @@ function initOrbital() {
     const b = orbital.bodies[i], r = b.row || {};
     const pts = rkPts(r), exp = rkExp(r);
     fly.innerHTML = `<span class="tk">${erEsc(b.tk)}</span> <span class="dim">${erEsc(r.name || isinName(b.isin) || '')}</span><br>
-      ${r.period || 'Report'} · ${erDate(r.report_date)} · T−${r.days_to_report}d <span class="dim">${r.date_source === 'calendar' ? 'filed calendar' : 'estimated date'}</span><br>
-      <span class="${pts ? 'dn' : 'dim'}">${pts ? `▼ ${pts} risk point${pts > 1 ? 's' : ''} · ${(r.risk_flags || []).join(', ')}` : 'no risk points'}</span>
-      ${exp != null ? ` · ±${exp.toFixed(1)}% expected` : ''}<br>
+      ${r.period || 'Report'} · ${erDate(r.report_date)} · ${inDays(r)} <span class="dim">${r.date_source === 'calendar' ? 'filed calendar' : 'estimated date'}</span><br>
+      <b style="color:${rdTone(b.isin)}">${rdRep(b.isin).chance != null ? `${rdRep(b.isin).chance} % chance of beating the analysts` : 'no analysts follow it'}</b><br>
+      ${pts ? `<span class="dn">${signs(pts)}: ${(r.risk_flags || []).join(', ')}</span> · ` : ''}${exp != null ? `an ordinary day is ±${exp.toFixed(1)}%` : ''}<br>
       <span class="dim">dark ${erDarkDays(r)} day${erDarkDays(r) === 1 ? '' : 's'}${r.si_level != null ? ` · SI ${(+r.si_level).toFixed(2)}%${r.si_change != null ? ` (${erSigned(r.si_change, 2)}pp)` : ''}` : ''}</span><br>
       <span class="dim">${r.ins_open_buyers ? `◐ ${r.ins_open_buyers} insider buyer${r.ins_open_buyers > 1 ? 's' : ''} · ` : ''}${r.in_closed_period ? 'closed period · ' : ''}${r.runup_pct != null ? `run-up ${erSigned(r.runup_pct, 1)}% · ` : ''}${ORB_COARSE ? 'tap again' : 'click'} for the dots</span>`;
     fly.style.display = 'block';
@@ -1815,22 +1249,23 @@ function initOrbital() {
    per company with a results report inside 35 days, point in time as of the
    last session. Shared calendar axis — 8 weeks back (insiders' open window,
    the dark run-up) to the 35-day horizon — so the season's shape shows.
-   Since 2026-11-19 (v2) the score is earnings risk: a point each for weak
-   momentum, a bad last report and peers that rallied first, with the expected
-   move; dark pools (side-free), shorts, insiders and analysts are context.
-   v1's positioning is still computed and graded alongside (scoreboard). */
+   Since 2026-12-28 each row opens with the reading (assets/reading.js): our forecast of the report, an ordinary report day, a normal
+   year's pay. The warning signs are radar v2's points (19 Nov 2026), on trial; dark pools (side-free), shorts and insiders are facts. */
 const ER_BACK = 56, ER_AHEAD = 35, ER_VISIBLE = 14;
 const ER_COLS = 'isin,ticker,name,report_date,fiscal_year,period,date_source,days_to_report,closed_from,' +
-  'in_closed_period,prev_report,runup_from,runup_sessions,dark_buy_days,dark_sell_days,dark_top_days,ev_dark,' +
-  'dark_days,si_level,si_change,si_date,ev_short,ins_open_buyers,ins_open_sellers,ins_closed_trades,ins_trades,' +
-  'analyst_score,analyst_n,analyst_change,runup_pct,vol_ratio,agreement,families,positioning,direction,asof_date,' +
-  'target_upside_pct,target_n,conviction_side,conviction,price,ev_insider,' +
+  'in_closed_period,prev_report,runup_from,runup_sessions,dark_buy_days,dark_sell_days,dark_top_days,' +
+  'dark_days,si_level,si_change,si_date,ins_open_buyers,ins_open_sellers,ins_closed_trades,ins_trades,' +
+  'analyst_score,analyst_n,analyst_change,runup_pct,vol_ratio,asof_date,' +
+  'target_upside_pct,target_n,price,' +
   'mom60,mom_sessions,prior_x1d,prior_report,prior_session,prior_n,prior_abs,industry,sector,peers_by,peers_n,peers_x1d,' +
   'peers,vol60,exp_move,risk_points,risk_flags,risk_band,cboe_days,cboe_dark_nok,cboe_venue_nok,cboe_blocks';
-let erRows = [], erFilter = 'flagged', erShowAll = false, erAsof = 0;
+let RD = new Map();                                            // isin → the reading (assets/reading.js)
+const daysTo = r => Math.max(0, erDay(r.report_date) - erDay(osloToday())), inDays = r => { const d = daysTo(r); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };      // from today, as everywhere; the feed counts from the last session
+const rdOf = isin => RD.get(isin) || null, rdRep = isin => (RD.get(isin) || {}).report || {}, rdTone = isin => Reading.tone(rdOf(isin));
+let erRows = [], erFilter = 'date', erShowAll = false, erAsof = 0;
 // v2's frozen cuts (ENEXT sql/event_radar.sql, docs/event-radar.md → v2) — for the explanations; the SQL decides
 const RK_MOM = Math.log(0.90), RK_PRIOR = -0.05, RK_PEERS = 0.02;
-const RK_BAND = ['none', 'watch', 'elevated', 'high'];
+const signs = n => n === 1 ? '1 warning sign' : `${n} warning signs`;
 const rkPts = r => +r.risk_points || 0;
 const rkPct = (v, dp = 1) => v == null || isNaN(v) ? '—' : `${erSigned(+v * 100, dp)}%`;
 const rkExp = r => r.exp_move == null ? null : +r.exp_move * 100;
@@ -1867,7 +1302,7 @@ const rkMom = r => r.mom60 == null ? null : Math.exp(+r.mom60) - 1;
 const rkPeersTxt = r => `${r.peers_n} ${r.peers_by === 'industry' ? 'in ' + (r.industry || 'the industry') : 'in ' + (r.sector || 'the sector')}`;
 const rkNok = v => v >= 1e9 ? `${(v / 1e9).toFixed(1)} BN` : v >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e7 ? 0 : 1)} M` : v >= 1e3 ? `${Math.round(v / 1e3)} K` : `${Math.round(v)}`;
 
-function erChips(r, dir) {
+function erChips(r) {
   const c = [], f = r.risk_flags || [];
   // the points — what scored, as solid chips
   if (f.includes('momentum')) {
@@ -1916,14 +1351,10 @@ function erChips(r, dir) {
   if (r.vol_ratio != null && +r.vol_ratio >= 1.5) {
     c.push(`<span class="er-chip ctx" title="Volume over the last 5 sessions vs the 20 before">VOLUME ×${(+r.vol_ratio).toFixed(1)}</span>`);
   }
-  if (r.conviction_side) {
-    c.push(`<span class="er-chip ctx" title="Today's event-agnostic LONG/SHORT book (conviction v4), further down">BOOK ${r.conviction_side} ${r.conviction}</span>`);
-  }
   return c.join('');
 }
 
 function erRowHTML(r) {
-  const dir = (r.direction || 'NONE').toLowerCase();
   const tk = r.ticker || isinTicker(r.isin);
   const nm = r.name || isinName(r.isin) || '';
   const t = [];
@@ -1951,34 +1382,32 @@ function erRowHTML(r) {
     t.push(`<span class="er-dot n${d.top ? ' top' : ''}" style="left:${erX(d.d)}%" title="${erDate(d.d)} · mid-point dark prints moved the price (${erSigned(d.bps)} bps over the next minutes)${d.top ? ' · top-decile dark day' : ''} · side unknown"></span>`);
   }
   t.push(`<span class="er-rep${r.date_source === 'calendar' ? '' : ' est'}" style="left:${erX(r.report_date)}%" title="${r.period || ''} report ${erDate(r.report_date)} · ${r.date_source === 'calendar' ? 'filed financial calendar' : 'estimated from last year (+52 weeks)'}"></span>`);
-  const pts = rkPts(r), f = r.risk_flags || [];
-  const why = pts ? `${pts} point${pts > 1 ? 's' : ''} (${RK_BAND[pts]}): ${f.join(', ')}` : 'no earnings-risk points: momentum, the last report and peers all clear';
+  const pts = rkPts(r), f = r.risk_flags || [], q = rdRep(r.isin), n = (rdOf(r.isin) || {}).normal || {};
   const exp = rkExp(r);
-  return `<div class="er-row${pts ? ' r' + pts : ''}" tabindex="0" role="button" aria-label="${erEsc(tk)} — open the report dots" onclick="openReport('${r.isin}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openReport('${r.isin}')}">
+  return `<div class="er-row" style="--tone:${rdTone(r.isin)}" tabindex="0" role="button" aria-label="${erEsc(tk)} — open the report dots" onclick="openReport('${r.isin}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openReport('${r.isin}')}">
     <div class="er-meta">
-      <div class="er-l1"><span class="er-arrow${pts ? ' risk' : ' none'}">${pts ? '▼' : '◆'}</span>
+      <div class="er-l1"><span class="er-arrow none" style="color:${rdTone(r.isin)}">●</span>
         <span class="er-tk">${INTEL.tkLink(r.isin, erEsc(tk))}</span>
-        <span class="er-pos${pts ? ` risk r${pts}` : ' none'}" title="Earnings risk: ${why}">${pts ? `${pts}<small>${RK_BAND[pts]}</small>` : 'NO FLAGS'}</span></div>
+        <span class="er-pos none" style="color:${rdTone(r.isin)}" title="Our forecast of the report: ${erEsc(q.word || '')}">${q.chance != null ? `${q.chance} %<small>&nbsp;to beat</small>` : '<small>NO ANALYSTS</small>'}</span></div>
       <div class="er-name">${erEsc(nm)}</div>
-      <div class="er-when"><b>${r.period || 'Report'}</b> · ${erDate(r.report_date)} · T−${r.days_to_report}d<span class="er-src">${r.date_source === 'calendar' ? 'FILED' : 'EST'}</span></div>
-      ${exp != null ? `<div class="er-exp" title="Half of reports move more than this on the day, either way, against the median stock">expected move <b>±${exp.toFixed(1)}%</b></div>` : ''}
-      ${pts ? `<div class="er-pips" aria-hidden="true">${[1, 2, 3].map(k => `<i class="${k <= pts ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+      <div class="er-when"><b>${r.period || 'Report'}</b> · ${erDate(r.report_date)} · ${inDays(r)}<span class="er-src">${r.date_source === 'calendar' ? 'FILED' : 'EST'}</span></div>
+      ${exp != null ? `<div class="er-exp" title="Half of all reports move more than this on the day, either way, against the median stock">an ordinary day <b>±${exp.toFixed(1)}%</b></div>` : ''}
+      ${n.pay != null ? `<div class="er-exp" title="What a normal year pays a buyer at today's price; ordinary is ${n.ordinary} %">a normal year pays <b>${n.pay}%</b></div>` : ''}
+      ${pts ? `<div class="er-pips" title="${signs(pts)}: ${f.join(', ')}">${[1, 2, 3].map(k => `<i class="${k <= pts ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     </div>
     <div class="er-track">${erPxSvg(r.isin)}${early ? `<span class="er-early" title="${early} insider trade${early > 1 ? 's' : ''} earlier in the open window, before this axis">← ${early}</span>` : ''}${t.join('')}</div>
-    <div class="er-chips">${erChips(r, dir)}</div>
+    <div class="er-chips">${erChips(r)}</div>
   </div>`;
 }
 
+
 function erFiltered() {
-  const byRisk = (a, b) => (rkPts(b) - rkPts(a)) || (erDay(a.report_date) - erDay(b.report_date));
-  const byDate = (a, b) => (erDay(a.report_date) - erDay(b.report_date)) || (rkPts(b) - rkPts(a));
-  const R = erRows;
+  const byDate = (a, b) => (erDay(a.report_date) - erDay(b.report_date)) || (rkPts(b) - rkPts(a)), R = erRows;
   switch (erFilter) {
-    case 'date':     return [...R].sort(byDate);
-    case 'two':      return R.filter(r => rkPts(r) >= 2).sort(byRisk);
-    case 'week':     return R.filter(r => r.days_to_report <= 7).sort(byDate);
+    case 'flagged':  return R.filter(r => rkPts(r) > 0).sort((a, b) => (rkPts(b) - rkPts(a)) || byDate(a, b));
+    case 'week':     return R.filter(r => daysTo(r) <= 7).sort(byDate);
     case 'insiders': return R.filter(r => r.ins_open_buyers || r.ins_open_sellers || r.ins_closed_trades).sort(byDate);
-    default:         return R.filter(r => rkPts(r) > 0).sort(byRisk);
+    default:         return [...R].sort(byDate);
   }
 }
 
@@ -1993,53 +1422,40 @@ function renderEventRadar() {
   more.textContent = `Show all ${rows.length}`;
 }
 
+
+/* the hero's numbers come from the readings, for the whole season: the radar's own window holds only the next five weeks */
 function renderEventKpis(rows) {
-  // the headline numbers live in the hero now (the old KPI strip repeated them)
-  const F = rows.filter(r => rkPts(r) > 0).length, T = rows.filter(r => rkPts(r) >= 2).length;
-  const filed = rows.filter(r => r.date_source === 'calendar').length;
-  const closed = rows.filter(r => r.in_closed_period).length;
-  const wk = {};
-  for (const r of rows) {
-    const d = erDay(r.report_date), mon = d - (new Date(d * 864e5).getUTCDay() + 6) % 7;
-    wk[mon] = (wk[mon] || 0) + 1;
-  }
-  const [bw, bn] = Object.entries(wk).sort((a, b) => b[1] - a[1])[0] || [null, 0];
-  const nxt = rows.slice().sort((a, b) => erDay(a.report_date) - erDay(b.report_date))[0];
-  const hs = (l, v, s) => `<div class="hs"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-  document.getElementById('heroStats').innerHTML =
-    hs('Reports ahead', rows.length, `next ${ER_AHEAD} days · ${filed} filed`) +
-    hs('Flagged', `<span class="dn">▼${F}</span>`, `${T} with two points or more`) +
-    hs('Insiders locked out', closed, 'in the 30-day closed period') +
-    hs('Next up', nxt ? `${erEsc(nxt.ticker || isinTicker(nxt.isin))} <small class="muted">${erDate(nxt.report_date, false)}</small>` : '—',
-       bw ? `peak: wk of ${ddmm(erIso(+bw))} · ${bn} reports` : '');
+  const S = Reading.season(RD);
+  const nxt = rows.slice().sort((a, b) => erDay(a.report_date) - erDay(b.report_date))[0], hs = (l, v, t) => `<div class="hs"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${t}</div></div>`;
+  document.getElementById('heroStats').innerHTML = hs('Reports ahead', S.list.length, `this season · ${rows.length} within five weeks`) + hs('Likely to beat', `<span class="up">${S.good}</span>`, 'the analysts, 55 % or more') +
+    hs('Likely to miss', `<span class="dn">${S.weak}</span>`, `${S.even} are a coin toss`) + hs('Next up', nxt ? `${erEsc(nxt.ticker || isinTicker(nxt.isin))} <small class="muted">${erDate(nxt.report_date, false)}</small>` : '—', nxt && rdRep(nxt.isin).chance != null ? `${rdRep(nxt.isin).chance} % chance of a beat` : 'no analysts follow it');
 }
 
 function feedOrbital(rows) {
   if (!orbital) return;
   orbital.setBodies(rows.map(r => ({
-    isin: r.isin, tk: r.ticker || isinTicker(r.isin), pts: rkPts(r),
+    isin: r.isin, tk: r.ticker || isinTicker(r.isin), pts: rkPts(r), code: rdRep(r.isin).code || 'none',
     size: rkExp(r) == null ? 20 : Math.min(100, rkExp(r) * 10),       // ±10 % expected or more = the biggest body
-    days: r.days_to_report,
+    days: daysTo(r),
     pulse: Math.min(1, erDarkDays(r) / 6),
     trail: Math.min(1, Math.abs(r.runup_pct || 0) / 10),
     row: r,
   })));
-  const F = rows.filter(r => rkPts(r) > 0).length, T = rows.filter(r => rkPts(r) >= 2).length;
-  document.getElementById('orbCounts').innerHTML =
-    `${rows.length} reports · <span class="S">▼ ${F} flagged</span> · <span class="S">${T} at 2+</span>`;
-  const wk = rows.filter(r => r.days_to_report <= 7).length, cl = rows.filter(r => r.in_closed_period).length;
+  const F = rows.filter(r => rkPts(r) > 0).length, c = k => rows.filter(r => rdRep(r.isin).code === k).length;
+  document.getElementById('orbCounts').innerHTML = `${rows.length} report${rows.length === 1 ? '' : 's'} · <span style="color:var(--up)">${c('good')} likely to beat</span> · <span class="S">${c('weak')} to miss</span>${F ? ` · ${F} with warning signs` : ''}`;
+  const wk = rows.filter(r => daysTo(r) <= 7).length, cl = rows.filter(r => r.in_closed_period).length;
   document.getElementById('orbStatus').innerHTML =
-    `<div class="meta-pill">${wk} INSIDE 7D</div><div class="meta-pill">${cl} IN CLOSED PERIOD</div>`;
+    `<div class="meta-pill">${wk} within a week</div><div class="meta-pill">${cl} in closed period</div>`;
 }
 
 let erReady = null;
 async function loadEventRadar() {
   try {
-    const rows = await API('report_radar', `select=${ER_COLS}`);
-    erRows = rows.map(r => ({ ...r, positioning: +r.positioning || 0, risk_points: +r.risk_points || 0 }));
+    const [rows, all] = await Promise.all([API('report_radar', `select=${ER_COLS}`), Reading.all().catch(() => new Map())]); RD = all;
+    erRows = rows.map(r => ({ ...r, risk_points: +r.risk_points || 0 }));
     erAsof = rows.length ? erDay(rows[0].asof_date) : erDay(new Date().toISOString());
-    const F = erRows.filter(r => rkPts(r) > 0).length, T = erRows.filter(r => rkPts(r) >= 2).length;
-    document.getElementById('erCount').textContent = `${erRows.length} REPORTS · ▼${F} FLAGGED · ${T} AT 2+`;
+    const F = erRows.filter(r => rkPts(r) > 0).length;
+    document.getElementById('erCount').textContent = `${erRows.length} REPORTS${F ? ` · ${F} WITH WARNING SIGNS` : ''}`;
     erAxis();
     renderEventKpis(erRows);
     renderEventRadar();
@@ -2049,16 +1465,12 @@ async function loadEventRadar() {
     renderShellMeta();
     loadEventPrices();                     // faint price lines behind the dots — re-renders the rows when in
     document.getElementById('erNote').innerHTML =
-      `As of the ${rows.length ? erDate(rows[0].asof_date) : '—'} session. Report dates come from each company's filed financial calendar ` +
-      `(NewsWeb), else last year's date + 52 weeks (EST). <b>Earnings risk</b> (v2, 19 Nov 2026), a point each: the share lagged the ` +
-      `median Oslo stock by 10 % or more over the 60 sessions before the run-up; its last report fell 5 % or more against it on the day; ` +
-      `same-industry companies that already reported this quarter rose 2 % or more on average (the sector when fewer than two). ` +
-      `On every Oslo report since 2024 the median report-day move against the market was −0.1 % with no points, −0.7 % with one, ` +
-      `−1.7 % with two and −3.9 % with three (31 reports) — found on that data, so the live seasons from Q4 2026 are the test. ` +
-      `<b>Expected move</b>: 1.32 × the share's 60-session daily volatility against the market, averaged with 0.79 × its mean report-day move ` +
-      `once it has four reports; half of reports move more. <b>Dark days</b> are sessions where mid-point prints moved the price; the ` +
-      `public tape has no side, and Euronext sees under 2 % of Oslo dark trading — Cboe's dark and block trades are collected since 17 Nov 2026 ` +
-      `for a retest in January. Solid chips are scored, dashed chips are context. Each evening's radar is frozen for the scoreboard below.`;
+      `As of the ${rows.length ? erDate(rows[0].asof_date) : '—'} session. Report dates come from each company's filed financial calendar (NewsWeb), else last ` +
+      `year's date + 52 weeks (EST). <b>An ordinary report day</b>: 1.32 × the share's 60-session daily volatility against the market, averaged with 0.79 × its mean ` +
+      `report-day move once it has four reports; half of all reports move more. <b>The warning signs</b>, one each: the share lagged the median Oslo stock by 10 % or ` +
+      `more over the 60 sessions before the run-up; its last report fell 5 % or more on the day; companies in its industry that have already reported this quarter ` +
+      `rose 2 % or more on average. They are on trial until the February season is graded. <b>Dark days</b> are sessions where mid-point prints moved the price; ` +
+      `the tape has no side, and Euronext sees under 2 % of Oslo's dark trading.`;
   } catch (e) {
     console.error('event radar load failed', e);
     document.getElementById('erList').innerHTML = '<div class="conv-empty">DATA UNAVAILABLE</div>';
@@ -2077,40 +1489,18 @@ function initEventRadar() {
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => erRows.length && erAxis(), 150); });
 }
 
-/* ═══ REPORT REACTIONS — season scoreboard ══════════════════════════════════
-   api.report_radar_graded: every report since mid-June 2026 with the radar as
-   of two sessions before — rebuilt with today's rules, so in-sample.
-   api.report_radar_forward: the same grading of the radar frozen each evening
-   (api.report_radar_snapshot, from 2026-09-29) — the honest record.
-   Reaction = api.fwd_returns pe1 / pe5: from the close before the report
-   session, minus same-size peers. */
-const RS_COLS = 'isin,fiscal_year,period,pub_date,positioning,direction,ev_dark,ev_short,ev_insider,si_change,' +
-  'ins_open_buyers,runup_pct,reaction,reaction_5d,risk_points,risk_flags,exp_move,x_1d,x_5d';
+/* ═══ THE WARNING SIGNS, GRADED ════════════════════════════════════════════
+   api.report_radar_graded: every report since mid-June 2026 with the radar as of two sessions before, rebuilt with today's rules, so in-sample.
+   api.report_radar_forward: the same grading of the radar frozen each evening (api.report_radar_snapshot, from 2026-09-29): the honest record.
+   The long and short calls and v1's positioning left the page on 2026-12-28 (ENEXT docs/reading.md); they are still graded in the database. */
+const RS_COLS = 'isin,fiscal_year,period,pub_date,reaction,risk_points,risk_flags,exp_move,x_1d,x_5d';
 let rsSeasons = [], rsActive = null;
 const rsMean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
 const rsMed = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-const rsPct = v => v == null ? '—' : `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${erSigned(v, 2)}%</span>`;
-const rsDay = r => +r.reaction * 100;
-
-/* How sure was the radar? Positioning bands cut at the formula's own landmarks, fixed on 2026-10-06 before any
-   Q3 2026 reaction (ENEXT docs/event-radar.md, "Confidence bands"): 33 = score 1, one full and fresh piece of
-   evidence (a dark-pool impact day on the last evening, or short sellers building ≥ 0.3 pp); 60 = the
-   conviction book's entry bar. A call under 33 rests on dark-pool days that have faded with age (e^(−age/7))
-   or on evidence that partly conflicts. Judge the cuts on live seasons — don't move them after seeing one. */
-const RS_SURE = 33, RS_STRONG = 60, RS_BANDS_FIXED = '2026-10-06';
-const RS_BANDS = [
-  { k: 'strong', name: 'Strong', range: '60+',   bars: 3, what: 'stacked evidence — the book’s entry bar' },
-  { k: 'firm',   name: 'Firm',   range: '33–59', bars: 2, what: 'one full, fresh piece of evidence' },
-  { k: 'faint',  name: 'Faint',  range: '< 33',  bars: 1, what: 'faded or partly conflicting evidence' },
-];
 const RL_PAD = 9;
-const rsBand = r => r.direction === 'NONE' ? 'quiet' : r.positioning >= RS_STRONG ? 'strong' : r.positioning >= RS_SURE ? 'firm' : 'faint';
-const rsCalled = r => rsDay(r) * (r.direction === 'SHORT' ? -1 : 1);
-const rsCalled5 = r => r.reaction_5d == null ? null : +r.reaction_5d * 100 * (r.direction === 'SHORT' ? -1 : 1);
-const rsHits = a => a.filter(r => rsCalled(r) > 0).length;
 
-// Chance of at least `a` hits among the nA sure calls if the season's hits were dealt out at random between
-// sure and faint calls — the permutation test of the hit-rate gap, done exactly (hypergeometric tail).
+// Chance of at least `a` hits among the nA in the first group if the season's hits were dealt out at random between
+// the two groups — the permutation test of the hit-rate gap, done exactly (hypergeometric tail).
 function rsExactP(a, nA, b, nB) {
   const n = nA + nB, h = a + b, lf = [0];
   for (let i = 1; i <= n; i++) lf[i] = lf[i - 1] + Math.log(i);
@@ -2120,159 +1510,14 @@ function rsExactP(a, nA, b, nB) {
   return Math.min(1, p);
 }
 
-let rsLadderCalls = [];
-function rsLadder(rows) {
-  const calls = rows.filter(r => r.direction !== 'NONE'), quiet = rows.filter(r => r.direction === 'NONE');
-  rsLadderCalls = calls;
-  const pctTxt = v => v == null ? '—' : `${erSigned(v, 2)}%`;
-  const sgn = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
-  const stat = (v, l, cls = '') => `<div><b class="${cls}">${v}</b><span>${l}</span></div>`;
-  const bands = RS_BANDS.map(b => {
-    const c = calls.filter(r => rsBand(r) === b.k), v = c.map(rsCalled), v5 = c.map(rsCalled5).filter(x => x != null);
-    const h = rsHits(c), hr = c.length ? Math.round(h / c.length * 100) : null, nL = c.filter(r => r.direction === 'LONG').length;
-    return `<div class="rl-row ${b.k}">` +
-      `<div class="rl-band"><div class="rl-hd"><span class="rl-sig s${b.bars}" aria-hidden="true"><i></i><i></i><i></i></span>` +
-      `<span class="nm">${b.name}</span><span class="rg">${b.range}</span></div><small>${b.what}</small>` +
-      `<small class="n">${c.length ? `${c.length} call${c.length > 1 ? 's' : ''} · ${nL} ▲ long · ${c.length - nL} ▼ short` : 'no calls'}</small></div>` +
-      `<div class="rl-strip" data-band="${b.k}"></div>` +
-      `<div class="rl-stats">` +
-        stat(hr == null ? '—' : `${hr}%`, c.length ? `called ${h}/${c.length}` : 'called', hr == null ? '' : hr >= 55 ? 'pos' : hr <= 45 ? 'neg' : '') +
-        stat(pctTxt(rsMed(v)), 'median', sgn(rsMed(v))) + stat(pctTxt(rsMean(v)), 'mean', sgn(rsMean(v))) +
-        stat(pctTxt(rsMean(v5)), '+5d mean', sgn(rsMean(v5))) +
-      `</div></div>`;
-  }).join('');
-  const ticks = [-15, -10, -5, 0, 5, 10, 15].map(t =>
-    `<span style="left:calc(${RL_PAD}px + (100% - ${2 * RL_PAD}px) * ${(t + 15) / 30})">${t > 0 ? '+' : t < 0 ? '−' : ''}${Math.abs(t)}%</span>`).join('');
-  const qm = rsMean(quiet.map(rsDay));
-  document.getElementById('rsLadder').innerHTML = bands +
-    `<div class="rl-row rl-axis-row"><div class="rl-band"></div><div class="rl-axis">${ticks}` +
-    `<em class="l">◂ moved against the call</em><em class="r">moved with the call ▸</em></div><div class="rl-stats"></div></div>` +
-    `<div class="rl-quiet"><b>Quiet</b> · no call — ${quiet.length} report${quiet.length === 1 ? '' : 's'}` +
-    `${qm == null ? '' : `, report day ${erSigned(qm, 2)}% on average vs peers`}. Hit rates are only for calls; a quiet name has no side to be right about.</div>`;
-  rsStrips();
-
-  const sure = calls.filter(r => r.positioning >= RS_SURE), faint = calls.filter(r => r.positioning < RS_SURE);
-  const honest = rows.every(r => String(r.pub_date) >= RS_BANDS_FIXED);   // fixed that morning, before the day's close
-  const when = honest ? `<span class="dim">The cut-offs were fixed on 6 Oct 2026, before any of these reactions — an honest test.</span>`
-                      : `<span class="dim">In-sample: the cut-offs were drawn after seeing these reactions — the live seasons are the test.</span>`;
-  const el = document.getElementById('rsVerdict');
-  el.hidden = false;
-  if (sure.length < 5 || faint.length < 5) {
-    el.innerHTML = `Too few calls on each side of ${RS_SURE} for a verdict yet — ${sure.length} sure, ${faint.length} faint. ${when}`;
-    return;
-  }
-  const a = rsHits(sure), b = rsHits(faint), ha = a / sure.length, hb = b / faint.length;
-  const pc = (x, cls) => `<span class="${cls}">${Math.round(x * 100)}%</span>`;
-  const side = d => { const x = sure.filter(r => r.direction === d); return x.length ? `${rsHits(x)} of ${x.length}` : 'none'; };
-  let read;
-  if (ha > hb) {
-    const p = rsExactP(a, sure.length, b, faint.length);
-    read = `If the score carried no information, a split at least this lopsided would turn up ` +
-      `<b>${p < 0.001 ? 'under 0.1' : (p * 100).toFixed(1)}%</b> of the time (exact test, one-sided). `;
-  } else read = `No sign this season that a surer score called it better. `;
-  el.innerHTML =
-    `<b>Sure calls (${RS_SURE}+)</b> moved the called way ${pc(ha, ha >= 0.55 ? 'pos' : ha <= 0.45 ? 'neg' : '')} of the time ` +
-    `(${a} of ${sure.length}, median ${erSigned(rsMed(sure.map(rsCalled)), 2)}%); <b>faint calls</b> ` +
-    `${pc(hb, hb >= 0.55 ? 'pos' : hb <= 0.45 ? 'neg' : '')} (${b} of ${faint.length}, median ${erSigned(rsMed(faint.map(rsCalled)), 2)}%). ` +
-    read + `Sure ▼ shorts: ${side('SHORT')} called; sure ▲ longs: ${side('LONG')}. ${when}`;
-}
-
-// Each band's calls as markers (▲ long / ▼ short) on the move-the-called-way axis, nudged apart vertically so
-// none hide behind another; amber tick = the band's median. Drawn at the strip's real width (redrawn on resize).
-function rsStrips() {
-  for (const el of document.querySelectorAll('#rsLadder .rl-strip')) {
-    const c = rsLadderCalls.filter(r => rsBand(r) === el.dataset.band);
-    if (!c.length) { el.innerHTML = '<span class="none">No calls in this band</span>'; continue; }
-    const w = el.clientWidth || 600, h = 46, cy = h / 2, R = 5.2;
-    const X = v => RL_PAD + (Math.max(-15, Math.min(15, v)) + 15) / 30 * (w - 2 * RL_PAD);
-    const pts = c.map(r => ({ r, v: rsCalled(r), x: X(rsCalled(r)) })).sort((p, q) => p.x - q.x);
-    const placed = [];
-    for (const p of pts) {
-      for (let k = 0; ; k++) {
-        const dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * R * 1.15;
-        if (k > 6 || placed.every(q => (q.x - p.x) ** 2 + (q.y - dy) ** 2 >= (2 * R) ** 2)) { p.y = dy; placed.push(p); break; }
-      }
-    }
-    const tri = (x, y, up) => up ? `M${x.toFixed(1)},${(y - R).toFixed(1)}L${(x + R).toFixed(1)},${(y + R * .8).toFixed(1)}L${(x - R).toFixed(1)},${(y + R * .8).toFixed(1)}Z`
-                                 : `M${x.toFixed(1)},${(y + R).toFixed(1)}L${(x + R).toFixed(1)},${(y - R * .8).toFixed(1)}L${(x - R).toFixed(1)},${(y - R * .8).toFixed(1)}Z`;
-    const z = X(0), mv = rsMed(pts.map(p => p.v)), md = X(mv).toFixed(1);
-    el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${c.length} calls in the ${el.dataset.band} band, by move the called way">` +
-      `<rect class="bg-l" x="0" y="0" width="${z}" height="${h}"/><rect class="bg-r" x="${z}" y="0" width="${w - z}" height="${h}"/>` +
-      `<line class="zero" x1="${z}" x2="${z}" y1="0" y2="${h}"/>` +
-      `<line class="med" x1="${md}" x2="${md}" y1="5" y2="${h - 5}" opacity=".35"/>` +
-      pts.map(p => `<path class="${p.r.direction === 'LONG' ? 'l' : 's'}" d="${tri(p.x, cy + p.y, p.r.direction === 'LONG')}">` +
-        `<title>${erEsc(isinTicker(p.r.isin))} · ${p.r.period} ${p.r.fiscal_year} · ${erDate(p.r.pub_date)} — ${p.r.direction} ${p.r.positioning} · ` +
-        `report day ${erSigned(rsDay(p.r), 1)}% vs peers, ${erSigned(p.v, 1)}% the called way${Math.abs(p.v) > 15 ? ' (off the chart)' : ''}</title></path>`).join('') +
-      `<g><title>Median ${erSigned(mv, 2)}% the called way</title><line class="med" x1="${md}" x2="${md}" y1="-3" y2="5"/>` +
-      `<line class="med" x1="${md}" x2="${md}" y1="${h - 5}" y2="${h + 3}"/></g>` +
-      `</svg>`;
-  }
-}
-let rsRz = 0;
-window.addEventListener('resize', () => { clearTimeout(rsRz); rsRz = setTimeout(() => rsLadderCalls.length && rsStrips(), 150); });
-
-function rsGroups(rows) {
-  const g = (label, f, sign, ctx = false) => ({ label, rows: rows.filter(f), sign, ctx });
-  const has = k => r => (r.risk_flags || []).includes(k);
-  return [
-    g('Earnings risk ▼ 2+ points', r => +r.risk_points >= 2, -1),
-    g('Earnings risk ▼ 1+ point', r => +r.risk_points >= 1, -1),
-    g('· weak momentum ▼', has('momentum'), -1),
-    g('· bad last report ▼', has('last report'), -1),
-    g('· peers rallied first ▼', has('peers'), -1),
-    g('v1 positioned ▲ long', r => r.direction === 'LONG', 1, true),
-    g('v1 positioned ▼ short', r => r.direction === 'SHORT', -1, true),
-    g('v1 dark-pool "buying" label ▲', r => +r.ev_dark >= 0.25, 1, true),
-    g('v1 dark-pool "selling" label ▼', r => +r.ev_dark <= -0.25, -1, true),
-    g('Short sellers building ▼', r => +r.si_change >= 0.3, -1, true),
-    g('Insiders bought, open window ▲', r => +r.ins_open_buyers >= 1, 1, true),
-    g('Ran up ≥ 5 % vs peers ▼', r => r.runup_pct != null && +r.runup_pct >= 5, -1, true),
-    g('No earnings-risk points', r => r.risk_points != null && +r.risk_points === 0, 0),
-    g('All reports', () => true, 0),
-  ];
-}
-
-function rsPlot(rows) {
-  const W = 520, H = 290, P = { l: 38, r: 10, t: 10, b: 28 };
-  const X = v => P.l + (v + 100) / 200 * (W - P.l - P.r);
-  const Y = v => P.t + (1 - (Math.max(-15, Math.min(15, v)) + 15) / 30) * (H - P.t - P.b);
-  const g = [];
-  // sure zones: positioning 33+ either way (dashed), and the book's entry bar at 60
-  g.push(`<rect class="zone" x="${X(RS_SURE)}" y="${P.t}" width="${X(100) - X(RS_SURE)}" height="${H - P.t - P.b}"/>` +
-    `<rect class="zone" x="${X(-100)}" y="${P.t}" width="${X(-RS_SURE) - X(-100)}" height="${H - P.t - P.b}"/>`);
-  for (const y of [-15, -10, -5, 0, 5, 10, 15]) {
-    g.push(`<line class="${y ? 'grid' : 'ax'}" x1="${P.l}" x2="${W - P.r}" y1="${Y(y)}" y2="${Y(y)}"/>` +
-      `<text x="${P.l - 6}" y="${Y(y) + 3}" text-anchor="end">${y > 0 ? '+' : y < 0 ? '−' : ''}${Math.abs(y)}%</text>`);
-  }
-  for (const t of [RS_SURE, RS_STRONG]) for (const s of [-1, 1]) {
-    g.push(`<line class="thr${t === RS_STRONG ? ' hi' : ''}" x1="${X(s * t)}" x2="${X(s * t)}" y1="${P.t}" y2="${H - P.b}"/>` +
-      `<text class="thr-l" x="${X(s * t) + 3 * s}" y="${P.t + 9}" text-anchor="${s > 0 ? 'start' : 'end'}">${t}</text>`);
-  }
-  g.push(`<line class="ax" x1="${X(0)}" x2="${X(0)}" y1="${P.t}" y2="${H - P.b}"/>`);
-  g.push(`<text x="${X(-100)}" y="${H - 8}">◂ SHORT 100</text><text x="${X(0)}" y="${H - 8}" text-anchor="middle">QUIET</text>` +
-    `<text x="${X(100)}" y="${H - 8}" text-anchor="end">LONG 100 ▸</text>`);
-  const pts = rows.map(r => {
-    const q = r.direction === 'NONE';
-    const sx = r.direction === 'LONG' ? r.positioning : r.direction === 'SHORT' ? -r.positioning : (orbHash(r.isin + r.period + r.fiscal_year) - 0.5) * 7;
-    return { r, q, x: X(sx), y: Y(rsDay(r)) };
-  }).sort((a, b) => b.q - a.q);
-  for (const p of pts) {
-    const v = rsDay(p.r), band = rsBand(p.r);
-    const cls = p.q ? 'n' : (p.r.direction === 'LONG' ? 'l' : 's') + (band === 'faint' ? ' f' : '');
-    g.push(`<circle class="${cls}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.q ? 3 : 4.5}"><title>${erEsc(isinTicker(p.r.isin))} · ${p.r.period} ${p.r.fiscal_year} · ${erDate(p.r.pub_date)} — ${p.q ? 'quiet' : `${p.r.direction} ${p.r.positioning} (${band})`} · report day ${erSigned(v, 1)}% vs peers${Math.abs(v) > 15 ? ' (off the chart)' : ''}</title></circle>`);
-  }
-  document.getElementById('rsPlot').innerHTML =
-    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Report-day reaction against positioning, one dot per report">${g.join('')}</svg>`;
-}
-
 /* v2 — earnings risk, graded on the measure it was built on: the report-day move against the median Oslo stock
    (ENEXT api.report_reactions x_1d; +5d = x_5d). Reconstructed seasons are in-sample (v2 was fitted on every report
    from 2024 to Q3 2026); live seasons grade the snapshot frozen each evening, from the 19 Nov 2026 session on. */
 const V2_LEVELS = [
-  { p: 3, name: 'High',      what: 'all three: lagging, a bad last report, peers rallied' },
-  { p: 2, name: 'Elevated',  what: 'two of the three' },
-  { p: 1, name: 'Watch',     what: 'one of the three' },
-  { p: 0, name: 'No points', what: 'momentum, last report and peers all clear' },
+  { p: 3, name: 'Three signs', what: 'all three: lagging, a bad last report, peers rallied' },
+  { p: 2, name: 'Two signs',   what: 'two of the three' },
+  { p: 1, name: 'One sign',    what: 'one of the three' },
+  { p: 0, name: 'None',        what: 'momentum, last report and peers all clear' },
 ];
 // what it was fitted on (ENEXT research/radar_review, production definitions): every Oslo report 2024 → Q3 2026
 const V2_BASIS = [{ p: 0, n: 1649, med: -0.06, down: 51 }, { p: 1, n: 682, med: -0.73, down: 55 },
@@ -2285,12 +1530,12 @@ function rsV2(rows, live) {
   const g = rows.filter(r => r.risk_points != null && r.x_1d != null);
   rsV2Rows = g;
   document.getElementById('rsBasis').innerHTML = V2_BASIS.map(b =>
-    `<div><em>${b.p} point${b.p === 1 ? '' : 's'} · 2024 → Q3 2026</em><b class="${b.med <= -0.5 ? 'neg' : ''}">${erSigned(b.med, 2)}%</b>` +
+    `<div><em>${b.p ? signs(b.p) : 'no signs'} · 2024 → Q3 2026</em><b class="${b.med <= -0.5 ? 'neg' : ''}">${erSigned(b.med, 2)}%</b>` +
     `median report day · ${b.n.toLocaleString('en-GB')} reports · ${b.down}% fell</div>`).join('');
   if (!g.length) {
     box.innerHTML = `<div class="rs-empty">${live
-      ? 'Earnings risk was frozen on 19 Nov 2026, after this season\'s snapshots — its first live season is Q4 2026, from late January. The reconstructed tabs show it in-sample.'
-      : 'No reports with earnings-risk points in this season.'}</div>`;
+      ? 'The signs were fixed on 19 Nov 2026, after this season\'s snapshots. Their first live season is Q4 2026, from late January; the other tabs rebuild the past with today\'s rules.'
+      : 'No reports with warning signs in this season.'}</div>`;
     ver.hidden = true;
     return;
   }
@@ -2318,7 +1563,7 @@ function rsV2(rows, live) {
     `<em class="l">◂ fell against the market</em><em class="r">rose ▸</em></div><div class="rl-stats"></div></div>`;
   rsV2Strips();
 
-  // flagged vs not: did more of the flagged reports fall? (exact one-sided test, as for v1's sure calls)
+  // signs or none: did more of the reports with signs fall? (exact one-sided test)
   const F = g.filter(r => +r.risk_points >= 1), Z = g.filter(r => +r.risk_points === 0);
   const fa = F.filter(r => v2Day(r) < 0).length, za = Z.filter(r => v2Day(r) < 0).length;
   const ex = g.filter(r => r.exp_move != null), over = ex.filter(r => Math.abs(+r.x_1d) > +r.exp_move).length;
@@ -2327,14 +1572,14 @@ function rsV2(rows, live) {
   let read = '';
   if (F.length >= 5 && Z.length >= 5) {
     const hf = fa / F.length, hz = za / Z.length;
-    read = `<b>Flagged reports</b> fell against the market ${Math.round(hf * 100)}% of the time (${fa} of ${F.length}, median ${erSigned(rsMed(F.map(v2Day)), 2)}%); ` +
+    read = `<b>Reports with a sign</b> fell against the market ${Math.round(hf * 100)}% of the time (${fa} of ${F.length}, median ${erSigned(rsMed(F.map(v2Day)), 2)}%); ` +
       `<b>the rest</b> ${Math.round(hz * 100)}% (${za} of ${Z.length}, median ${erSigned(rsMed(Z.map(v2Day)), 2)}%). `;
     if (hf > hz) {
       const p = rsExactP(fa, F.length, za, Z.length);
-      read += `If the points carried no information, a split at least this lopsided would turn up <b>${p < 0.001 ? 'under 0.1' : (p * 100).toFixed(1)}%</b> of the time. `;
-    } else read += 'No sign this season that the points marked weaker reactions. ';
-  } else read = `Too few reports on each side for a verdict yet — ${F.length} flagged, ${Z.length} without points. `;
-  if (ex.length >= 10) read += `<b>Expected move</b>: ${over} of ${ex.length} moved more (${Math.round(over / ex.length * 100)}%; it is set so about half do). `;
+      read += `If the signs carried no information, a split at least this lopsided would turn up <b>${p < 0.001 ? 'under 0.1' : (p * 100).toFixed(1)}%</b> of the time. `;
+    } else read += 'Nothing this season says that the signs marked weaker reactions. ';
+  } else read = `Too few reports on each side for a verdict yet — ${F.length} with a sign, ${Z.length} without. `;
+  if (ex.length >= 10) read += `<b>An ordinary day</b>: ${over} of ${ex.length} moved more (${Math.round(over / ex.length * 100)}%; it is set so about half do). `;
   ver.hidden = false;
   ver.innerHTML = read + when;
 }
@@ -2356,11 +1601,11 @@ function rsV2Strips() {
       }
     }
     const z = X(0), mv = rsMed(pts.map(p => p.v)), md = X(mv).toFixed(1);
-    el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${c.length} reports with ${el.dataset.p} risk points, by report-day move">` +
+    el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${c.length} reports with ${el.dataset.p} warning signs, by report-day move">` +
       `<rect class="bg-l" x="0" y="0" width="${z}" height="${h}"/><rect class="bg-r" x="${z}" y="0" width="${w - z}" height="${h}"/>` +
       `<line class="zero" x1="${z}" x2="${z}" y1="0" y2="${h}"/>` +
       pts.map(p => `<circle class="${p.v < -0.05 ? 'd' : p.v > 0.05 ? 'u' : 'z'}" cx="${p.x.toFixed(1)}" cy="${(cy + p.y).toFixed(1)}" r="${R}">` +
-        `<title>${erEsc(isinTicker(p.r.isin))} · ${p.r.period} ${p.r.fiscal_year} · ${erDate(p.r.pub_date)} — ${(p.r.risk_flags || []).join(', ') || 'no points'} · ` +
+        `<title>${erEsc(isinTicker(p.r.isin))} · ${p.r.period} ${p.r.fiscal_year} · ${erDate(p.r.pub_date)} — ${(p.r.risk_flags || []).join(', ') || 'no signs'} · ` +
         `report day ${erSigned(p.v, 1)}% vs the market${Math.abs(p.v) > 15 ? ' (off the chart)' : ''}</title></circle>`).join('') +
       `<g><title>Median ${erSigned(mv, 2)}%</title><line class="med" x1="${md}" x2="${md}" y1="2" y2="${h - 2}" opacity=".9"/></g>` +
       `</svg>`;
@@ -2379,55 +1624,7 @@ function renderReactions() {
   } else if (s) prog.innerHTML = `<span>Rebuilt with today's rules — in-sample</span>`;
   document.getElementById('rsTabs').innerHTML = rsSeasons.map(x =>
     `<button class="wt-filter${x.key === rsActive ? ' on' : ''}" data-k="${x.key}">${x.label}${x.rows.length ? ` · ${x.rows.length}` : ''}</button>`).join('');
-  if (!s) return;
-  const rows = s.rows;
-  if (!rows.length) {
-    rsLadderCalls = [];
-    rsV2([], s.live);
-    document.getElementById('rsKpis').innerHTML = '';
-    document.getElementById('rsLadder').innerHTML = `<div class="rs-empty">No calls graded yet — each band fills in as the season's reports land.</div>`;
-    document.getElementById('rsVerdict').hidden = true;
-    document.getElementById('rsTable').innerHTML = `<tr><td colspan="6" class="perf-empty">NO REPORTS GRADED YET</td></tr>`;
-    document.getElementById('rsPlot').innerHTML = `<div class="rs-empty">${s.empty || 'Nothing graded yet.'}</div>`;
-    return;
-  }
-  document.getElementById('rsTable').innerHTML = rsGroups(rows).filter(g => g.rows.length).map(g => {
-    const a = g.rows.map(rsDay), b = g.rows.filter(r => r.reaction_5d != null).map(r => +r.reaction_5d * 100);
-    const hit = g.sign ? Math.round(g.rows.filter(r => Math.sign(rsDay(r)) === g.sign).length / g.rows.length * 100) + '%' : '—';
-    return `<tr><td class="${g.ctx ? 'lbl-ctx' : ''}">${g.label}${g.ctx ? ' <span style="color:var(--text4)">· not scored</span>' : ''}</td>` +
-      `<td>${g.rows.length}</td><td>${rsPct(rsMean(a))}</td><td>${rsPct(rsMed(a))}</td><td>${rsPct(rsMean(b))}</td><td>${hit}</td></tr>`;
-  }).join('');
-  const pos = rows.filter(r => r.direction !== 'NONE');
-  const signed = pos.map(rsCalled);
-  const hit = pos.length ? Math.round(signed.filter(v => v > 0).length / pos.length * 100) : null;
-  const absMove = rsMean(rows.map(r => Math.abs(rsDay(r))));
-  const kpi = (l, v, sub, cls = '') => `<div class="ir-kpi"><div class="lbl">${l}</div><div class="val ${cls}">${v}</div><div class="sub">${sub}</div></div>`;
-  const bandKpi = (l, a) => {
-    if (!a.length) return kpi(l, '—', 'no calls yet');
-    const h = rsHits(a), hr = Math.round(h / a.length * 100);
-    return kpi(l, `${hr}%`, `${h} of ${a.length} moved the called way · median ${erSigned(rsMed(a.map(rsCalled)), 2)}%`,
-      hr >= 55 ? 'pos' : hr <= 45 ? 'neg' : '');
-  };
-  // v2 first: the points and the expected move, on the report-day move vs the median stock
-  const v2 = rows.filter(r => r.risk_points != null && r.x_1d != null);
-  const lvl = (l, a, rest) => {
-    if (!a.length) return kpi(l, '—', v2.length ? 'none this season' : 'v2 frozen from 19 Nov 2026');
-    const m = rsMed(a.map(v2Day)), fell = Math.round(a.filter(r => v2Day(r) < 0).length / a.length * 100);
-    return kpi(l, `${erSigned(m, 2)}%`, `median report day · ${a.length} reports · ${fell}% fell${rest != null ? ` · rest ${erSigned(rest, 2)}%` : ''}`,
-      m <= -0.5 ? 'neg' : m >= 0.5 ? 'pos' : '');
-  };
-  const zMed = rsMed(v2.filter(r => +r.risk_points === 0).map(v2Day));
-  const ex = v2.filter(r => r.exp_move != null), over = ex.filter(r => Math.abs(+r.x_1d) > +r.exp_move).length;
-  document.getElementById('rsKpis').innerHTML =
-    kpi('Reports graded', rows.length, s.live ? 'frozen radar, graded live' : 'reconstructed · in-sample') +
-    lvl('Flagged · 1+ points', v2.filter(r => +r.risk_points >= 1), zMed) +
-    lvl('Two points or more', v2.filter(r => +r.risk_points >= 2), null) +
-    kpi('Moved more than expected', ex.length ? `${Math.round(over / ex.length * 100)}%` : '—',
-        ex.length ? `${over} of ${ex.length} · set so about half do` : 'v2 frozen from 19 Nov 2026') +
-    kpi('v1 positioned calls', pos.length, hit != null ? `retired · ${hit}% moved the called way · mean ${erSigned(rsMean(signed), 2)}%` : 'retired · none this season');
-  rsV2(rows, s.live);
-  rsLadder(rows);
-  rsPlot(rows);
+  if (s) rsV2(s.rows, s.live);
 }
 
 async function loadReactions() {
@@ -2436,10 +1633,9 @@ async function loadReactions() {
       APIall('report_radar_graded', `select=${RS_COLS}&reaction=not.is.null&order=pub_date`),
       API('report_radar_forward', `select=${RS_COLS}&reaction=not.is.null`).catch(() => []),
     ]);
-    const norm = r => ({ ...r, positioning: +r.positioning || 0, direction: r.direction || 'NONE' });
     const seasons = (rows, live) => {
       const m = new Map();
-      for (const r of rows.map(norm)) {
+      for (const r of rows) {
         const k = `${r.period} ${r.fiscal_year}`;
         if (!m.has(k)) m.set(k, []);
         m.get(k).push(r);
@@ -2463,23 +1659,13 @@ async function loadReactions() {
     rsActive = (live.find(s => s.rows.length >= 10) || recon[0] || live[0] || {}).key;
     const n = graded.length;
     document.getElementById('rsCount').textContent = `${n} REPORTS GRADED`;
-    document.getElementById('rsNote').innerHTML =
-      `Everything is read two sessions before the report session — the last evening you could act on at the next close. ` +
-      `<b>Earnings risk</b> (v2, from 19 Nov 2026) is graded on the report-day move against the median Oslo stock (and four sessions on), ` +
-      `the measure it was fitted on: every Oslo report from 2024 to Q3 2026, so the reconstructed seasons here are in-sample and the live ` +
-      `seasons from Q4 2026 are its test. The evidence table and v1 use the move from the close before the report session to its close, minus the equal-weighted mean of ` +
-      `same-size peers (market-cap terciles). v1 positioning scored dark-pool flow and short sellers; it is retired from the score — the dark-pool ` +
-      `label turned out to be the next minutes' lit trading, not the dark trader's side — and still graded alongside. ` +
-      `Called = moved the way the evidence pointed. <b>v1 how sure</b>: strong ${RS_STRONG}+ (the conviction book's entry bar), firm ${RS_SURE}–${RS_STRONG - 1} ` +
-      `(at least one full, fresh piece of evidence — a dark-pool impact day on the last evening, or short sellers building ≥ 0.3 pp), faint under ${RS_SURE} ` +
-      `(dark-pool days that have faded with age, or evidence that partly conflicts); sure = ${RS_SURE}+. The cut-offs are the formula's own landmarks, ` +
-      `fixed on 6 Oct 2026 before any Q3 reaction. <b>Reconstructed</b> seasons rebuild the radar with today's rules as of each report — in-sample: ` +
-      `scoring only dark flow and short sellers was decided after seeing Q2 2026, where insider open-window buying came out wrong-signed. ` +
-      `<b>Live</b> seasons grade the radar frozen each evening (api.report_radar_snapshot) — the honest test. Small samples: read n before the percentages.`;
+    document.getElementById('rsNote').innerHTML = `Read two sessions before the report, the last evening one could still act on. The seasons marked reconstructed rebuild the radar with today's rules, ` +
+      `on the reports the signs were found in, so they flatter; the live ones, frozen each evening, are the test. On 4,398 older reports, 2010–2023, the same signs gave a median of ` +
+      `0.0, −0.4 and −1.0 % for none, one and two. If the February season says no, they go too.`;
     renderReactions();
   } catch (e) {
     console.error('reactions load failed', e);
-    document.getElementById('rsTable').innerHTML = '<tr><td colspan="6" class="perf-empty">DATA UNAVAILABLE</td></tr>';
+    document.getElementById('rsV2').innerHTML = '<div class="rs-empty">No answer from the database.</div>';
   }
 }
 document.getElementById('rsTabs').addEventListener('click', e => {
@@ -2560,9 +1746,9 @@ async function loadMarket() {
     const up = +p.advancers > +p.decliners;   // verdict = heads vs heads, not share of total
     const tch = +p.turnover_chg_pct;
     document.getElementById('miHeadline').innerHTML =
-      (up ? `Buyers carried the tape — <span class="up">${p.advancers} up</span> vs <span class="dn">${p.decliners} down</span>`
-          : `Sellers pressed — <span class="dn">${p.decliners} down</span> vs <span class="up">${p.advancers} up</span>`) +
-      ` as turnover ${tch >= 0 ? `<span class="up">rose ${fmtPct(tch)}</span>` : `<span class="dn">eased ${fmtPct(tch)}</span>`}` +
+      (up ? `More rose than fell: <span class="up">${p.advancers} up</span>, <span class="dn">${p.decliners} down</span>`
+          : `More fell than rose: <span class="dn">${p.decliners} down</span>, <span class="up">${p.advancers} up</span>`) +
+      `. Turnover ${tch >= 0 ? 'rose' : 'fell'} ${Math.abs(tch).toFixed(0)} %` +
       ` to <span class="am">NOK ${fmtBn(+p.total_turnover)}</span>.`;
 
     const t = (lbl, val, sub, cls = '') =>
@@ -2570,21 +1756,21 @@ async function loadMarket() {
     const a = +p.advancers, d = +p.decliners, u = +p.unchanged, tot = Math.max(a + d + u, 1);
     document.getElementById('miTiles').innerHTML =
       t('Turnover', 'NOK ' + fmtBn(+p.total_turnover), `${fmtPct(tch)} vs prior session`, tch >= 0 ? 'up' : 'dn') +
-      `<div class="mi-tile"><div class="lbl">Breadth</div><div class="val ${up ? 'up' : 'dn'}">${Number(p.pct_advancers).toFixed(0)}% adv</div>
+      `<div class="mi-tile"><div class="lbl">Rose</div><div class="val ${up ? 'up' : 'dn'}">${Number(p.pct_advancers).toFixed(0)} % of them</div>
         <div class="mi-breadth"><span class="a" style="width:${a / tot * 100}%"></span><span class="u" style="width:${u / tot * 100}%"></span><span class="d" style="width:${d / tot * 100}%"></span></div>
         <div class="sub">${a} · ${u} · ${d}</div></div>` +
-      t('True dark share', Number(p.market_dark_pct).toFixed(2) + '%', 'mid-point matching, market-wide', +p.dark_unusual ? 'am' : '') +
-      t('Signals fired', p.signals_today, 'self-baseline gated (J3)', '') +
-      t('Insider trades', `${p.insiders_today} / ${p.insiders_7d}`, 'today / trailing 7 days', +p.insiders_today > 0 ? 'am' : '') +
-      t('Catalysts ≤14d', p.events_14d, 'scheduled corporate events', '');
+      t('In the dark', Number(p.market_dark_pct).toFixed(1) + ' %', 'of the turnover, on Euronext', +p.dark_unusual ? 'am' : '') +
+      t('Unusual trades', p.signals_today, 'large, or off the book', '') +
+      t('Insider trades', p.insiders_7d, `in seven days, ${p.insiders_today} today`, +p.insiders_today > 0 ? 'am' : '') +
+      t('Coming up', p.events_14d, 'reports and dates within two weeks', '');
 
     const lead = (what, who, detail) =>
       `<div class="mi-lead"><div class="what">${what}</div><div class="who">${who}</div><div>${detail}</div></div>`;
     document.getElementById('miLeaders').innerHTML =
-      lead('Top gainer', `${p.top_gainer_ticker}`, `<span class="up" style="color:var(--green,#43e097)">${fmtPct(+p.top_gainer_pct)}</span> · ${p.top_gainer_name || ''}`) +
-      lead('Top loser', `${p.top_loser_ticker}`, `<span style="color:var(--red,#f06060)">${fmtPct(+p.top_loser_pct)}</span> · ${p.top_loser_name || ''}`) +
-      lead('Most active', `${p.most_active_ticker}`, `NOK ${fmtMn(+p.most_active_turnover)} · ${p.most_active_name || ''}`) +
-      lead('Busiest minute', (p.busiest_minute || '').slice(0, 5), `NOK ${fmtMn(+p.busiest_minute_notional)} in 60s`);
+      lead('Rose most', `${p.top_gainer_ticker}`, `<span class="up" style="color:var(--green,#43e097)">${fmtPct(+p.top_gainer_pct)}</span> · ${p.top_gainer_name || ''}`) +
+      lead('Fell most', `${p.top_loser_ticker}`, `<span style="color:var(--red,#f06060)">${fmtPct(+p.top_loser_pct)}</span> · ${p.top_loser_name || ''}`) +
+      lead('Traded most', `${p.most_active_ticker}`, `NOK ${fmtMn(+p.most_active_turnover)} · ${p.most_active_name || ''}`) +
+      lead('Busiest minute', (p.busiest_minute || '').slice(0, 5), `NOK ${fmtMn(+p.busiest_minute_notional)} in one minute`);
 
     document.getElementById('miBandMeta').textContent = `${band.length} minutes · ${p.trade_date}`;
     drawBand(document.getElementById('miBand'), band, p.busiest_minute);
@@ -2598,8 +1784,8 @@ const WT_VISIBLE = 48;
 
 function wtMatch(r) {
   switch (wtFilter) {
-    case 'long':    return r.conviction_side === 'LONG';
-    case 'short':   return r.conviction_side === 'SHORT';
+    case 'good':    return rdRep(r.isin).code === 'good';
+    case 'weak':    return rdRep(r.isin).code === 'weak';
     case 'movers':  return Math.abs(+r.change_pct || 0) >= 3;
     case 'insider': return (+r.insider_7d || 0) > 0;
     case 'event':   return r.days_to_event != null && r.days_to_event <= 7;
@@ -2607,39 +1793,32 @@ function wtMatch(r) {
   }
 }
 function wtSort(a, b) {
-  const ca = a.conviction != null ? +a.conviction : -1, cb = b.conviction != null ? +b.conviction : -1;
-  if (cb !== ca) return cb - ca;
-  return Math.abs(+b.change_pct || 0) - Math.abs(+a.change_pct || 0);
+  return (+b.turnover || 0) - (+a.turnover || 0);
 }
 function renderWatchtower() {
   const rows = wtRows.filter(wtMatch).sort(wtSort);
   const shown = wtShowAll ? rows : rows.slice(0, WT_VISIBLE);
   document.getElementById('wtCount').textContent = `${rows.length} NAMES` + (wtShowAll || rows.length <= WT_VISIBLE ? '' : ` · SHOWING ${WT_VISIBLE}`);
   document.getElementById('wtMore').style.display = rows.length > WT_VISIBLE && !wtShowAll ? '' : 'none';
-  const gl = types => (types || []).map(t => CONV_GLYPH[t] || '▢').join('');
   document.getElementById('wtBody').innerHTML = shown.map(r => {
     const chg = +r.change_pct || 0;
-    const v = r.conviction_side === 'LONG' ? `<span class="wt-verdict L">▲ ${r.conviction}</span>`
-      : r.conviction_side === 'SHORT' ? `<span class="wt-verdict S">▼ ${r.conviction}</span>`
-      : `<span class="wt-verdict N">—</span>`;
+    const q = rdRep(r.isin), n = (rdOf(r.isin) || {}).normal || {}, v = q.chance != null ? `<span class="rdg-m"><i style="background:${rdTone(r.isin)}"></i>${q.chance} % to beat</span>${q.date ? `<small class="dim"> ${ddmm(q.date)}</small>` : ''}` : `<span class="dim">${q.date ? ddmm(q.date) + ', no analysts' : '—'}</span>`;
     const darkD = r.dark_pct_delta != null && Math.abs(+r.dark_pct_delta) >= 1
       ? ` <span class="${+r.dark_pct_delta > 0 ? 'up' : 'dim'}">${+r.dark_pct_delta > 0 ? '▲' : '▼'}</span>` : '';
     const evt = r.days_to_event != null
       ? `<span class="evt">${EVT_GLYPH[r.next_event_type] || '▌'} T−${r.days_to_event}</span>` : '<span class="dim">—</span>';
-    const z = r.adv_zscore != null ? (+r.adv_zscore).toFixed(1) : '—';
     return `<tr onclick="drillIntoISIN('${r.isin}')">
       <td><span class="tkr">${r.ticker || isinTicker(r.isin)}</span><span class="nm">${r.name || isinName(r.isin)}</span></td>
       <td class="num">${r.close != null ? (+r.close).toFixed(2) : '—'}</td>
       <td class="num ${chg > 0 ? 'up' : chg < 0 ? 'dn' : 'dim'}">${fmtPct(chg)}</td>
       <td><canvas class="wt-spark" data-isin="${r.isin}"></canvas></td>
       <td>${v}</td>
-      <td class="glyphs" title="${(r.signal_types || []).join(', ')}">${gl(r.signal_types) || '<span class="dim">—</span>'}</td>
+      <td class="num">${n.pay != null ? `${n.pay}%` : '<span class="dim">—</span>'}</td>
       <td class="num">${r.dark_pct != null ? (+r.dark_pct).toFixed(0) + '%' : '—'}${darkD}</td>
       <td class="num ${(+r.insider_7d || 0) > 0 ? 'up' : 'dim'}">${r.insider_7d || '—'}</td>
-      <td class="num dim">${z}</td>
       <td>${evt}</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="10" class="dim" style="padding:20px">NOTHING MATCHES THIS FILTER</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="dim" style="padding:20px">NOTHING MATCHES THIS FILTER</td></tr>';
   drawSparks(shown.map(r => r.isin));
 }
 function drawSparks(isins) {
@@ -2669,7 +1848,7 @@ function drawSparks(isins) {
 }
 async function loadWatchtower() {
   try {
-    wtRows = await API('movers', 'order=turnover.desc.nullslast&limit=300');
+    const [mv, all] = await Promise.all([API('movers', 'order=turnover.desc.nullslast&limit=300'), Reading.all().catch(() => new Map())]); wtRows = mv; RD = all;
     renderWatchtower();
     // one fetch of today's ticks for the visible names → sparklines
     const isins = wtRows.filter(wtMatch).sort(wtSort).slice(0, WT_VISIBLE).map(r => r.isin);
@@ -2682,7 +1861,7 @@ async function loadWatchtower() {
     }
   } catch (e) {
     console.error('watchtower failed', e);
-    document.getElementById('wtBody').innerHTML = '<tr><td colspan="10" class="dim" style="padding:20px">DATA UNAVAILABLE</td></tr>';
+    document.getElementById('wtBody').innerHTML = '<tr><td colspan="9" class="dim" style="padding:20px">DATA UNAVAILABLE</td></tr>';
   }
 }
 document.getElementById('wtFilters').addEventListener('click', e => {
@@ -2713,8 +1892,8 @@ const erSeasonLabel = rows => {       // the dominant (period, fiscal year) amon
 
 /* ═══ SEASON CALENDAR — the financial calendar as a board ══════════════════
    Weeks × weekdays from this week to the 35-day horizon; each day lists the
-   companies reporting, flagged names first, tinted by their earnings-risk
-   points (dashed = estimated date). The calendar is what the radar is
+   companies reporting, coloured by our forecast of the report
+   (dashed = estimated date). The calendar is what the radar is
    anchored on — click a name for its dots. */
 const CAL_MAX = 8;
 let calExpanded = new Set();
@@ -2744,9 +1923,9 @@ function renderSeasonCalendar() {
     const est = r.date_source === 'calendar' ? '' : ' est';
     const exp = rkExp(r);
     const tip = `${r.ticker || ''} · ${r.period || ''} report ${erDate(r.report_date)}${est ? ' (estimated)' : ''} · ` +
-      (pts ? `${pts} risk point${pts > 1 ? 's' : ''}: ${(r.risk_flags || []).join(', ')}` : 'no risk points') +
-      (exp != null ? ` · ±${exp.toFixed(1)}% expected` : '');
-    return `<button class="cal-chip${pts ? ' risk' : ''}${est}" style="--p:${(pts / 3).toFixed(2)}" data-isin="${r.isin}" title="${erEsc(tip)}">${pts ? '<i>▼</i> ' : ''}${tk}${pts ? `<b>${pts}</b>` : ''}</button>`;
+      (rdRep(r.isin).chance != null ? `${rdRep(r.isin).chance} % chance of beating the analysts` : 'no analysts') + (pts ? ` · ${signs(pts)}: ${(r.risk_flags || []).join(', ')}` : '') +
+      (exp != null ? ` · an ordinary day is ±${exp.toFixed(1)}%` : '');
+    return `<button class="cal-chip${est}" data-isin="${r.isin}" title="${erEsc(tip)}"><s style="background:${rdTone(r.isin)}"></s>${tk}${pts ? ` <b>▼${pts}</b>` : ''}</button>`;
   };
   const dayCell = ({ d, rows: rs }) => {
     const cls = ['cal-day', d < today ? 'past' : '', d === today ? 'today' : '', rs.length ? '' : 'empty'].filter(Boolean).join(' ');
@@ -2762,8 +1941,7 @@ function renderSeasonCalendar() {
       `<div class="cal-wk"><b>WK ${isoWeek(w.m)}</b><span>${ddmm(erIso(w.m))} – ${ddmm(erIso(w.m + 4))}</span>` +
       `<em>${w.n} report${w.n === 1 ? '' : 's'}</em><div class="bar"><i style="width:${(w.n / maxN * 100).toFixed(0)}%"></i></div></div>` +
       w.days.map(dayCell).join('') + `</div>`).join('');
-  const flagged = rows.filter(r => rkPts(r) > 0).length;
-  document.getElementById('calAsof').textContent = `${rows.length} REPORTS · ${flagged} FLAGGED`;
+  document.getElementById('calAsof').textContent = `${rows.length} REPORTS WITHIN FIVE WEEKS`;
 }
 
 /* ═══ TAPE — the season's reports scrolling past, in date order ════════════ */
@@ -2773,9 +1951,9 @@ function renderTape() {
   if (!rows.length) { track.innerHTML = ''; return; }
   const item = (r, hidden) => {
     const pts = rkPts(r), exp = rkExp(r);
-    const p = (pts ? `<span class="p dn">▼${pts}</span>` : '<span class="p faint">·</span>') +
-      (exp != null ? `<span class="p faint">±${exp.toFixed(0)}%</span>` : '');
-    return `<button class="tape-item${pts ? '' : ' quiet'}" data-isin="${r.isin}"${hidden ? ' tabindex="-1"' : ''}>` +
+    const q = rdRep(r.isin), p = (q.chance != null ? `<span class="p" style="color:${rdTone(r.isin)}">${q.chance}%</span>` : '<span class="p faint">·</span>') +
+      (pts ? `<span class="p dn">▼${pts}</span>` : '') + (exp != null ? `<span class="p faint">±${exp.toFixed(0)}%</span>` : '');
+    return `<button class="tape-item" data-isin="${r.isin}"${hidden ? ' tabindex="-1"' : ''}>` +
       `<span class="d">${ddmm(r.report_date)}</span><span class="tk">${erEsc(r.ticker || isinTicker(r.isin))}</span>${p}</button>`;
   };
   track.innerHTML = `<span>${rows.map(r => item(r, false)).join('')}</span><span aria-hidden="true">${rows.map(r => item(r, true)).join('')}</span>`;
@@ -2820,20 +1998,6 @@ const drName = s => {        // the insider parser sometimes stores sentence fra
     && !/\b(and|the|is|of|og|av|board|members|ownership|company|group|holding|AS|ASA)\b/i.test(t) ? t : '';
 };
 
-function drHeader(r) {
-  const pts = rkPts(r), exp = rkExp(r);
-  const col = pts ? (pts === 1 ? 'rgba(240,96,96,0.75)' : 'var(--dn)') : 'var(--text3)';
-  const tk = r.ticker || isinTicker(r.isin), nm = r.name || isinName(r.isin) || '';
-  return `<div class="dr-kick">◉ ${erEsc(r.period || 'Report')} ${r.fiscal_year || ''} · event radar</div>
-    <div class="dr-head">
-      <div class="dr-name">${erEsc(tk)}<small>${erEsc(nm)}</small></div>
-      <div class="dr-pos"><div class="v" style="color:${col}">${pts ? '▼' + pts : '—'}</div>
-        <div class="l">${pts ? `${RK_BAND[pts]} risk` : 'no risk points'}${exp != null ? ` · ±${exp.toFixed(1)}% expected` : ''}</div></div>
-    </div>
-    <div class="dr-when"><span class="am">${erEsc(r.period || 'Report')} · ${erDate(r.report_date)}</span><span>T−${r.days_to_report}d</span>
-      <span>${r.date_source === 'calendar' ? 'filed calendar' : 'estimated date'}</span>
-      ${r.in_closed_period ? '<span>insiders in closed period</span>' : `<span>closed period from ${erDate(r.closed_from, false)}</span>`}</div>`;
-}
 
 /* The dots, on one chart: the price (adjusted close), the run-up window, the
    closed period, the previous report and the next one; dark-pool days sit ON
@@ -3099,6 +2263,15 @@ function drShorts(r, si, chart) {
 }
 
 /* v2: the three points, each value against its cut (the light tick on the track), and the expected move */
+function drHeader(r) {
+  const tk = r.ticker || isinTicker(r.isin), nm = r.name || isinName(r.isin) || '';
+  return `<div class="dr-kick">◉ ${erEsc(r.period || 'Report')} ${r.fiscal_year || ''}</div>
+    <div class="dr-head"><div class="dr-name">${erEsc(tk)}<small>${erEsc(nm)}</small></div></div>
+    <div class="dr-when"><span class="am">${erEsc(r.period || 'Report')} · ${erDate(r.report_date)}</span><span>${inDays(r)}</span>
+      <span>${r.date_source === 'calendar' ? 'filed calendar' : 'estimated date'}</span>
+      ${r.in_closed_period ? '<span>insiders in closed period</span>' : `<span>closed period from ${erDate(r.closed_from, false)}</span>`}</div>${Reading.strip(rdOf(r.isin), { small: true })}`;
+}
+
 function drRisk(r) {
   const f = r.risk_flags || [], pts = rkPts(r);
   const row = (lbl, sub, v, cut, span, on) => {
@@ -3112,31 +2285,16 @@ function drRisk(r) {
   };
   const peers = (r.peers || []).map(p => `${erEsc(p.t || '?')} ${erSigned(+p.x * 100, 1)}%`).join(' · ');
   const exp = rkExp(r);
-  return row('Momentum', 'vs the median stock, the 60 sessions before the run-up · point at −10 %', rkMom(r), -0.10, 0.30, f.includes('momentum')) +
-    row('Last report', `${r.prior_report ? erEsc(r.prior_report) + ' · ' : ''}report day vs the market · point at −5 %`,
+  return row('Momentum', 'vs the median stock, the 60 sessions before the run-up · lit at −10 %', rkMom(r), -0.10, 0.30, f.includes('momentum')) +
+    row('Last report', `${r.prior_report ? erEsc(r.prior_report) + ' · ' : ''}report day vs the market · lit at −5 %`,
         r.prior_x1d == null ? null : +r.prior_x1d, RK_PRIOR, 0.15, f.includes('last report')) +
-    row('Peers this quarter', r.peers_by ? `${erEsc(rkPeersTxt(r))} · point at +2 %` : 'fewer than two industry or sector peers have reported',
+    row('Peers this quarter', r.peers_by ? `${erEsc(rkPeersTxt(r))} · lit at +2 %` : 'fewer than two industry or sector peers have reported',
         r.peers_x1d == null || !r.peers_by ? null : +r.peers_x1d, RK_PEERS, 0.08, f.includes('peers')) +
     (peers && r.peers_by ? `<div class="note" style="margin:2px 0 6px">${peers}</div>` : '') +
-    drKv('Expected move, either way', exp == null ? '—' : `±${exp.toFixed(1)}% <span class="muted">· daily volatility ${rkPct(r.vol60, 1).replace('+', '')}` +
-         `${+r.prior_n >= 4 ? `, mean report-day move ${rkPct(r.prior_abs, 1).replace('+', '')} over ${r.prior_n} reports` : ''}</span>`) +
-    drKv('Earnings risk', pts ? `<span class="dn">▼${pts} ${RK_BAND[pts]}</span>` : 'no points');
+    drKv('An ordinary report day, either way', exp == null ? '—' : `±${exp.toFixed(1)}% <span class="muted">· daily volatility ${rkPct(r.vol60, 1).replace('+', '')}` +
+         `${+r.prior_n >= 4 ? `, mean report-day move ${rkPct(r.prior_abs, 1).replace('+', '')} over ${r.prior_n} reports` : ''}</span>`);
 }
 
-function drWhy(r) {
-  const row = (lbl, sub, v, ctx) => {
-    const w = Math.min(1, Math.abs(+v || 0) / 3) * 50;
-    const bar = !+v ? '' : +v > 0 ? `<i style="left:50%;width:${w}%;background:${ctx ? 'rgba(67,224,151,.4)' : 'var(--up)'}"></i>`
-      : `<i style="right:50%;width:${w}%;background:${ctx ? 'rgba(240,96,96,.4)' : 'var(--dn)'}"></i>`;
-    return `<div class="dr-ev"><span class="l">${lbl}<small>${sub}</small></span><span class="t">${bar}</span><span class="v">${erSigned(v, 2)}</span></div>`;
-  };
-  const siSub = r.si_level != null ? `${(+r.si_level).toFixed(2)}% short${r.si_change != null ? `, ${erSigned(r.si_change, 2)} pp in the run-up` : ''}` : 'none disclosed';
-  const sc = +r.agreement ? `${Math.round(+r.agreement * 100)}% agreement · ${r.families} famil${r.families === 1 ? 'y' : 'ies'}` : 'no directional evidence';
-  return row('Dark-pool flow', `▲${r.dark_buy_days} ▼${r.dark_sell_days} days · ${r.dark_top_days} top-decile · ${r.runup_sessions} sessions`, r.ev_dark) +
-    row('Short sellers', siSub, r.ev_short) +
-    row('Insiders · not scored', `${r.ins_open_buyers} bought · ${r.ins_open_sellers} sold, open window`, r.ev_insider, true) +
-    drKv('Combined', `${sc} → <span style="color:${r.direction === 'LONG' ? 'var(--up)' : r.direction === 'SHORT' ? 'var(--dn)' : 'var(--text3)'}">${r.direction === 'NONE' ? 'quiet' : `${r.direction} ${r.positioning}`}</span>`);
-}
 
 function drInsiders(r, ins) {
   const rows = ins.filter(t => t.side === 'BUY' || t.side === 'SELL');
@@ -3311,7 +2469,7 @@ function drModel(md, isin) {
     : v.cycle ? ["the 2025–26 average rates at its sector's P/E, plus the boom's extra earnings,", v.cycle] : v.own ? ['its own P/E band', v.own]
     : v.peers ? ["its sector's forward P/E", v.peers] : null;
   return drNcStrip('', rows, 'EPS, NOK') +
-    `<div class="note" style="margin-top:4px">Next twelve months' EPS ${f2((m.ntm || {}).eps)}${vb ? `; on ${vb[0]} worth ${Math.round(vb[1].low)}–${Math.round(vb[1].high)} NOK a share against ${f2(v.price)}` : ''}. ` +
+    `<div class="note" style="margin-top:4px">Next twelve months' EPS ${f2((m.ntm || {}).eps)}${vb ? `; at ${vb[0]} that would cost ${Math.round(vb[1].low)}–${Math.round(vb[1].high)} NOK, and the share costs ${f2(v.price)}` : ''}. ` +
     `Quarters to ${erEsc(h[h.length - 1] || 'next year')}, drivers and what-ifs: <a href="dossier.html?isin=${encodeURIComponent(isin)}#secModel" style="color:var(--ice)">the full model →</a></div>`;
 }
 
@@ -3320,9 +2478,9 @@ function drPast(past) {
   return `<div class="dr-list">${past.map(p => {
     const pts = +p.risk_points || 0;
     return `<div class="dr-li"><span class="d">${erDate(p.pub_date, false)}</span>` +
-      `<span class="n">${p.period} ${p.fiscal_year}<small>${pts ? `▼${pts} risk (${(p.risk_flags || []).join(', ')})` : 'no risk points'} before it</small></span>` +
+      `<span class="n">${p.period} ${p.fiscal_year}<small>${pts ? `${signs(pts)} (${(p.risk_flags || []).join(', ')})` : 'no warning signs'} before it</small></span>` +
       `<span class="r">${p.x_1d != null ? `day ${drPct(+p.x_1d * 100)}` : 'not graded'}${p.x_5d != null ? ` · 5d ${drPct(+p.x_5d * 100)}` : ''}` +
-      `${p.exp_move != null && p.x_1d != null ? ` <span class="muted">(±${(+p.exp_move * 100).toFixed(1)}% expected)</span>` : ''}</span></div>`;
+      `${p.exp_move != null && p.x_1d != null ? ` <span class="muted">(an ordinary day ±${(+p.exp_move * 100).toFixed(1)}%)</span>` : ''}</span></div>`;
   }).join('')}</div>`;
 }
 
@@ -3347,7 +2505,7 @@ async function openReport(isin) {
     q(['analyst_rec_latest', `isin=eq.${isin}`]),
     q(['analyst_consensus', `isin=eq.${isin}`]),
     q(['analyst_actions', `isin=eq.${isin}&order=grade_date.desc&limit=5`]),
-    q(['report_radar_graded', `isin=eq.${isin}&select=fiscal_year,period,pub_date,positioning,direction,reaction,reaction_5d,risk_points,risk_flags,exp_move,x_1d,x_5d&order=pub_date.desc&limit=6`]),
+    q(['report_radar_graded', `isin=eq.${isin}&select=fiscal_year,period,pub_date,reaction,reaction_5d,risk_points,risk_flags,exp_move,x_1d,x_5d&order=pub_date.desc&limit=6`]),
     q(['price_ohlcv', `isin=eq.${isin}&source=eq.trades&ts=gte.${since}&select=ts,venue,open,high,low,close,volume&order=ts.asc&limit=600`]),
     q(['nowcast_latest', `isin=eq.${isin}`]),
     q(['nowcast_attribution', `isin=eq.${isin}&order=asof_date.desc&limit=1`]),
@@ -3360,7 +2518,7 @@ async function openReport(isin) {
   const chart = lwc ? { pts: [] } : drDots(r, px, cw);
   const siNow = si.length ? si[si.length - 1] : null;
   body.innerHTML = drHeader(r) +
-    `<div class="dr-sec"><h4><span>Why ${rkPts(r) ? '▼' + rkPts(r) : 'no flags'}?</span><small>earnings risk · a point each · frozen 19 Nov 2026</small></h4>${drRisk(r)}</div>` +
+    `<div class="dr-sec"><h4><span>The three warning signs</span><small>${rkPts(r) ? `${rkPts(r)} of 3 lit` : 'none lit'} · on trial until February is graded</small></h4>${drRisk(r)}</div>` +
     `<div class="dr-sec"><h4><span>The dots</span><small>${lwc ? 'candles · volume · short interest — drag to pan, scroll to zoom' : 'price · dark-pool days on the line · insider trades from the top'}</small></h4>
        ${lwc ? '<div class="dr-chart dr-lwc-wrap"><div class="dr-lwc" id="drLwc"></div><div class="tt"></div></div>'
              : `<div class="dr-chart" id="drDots">${chart.svg}<div class="tt"></div></div>`}
@@ -3381,8 +2539,7 @@ async function openReport(isin) {
       : `<div class="dr-chart">${drShorts(r, si, chart.pts.length ? chart : { d0: erAsof - 70, d1: erDay(r.report_date) + 5, W: cw })}</div>`}</div>` +
     `<div class="dr-sec"><h4><span>Insiders</span><small>trade dates · open window from ${r.prev_report ? erDate(r.prev_report, false) : 'the last report'}, closed from ${erDate(r.closed_from, false)}</small></h4>${drInsiders(r, ins)}</div>` +
     `<div class="dr-sec"><h4><span>Analysts</span><small>rating mix · targets · recent actions</small></h4>${drAnalysts(r, rec, cons, acts)}</div>` +
-    `<div class="dr-sec"><h4><span>v1 positioning · ${r.direction === 'NONE' ? 'quiet' : `${r.direction.toLowerCase()} ${r.positioning}`}</span><small>retired from the score 19 Nov 2026 · still graded alongside</small></h4>${drWhy(r)}</div>` +
-    `<div class="dr-sec"><h4><span>Past reports</span><small>risk points before each · report-day move vs the market</small></h4>${drPast(past)}</div>` +
+    `<div class="dr-sec"><h4><span>Past reports</span><small>warning signs before each · the report day against the market</small></h4>${drPast(past)}</div>` +
     `<a class="dr-cta" href="${INTEL.dossierHref(isin)}">Open the full dossier →</a>`;
   // T-96 and T-95: the ledger since the last report and what the price assumes, both shared with the dossier
   const still = () => drIsin === isin && document.getElementById('drSinceBody');
@@ -3422,11 +2579,6 @@ function initShell() {
     }, { threshold: [0, 0.15, 0.4, 0.7], rootMargin: '-40px 0px -40% 0px' });
     for (const a of links) { const s = document.getElementById(a.getAttribute('href').slice(1)); if (s) io.observe(s); }
   }
-  document.getElementById('recTabs').addEventListener('click', e => {
-    const b = e.target.closest('[data-pane]'); if (!b) return;
-    document.querySelectorAll('#recTabs [data-pane]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-    document.querySelectorAll('.rec-pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + b.dataset.pane));
-  });
   document.getElementById('calBoard').addEventListener('click', e => {
     const more = e.target.closest('.cal-more');
     if (more) { calExpanded.add(+more.dataset.day); renderSeasonCalendar(); return; }
@@ -3434,10 +2586,6 @@ function initShell() {
   });
   document.getElementById('tapeTrack').addEventListener('click', e => {
     const b = e.target.closest('.tape-item[data-isin]'); if (b) openReport(b.dataset.isin);
-  });
-  document.getElementById('bookMore').addEventListener('click', e => {
-    const all = document.getElementById('bookGrid').classList.toggle('all');
-    e.target.textContent = all ? 'Show the top 6 a side' : 'Show the full book';
   });
   document.getElementById('drawerX').addEventListener('click', closeReport);
   document.getElementById('scrim').addEventListener('click', closeReport);
@@ -3455,8 +2603,7 @@ function initShell() {
     const m = /report=([A-Z]{2}[A-Z0-9]{10})/.exec(location.hash);
     if (m) openReport(m[1]);
   });
-  await Promise.allSettled([erReady, loadReactions(), loadConviction(), loadIntelReport(), loadConvictionEntries(),
-                            loadForwardRecord(), loadMarket(), loadWatchtower()]);
+  await Promise.allSettled([erReady, loadReactions(), loadMarket(), loadWatchtower()]);
 })();
 </script>
 </body>

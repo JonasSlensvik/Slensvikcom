@@ -41,6 +41,8 @@
   const vLabel = (r, k) => { const v = ((r.meta || {}).variants || []).find((x) => x[0] === k); return (v ? v[1] : k).split(' instead')[0].replace(/\s*\(T-\d+\)/g, ''); };
   // the headline value: a bank's fair P/B, a cyclical's average-rate value (tankers: peak EPS × a P/E band overstates it),
   // the own P/E band, else the sector's
+  // price tags to compare with, not what the share is worth: that question has one answer on the site, a normal year's pay (ENEXT docs/reading.md)
+  const TAG = { 'fair P/B from ROE': 'the usual price for that return on equity', 'own P/E band': 'its own usual P/E', 'at average rates': 'average tanker rates' };
   const valueBand = (D) => D.pb ? ['fair P/B from ROE', D.pb] : D.cycle ? ['at average rates', D.cycle] : D.own ? ['own P/E band', D.own]
     : D.peers ? ['sector forward P/E', D.peers] : null;
 
@@ -128,7 +130,7 @@
     }
     k.push(['Next 12 months EPS', num(D.ntm, 2) + tag, `${esc((r.ntm.quarters || [])[0] || '')} – ${esc((r.ntm.quarters || []).slice(-1)[0] || '')}${price && D.ntm > 0 ? ` · P/E ${num(price / D.ntm, 1)}× at ${num(price, 2)}` : ''}`]);
     const vb = valueBand(D);
-    if (vb) k.push([`Value · ${vb[0]}`, `${num(vb[1].low, 0)}–${num(vb[1].high, 0)}${tag}`, `mid ${num(vb[1].mid, 0)} vs ${num(price, 2)} ${pctSpan(vsPct(vb[1].mid, price))}`]);
+    if (vb) k.push([`At ${TAG[vb[0]] || 'its peers’ usual P/E'}`, `${num(vb[1].low, 0)}–${num(vb[1].high, 0)}${tag}`, `NOK, to compare with: the share costs ${num(price, 2)}`]);
     const nd = (r.net_debt || []).slice(-1)[0], nd0 = (r.below || {}).net_debt;
     if (nd) k.push([`Net debt · end ${nd.fy}`, bn(nd.net_debt), `from ${bn(nd0)} at the last report`]);
     return `<div class="kpi-strip md-kpis">${k.map(([l, v, s]) => `<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${s}</div></div>`).join('')}</div>`;
@@ -366,11 +368,12 @@
     const rows = [{ id: null, name: (r.meta || {}).template === 'tankers' ? 'Our own path' : 'Today’s prices', src: (r.meta || {}).template === 'tankers' ? 'rates fade halfway each quarter toward an average year' : 'held flat from here on', D: base }]
       .concat(L.map((s) => Object.assign({}, s, { D: derived(r, whatIf(r, s.shifts, s.extra || 0)) })));
     const E = rows.map((x) => x.D.years.slice(-1)[0].eps_w), con = fin(fy.consensus_eps) ? +fy.consensus_eps : null, all = E.concat(con != null ? [con] : [], [0]), lo = Math.min(...all), hi = Math.max(...all), X = (v) => ((v - lo) / (hi - lo || 1) * 100).toFixed(2);
-    return `<div class="md-sc" role="table" aria-label="Scenarios"><div class="md-sc-r hd" role="row"><span>Scenario</span><span>EPS ${fy.fy}${con != null ? ' · white line: the analysts' : ''}</span><span class="n">EPS</span><span class="n">${con != null ? 'vs analysts' : ''}</span><span class="n">Worth</span><span class="n">vs price</span></div>${rows.map((x, i) => {
+    const vb0 = valueBand(rows[0].D), tag0 = vb0 ? vb0[1].mid : null;
+    return `<div class="md-sc" role="table" aria-label="Scenarios"><div class="md-sc-r hd" role="row"><span>Scenario</span><span>EPS ${fy.fy}${con != null ? ' · white line: the analysts' : ''}</span><span class="n">EPS</span><span class="n">${con != null ? 'vs analysts' : ''}</span><span class="n">Price tag</span><span class="n">against today’s</span></div>${rows.map((x, i) => {
       const e = E[i], vb = valueBand(x.D), v = vb && vb[1].mid, on = x.id === S.sc && (x.id || !active());
       return `<button type="button" class="md-sc-r${on ? ' on' : ''}" role="row" data-sc="${x.id || ''}" aria-pressed="${on}"><span class="nm"><b>${x.name}</b><small>${x.src}</small></span>
         <span class="tr">${con != null ? `<i class="c" style="left:${X(con)}%"></i>` : ''}<i class="b" style="left:${X(Math.min(0, e))}%;width:${(Math.abs(e) / (hi - lo || 1) * 100).toFixed(2)}%"></i><i class="p" style="left:${X(e)}%"></i></span>
-        <span class="n">${num(e, 2)}</span><span class="n">${con != null ? pctSpan(vsPct(e, con)) : ''}</span><span class="n">${v != null && v > 0 ? num(v, v < 20 ? 1 : 0) : '—'}</span><span class="n">${v != null && v > 0 && price ? pctSpan(vsPct(v, price)) : '—'}</span></button>`; }).join('')}</div>`;
+        <span class="n">${num(e, 2)}</span><span class="n">${con != null ? pctSpan(vsPct(e, con)) : ''}</span><span class="n">${v != null && v > 0 ? num(v, v < 20 ? 1 : 0) : '—'}</span><span class="n">${i && v != null && v > 0 && tag0 > 0 ? pctSpan(vsPct(v, tag0)) : '—'}</span></button>`; }).join('')}</div>`;
   }
   async function drawScenarios() {
     const r = row(), el = $('mdSc'); if (!r || !el) return;
@@ -443,7 +446,7 @@
     const lab = (k) => vLabel(r, k), nG = Math.min(3, G.length);
     $('mdBody').innerHTML = `<div class="md-top"><div class="md-lede" id="mdLede"></div>${vars.length > 1 ? `<div class="md-seg" role="group" aria-label="Model variant">${vars.map((k) => `<button data-v="${esc(k)}" class="${k === S.variant ? 'on' : ''}" aria-pressed="${k === S.variant}">${esc(lab(k))}</button>`).join('')}</div>` : ''}</div>
       <div id="mdKpis"></div><div class="md-legend" id="mdLegend"></div><div class="md-chart" id="mdChart"></div>
-      <div class="md-cols"><div><div class="rp-sub-h">The years</div><div id="mdYears"></div></div><div><div class="rp-sub-h">Value</div><div id="mdValue"></div></div></div>
+      <div class="md-cols"><div><div class="rp-sub-h">The years</div><div id="mdYears"></div></div><div><div class="rp-sub-h">Price tags to compare with</div><div id="mdValue"></div></div></div>
       <div class="md-sc-wrap" hidden><div class="rp-sub-h">Scenarios <small style="text-transform:none;letter-spacing:.03em;color:var(--text3)">· each defined by data; click one to put the whole section on it</small></div><div id="mdSc"></div></div>
       <div class="rp-sub-h">What-if · ${nG === 1 ? `the price that swings ${mWord(r)}` : `the ${nG === 2 ? 'two' : 'three'} prices that swing ${mWord(r)} most`}</div>${whatIfCards(r, G)}<div class="md-wi-res" id="mdWiRes"></div>
       <div class="rp-sub-h">Segments by quarter <small style="text-transform:none;letter-spacing:.03em;color:var(--text4)">· pick a forecast quarter to see what moves it</small></div><div id="mdSeg"></div>
@@ -458,7 +461,7 @@
     const fyN = D.years.slice(-1)[0], gapN = fyN ? vsPct(fyN.eps_w, fyN.consensus_eps) : null;
     $('mdLede').innerHTML = fyN ? `${on ? 'With the moves below' : "At today's prices"} ${esc(window.INTEL.niceName((r.meta || {}).name || r.ticker, r.ticker))} earns <b>${num(fyN.eps_w, 2)}</b> a share in ${fyN.fy}` +
       `${fin(fyN.consensus_eps) ? `, ${gapN < 0 ? 'below' : 'above'} the analysts' ${num(fyN.consensus_eps, 2)} (${pctSpan(gapN)})` : ''}. ` +
-      `${valueBand(D) ? `On ${({ 'fair P/B from ROE': 'a fair price-to-book for that return on equity', 'own P/E band': 'its own P/E band', 'at average rates': "the 2025–26 average rates at its sector's P/E, plus the boom's extra earnings," })[valueBand(D)[0]] || "its sector's forward P/E"} that is worth <b>${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}</b> NOK a share, against ${num(price, 2)}.` : ''}` : '';
+      `${valueBand(D) ? `At ${TAG[valueBand(D)[0]] || 'its peers’ usual P/E'} that would cost ${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)} NOK; the share costs ${num(price, 2)}.` : ''}` : '';
     $('mdKpis').innerHTML = kpis(r, D);
     const cs0 = columns(r, wi), any = (f) => cs0.some(f);
     $('mdLegend').innerHTML = (any((c) => c.kind === 'reported') ? `<span><i style="background:${COL.rep}"></i>Reported${any((c) => c.yahoo) ? ' (Yahoo)' : ''}</span>` : '') +
@@ -468,7 +471,7 @@
       (on ? `<span><i class="md-lg-wi"></i>What-if</span>` : '');
     $('mdYears').innerHTML = yearStrips(D);
     $('mdValue').innerHTML = valueStrips(r, D);
-    $('mdWiRes').innerHTML = on ? `With these moves: ${D.years.map((y) => `FY${y.fy} EPS <b>${num(y.eps_w, 2)}</b> (${sgn(y.d, 2)})`).join(' · ')} · next 12 months ${num(D.ntm, 2)}${valueBand(D) ? ` · value ${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}` : ''}${S.extra ? ` · with ${esc((SC.list || []).find((x) => x.id === 'loss')?.src || 'higher losses')}` : ''} <button id="mdReset">reset</button>`
+    $('mdWiRes').innerHTML = on ? `With these moves: ${D.years.map((y) => `FY${y.fy} EPS <b>${num(y.eps_w, 2)}</b> (${sgn(y.d, 2)})`).join(' · ')} · next 12 months ${num(D.ntm, 2)}${valueBand(D) ? ` · price tag ${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)}` : ''}${S.extra ? ` · with ${esc((SC.list || []).find((x) => x.id === 'loss')?.src || 'higher losses')}` : ''} <button id="mdReset">reset</button>`
       : "Move a slider: the quarters, the years and the value recompute from the model's own sensitivities.";
     $('mdBody').querySelectorAll('input[data-g]').forEach((el) => {
       const g = groups(r).find((x) => x.key === el.dataset.g), raw = g ? shiftOf(g) : 0, varies = Array.isArray(raw) && Math.max(...raw.slice(1)) - Math.min(...raw.slice(1)) > 0.01, sh = Array.isArray(raw) ? meanOf(raw.slice(1)) : raw, rd = el.parentNode.querySelector('.rd');
@@ -551,7 +554,7 @@
     S.sel = 0;
     $('secModel').style.display = '';
     const r = row();
-    $('mdMeta').textContent = `${(r.meta && r.meta.horizon || []).slice(-1)[0] ? 'to ' + r.meta.horizon.slice(-1)[0] + ' · ' : ''}drivers → segments → EPS → value · run ${dLabel(r.asof_date)}`;
+    $('mdMeta').textContent = `${(r.meta && r.meta.horizon || []).slice(-1)[0] ? 'to ' + r.meta.horizon.slice(-1)[0] + ' · ' : ''}drivers → segments → profit per share · run ${dLabel(r.asof_date)}`;
     const jump = $('jump'), after = jump && jump.querySelector('a[href="#secReport"]');
     if (jump && !jump.querySelector('a[href="#secModel"]')) (after ? after.insertAdjacentHTML('afterend', '<a href="#secModel">Model</a>') : jump.insertAdjacentHTML('afterbegin', '<a href="#secModel">Model</a>'));
     wire();

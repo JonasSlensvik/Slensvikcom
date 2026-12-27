@@ -148,7 +148,7 @@
     $('mbMoney').onchange = (e) => { const v = Math.max(0, +e.target.value || 0); if (own && S.o.from !== 'none') S.o.extra = v; else S.o.money = v || 500000; recalc(); };
     $('mbRiskIn').oninput = (e) => { S.o.risk = +e.target.value / 100; $('mbRiskOut').textContent = pc(S.o.risk, 0); soon(); }; const b = $('mbBorrow'); if (b) { b.oninput = () => { $('mbBorrowOut').textContent = pc(b.value / 100, 1); }; b.onchange = () => { S.o.borrow = b.value / 100; recalc(); }; }
   }
-  let due = 0; const soon = () => { if (!due) due = requestAnimationFrame(() => { due = 0; recalc(true); }); };
+  let due = 0; const soon = () => { if (!due) due = requestAnimationFrame(() => { due = 0; if (S.doc) recalc(true); }); };
 
   function futures() {
     const F = S.doc.futures; if (!F) return; $('mbFut').innerHTML = `<div class="mb-fut" role="group" aria-label="If this comes true"><span>If this comes true</span>${[{ k: '', name: 'As it looks now' }, ...F.list].map((f) => `<button type="button" data-f="${f.k}" aria-pressed="${(S.o.future || '') === f.k}" class="${(S.o.future || '') === f.k ? 'on' : ''}">${esc(f.name)}</button>`).join('')}</div>`;

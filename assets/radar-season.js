@@ -1,10 +1,9 @@
 /* radar-season.js — the season's skyline on the radar (2026-12-27): every report on the filed calendars from today to the end of the
    season. A tower per report day, a block per company, the block's height by the square root of its market value, the largest at
-   the foot. The shaded part is the radar's window (35 days from the last session): what has entered it carries risk points.
-   Colour by earnings risk (red by points; grey until the window reaches it) or by our forecast: the chance of beating the analysts
-   (blue above a half, orange below; api.report_forecast). Days without reports are drawn narrow, so January doesn't push February off the page.
+   the foot. The shaded part is the radar's window (35 days from the last session).
+   One colour: our forecast of the report, as in every reading (green likely to beat the analysts, red to miss, grey a coin toss; api.report_forecast). Days without reports are drawn narrow, so January doesn't push February off the page.
    Phones get the same thing lying down: a row per day.
-   Reads INTEL.overview() (next report, market value), api.report_radar, api.report_forecast_latest. A block opens the report drawer when
+   Reads INTEL.overview() (market value), api.report_radar (the warning signs) and the readings (assets/reading.js: the date, our forecast). A block opens the report drawer when
    the company is on the radar, else its dossier. The five-week calendar stays below, folded while it is nearly empty. */
 (function () {
   'use strict';
@@ -16,7 +15,7 @@
   const dn = (s) => Math.floor(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 864e5), iso = (n) => new Date(n * 864e5).toISOString().slice(0, 10), wd = (n) => new Date(n * 864e5).getUTCDay();
   const day = (n, o) => new Date(n * 864e5).toLocaleDateString('en-GB', Object.assign({ timeZone: 'UTC' }, o));
   const LONG = { weekday: 'long', day: 'numeric', month: 'long' }, WINDOW = 35, AHEAD = 100;
-  const S = { days: [], mode: 'risk', last: 0 };
+  const S = { days: [], last: 0 };
 
   const CSS = `
   .sk { position: relative; margin-bottom: 18px; } .sk-say { font-family: var(--sans); font-size: 17px; line-height: 1.5; color: var(--text2); max-width: 84ch; margin: 0 0 14px; } .sk-say b { color: var(--text1); font-weight: 600; } .sk-say em { font-style: normal; color: var(--amber); font-weight: 600; }
@@ -30,13 +29,10 @@
   .sk-rowb { display: flex; flex-wrap: wrap; gap: 2px; } .sk-rowb a { min-width: 7px; height: 24px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; font-family: var(--mono); font-size: 10px; font-weight: 600; text-decoration: none; } .sk-win { font-family: var(--mono); font-size: 11px; color: var(--amber); padding: 7px 0; border-top: 1px dashed rgba(245,166,35,.6); }
   @media (max-width: 700px) { .sk-say { font-size: 15.5px; } }`;
 
-  // earnings risk: red by points, steel once inside the window, a dimmer steel before the radar has looked at it
-  function paint(c) {
-    if (S.mode === 'now') return !fin(c.p) ? ['#232b3a', '#7d889f'] : Math.abs(c.p - 0.5) < 0.05 ? ['#5f6a80', '#0b0f17'] : c.p > 0.5 ? [c.p > 0.62 ? '#5cc6f2' : '#23a2d5', '#06121a'] : [c.p < 0.38 ? '#f5a93a' : '#cb7f00', '#170d00'];
-    return c.pts > 0 ? [['#a5484a', '#d95656', '#ff6b6b'][Math.min(c.pts, 3) - 1], '#1a0606'] : c.inWin ? ['#8a96ae', '#0b0f17'] : ['#3b465c', '#d5dcea'];
-  }
+  // one colour, our forecast of the report, as in every reading (assets/reading.js); brighter the surer. Dots on a block are the warning signs
+  function paint(c) { return !fin(c.p) ? ['#2a3445', '#a4adbf'] : c.p >= .55 ? [c.p >= .62 ? '#43e097' : '#2f9e6b', '#04160d'] : c.p <= .45 ? [c.p <= .38 ? '#f06060' : '#b04a4c', '#190505'] : ['#8a96ae', '#0b0f17']; }
   const href = (c) => 'dossier.html?isin=' + encodeURIComponent(c.isin);
-  const lineOf = (c) => `${c.pts > 0 ? `${c.pts} risk point${c.pts > 1 ? 's' : ''}` : c.inWin ? 'no risk points' : `enters the radar ${day(Math.max(c.d - WINDOW, S.last + 1), { day: 'numeric', month: 'short' })}`}${fin(c.p) ? `<br>${Math.round(c.p * 100)} % chance of beating the analysts` : ''}`;
+  const lineOf = (c) => `${fin(c.p) ? `${Math.round(c.p * 100)} % chance of beating the analysts` : 'no analysts to measure it against'}${c.pts > 0 ? `<br>${c.pts} warning sign${c.pts > 1 ? 's' : ''}` : ''}`;
 
   function towers() {
     const box = el.querySelector('.sk-plot'), W = Math.max(720, box.clientWidth), H = 330, top = 26, base = H - 44, plot = base - top;
@@ -82,38 +78,33 @@
   const draw = () => (el.clientWidth < 700 ? rowsView : towers)();
 
   function key() {
-    const sw = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
-    return S.mode === 'now' ? sw('#23a2d5', 'more likely to beat the analysts') + sw('#cb7f00', 'more likely to miss') + sw('#5f6a80', '45 to 55 %') + sw('#232b3a', 'no estimate')
-      : sw('#d95656', 'earnings-risk points, brighter for more') + sw('#8a96ae', 'on the radar, no points') + sw('#3b465c', 'not on it yet');
+    const sw = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`; return sw('#43e097', 'likely to beat the analysts') + sw('#f06060', 'likely to miss') + sw('#8a96ae', 'a coin toss') + sw('#2a3445', 'no analysts');
   }
   function say() {
     const n = S.all.size, D = [...S.by].sort((a, b) => b[1].length - a[1].length)[0], win = [...S.all.values()].filter((c) => c.inWin), fl = win.filter((c) => c.pts > 0), tot = S.total;
     const share = D[1].reduce((t, c) => t + c.m, 0) / tot * 100, next = [...S.by].filter(([d, a]) => d > S.last + WINDOW && a.reduce((t, c) => t + c.m, 0) > tot * 0.05).sort((a, b) => a[0] - b[0])[0];
-    return `<b>${n}</b> companies report by ${day(S.end, { day: 'numeric', month: 'long' })}. The tallest day is ${day(D[0], LONG)}: <b>${D[1].length}</b> reports, ${num(share)} % of the exchange’s value. The radar has <b>${win.length}</b> in its window${fl.length ? `, ${fl.length} flagged` : ''}` +
+    return `<b>${n}</b> companies report by ${day(S.end, { day: 'numeric', month: 'long' })}. The tallest day is ${day(D[0], LONG)}: <b>${D[1].length}</b> reports, ${num(share)} % of the exchange’s value. The radar has <b>${win.length}</b> in its window${fl.length ? `, ${fl.length} with warning signs` : ''}` +
       (next ? `; it reaches the first heavy day, ${day(next[0], { day: 'numeric', month: 'long' })} with ${next[1].slice(0, 3).map((c) => `<em>${esc(c.t)}</em>`).join(', ')}, on ${day(next[0] - WINDOW, { day: 'numeric', month: 'long' })}.` : '.');
   }
 
-  Promise.all([I.overview(), I.once('report_radar?select=isin,risk_points,risk_flags,exp_move,report_date'), I.once('report_forecast_latest?select=isin,p_beat')]).then(([rows, radar, now]) => {
-    if (!rows) return;
-    const today = dn(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo' }).format(new Date()));
+  Promise.all([I.overview(), I.once('report_radar?select=isin,risk_points'), Reading.all()]).then(([rows, radar, M]) => {
+    if (!rows || !M.size) return;
     S.last = dn(rows.map((r) => r.price_date).filter(Boolean).sort().pop());
-    const R = new Map((radar || []).map((r) => [r.isin, r])), N = new Map();
-    for (const q of now || []) if (fin(q.p_beat)) N.set(q.isin, +q.p_beat);
+    const R = new Map((radar || []).map((r) => [r.isin, r])), O = new Map(rows.map((r) => [r.isin, r])), Q = Reading.season(M), today = dn(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo' }).format(new Date()));
     S.total = rows.reduce((t, r) => t + (+r.mcap_mnok || 0), 0);
-    const L = rows.filter((r) => r.next_report && +r.mcap_mnok > 0).map((r) => { const w = R.get(r.isin), n = N.get(r.isin); return { isin: r.isin, t: r.ticker, name: r.name, m: +r.mcap_mnok, d: dn(w ? w.report_date : r.next_report), pts: w ? +w.risk_points : 0, inWin: !!w, p: n ?? null }; }).filter((c) => c.d >= today && c.d <= today + AHEAD).sort((a, b) => a.d - b.d);
+    const L = Q.list.map((q) => { const r = O.get(q.isin) || {}, w = R.get(q.isin); return { isin: q.isin, t: q.ticker, name: r.name, m: +r.mcap_mnok || 0, d: dn(q.report.date), pts: w ? +w.risk_points : 0, inWin: !!w, p: q.report.chance == null ? null : q.report.chance / 100 }; });
     if (L.length < 5) return;
-    S.first = today; S.end = L[Math.floor(L.length * 0.985)].d; S.by = new Map(); S.all = new Map();
+    S.first = today; S.end = dn(Q.end); S.by = new Map(); S.all = new Map();
     for (const c of L) if (c.d <= S.end) { if (!S.by.has(c.d)) S.by.set(c.d, []); S.by.get(c.d).push(c); S.all.set(c.isin, c); }
     for (const a of S.by.values()) a.sort((x, y) => y.m - x.m);
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    el.innerHTML = `<p class="sk-say">${say()}</p><div class="sk-bar"><div class="sk-seg" role="group" aria-label="Colour the companies by"><button type="button" data-m="risk" aria-pressed="true">Earnings risk</button><button type="button" data-m="now" aria-pressed="false">Our forecast</button></div><span class="sk-key">${key()}</span></div><div class="sk-plot"></div>`;
+    el.innerHTML = `<p class="sk-say">${say()}</p><div class="sk-bar"><span class="sk-key">${key()}</span></div><div class="sk-plot"></div>`;
     el.hidden = false; draw();
     // nearly empty, the five-week calendar says less than the skyline: fold it until the season fills it
     const cal = document.getElementById('calFold'); if (cal) cal.open = [...S.all.values()].filter((c) => c.inWin).length >= 12;
     el.addEventListener('click', (e) => {
-      const m = e.target.closest('[data-m]'), a = e.target.closest('[data-i]');
-      if (m) { S.mode = m.dataset.m; el.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b === m))); el.querySelector('.sk-key').innerHTML = key(); draw(); }
-      else if (a && S.all.get(a.dataset.i).inWin && typeof openReport === 'function' && !(e.metaKey || e.ctrlKey)) { e.preventDefault(); openReport(a.dataset.i); }
+      const a = e.target.closest('[data-i]');
+      if (a && S.all.get(a.dataset.i).inWin && typeof openReport === 'function' && !(e.metaKey || e.ctrlKey)) { e.preventDefault(); openReport(a.dataset.i); }
     });
     let w = innerWidth, t = null; addEventListener('resize', () => { if (innerWidth === w) return; w = innerWidth; clearTimeout(t); t = setTimeout(draw, 150); });
   }).catch((e) => console.error('radar-season', e));

@@ -49,7 +49,7 @@
   /* ── the site's pages: one list for the nav (top: always a link), the All pages panel and ⌘K. Unlisted pages stay out. ── */
   const PAGES = [
     { href: 'index.html',       label: 'Terminal',    glyph: '◇', group: 'Oslo stocks', top: true, note: 'Front page: what changed, the market today, what comes next' },
-    { href: 'radar.html',       label: 'Radar',       glyph: '▣', group: 'Oslo stocks', top: true, note: 'Which coming reports are set up to disappoint, and our models against the price' },
+    { href: 'radar.html',       label: 'Radar',       glyph: '▣', group: 'Oslo stocks', top: true, note: 'What the next reports are likely to bring, our models, who is trading, and whether we are right' },
     { href: 'dossier.html',     label: 'Dossier',     glyph: '◈', group: 'Oslo stocks', top: true, note: 'One company: its next report, model, price, peers and news' },
     { href: 'portfolio.html',   label: 'Portfolio',   glyph: '▤', group: 'Oslo stocks', top: true, note: 'Your holdings live, their risk and every dividend' },
     { href: 'dark.html',        label: 'Dark pool',   glyph: '◍', group: 'Oslo stocks', note: 'Every off-book print of the last 90 days' },
@@ -695,61 +695,6 @@
       `Free cash flow ${fmtCompact(h.fcf)} ${h.ccy} · no dividend paid · FY ${String(h.period).slice(0, 4)}`);
   }
 
-  // Conviction score breakdown — why a conviction number. Mirrors ENEXT
-  // conviction_alerts.py's conviction_breakdown() exactly (labels, order,
-  // allocation) so the page and the email never disagree. Returns
-  // [label, points] pairs; works on live api.conviction rows and on
-  // api.conviction_snapshot / conviction_entries rows of either model.
-  //  v4 (model 'v4', ENEXT sql/conviction_v4.sql): the score is a bounded
-  //   function of agreeing evidence, not a sum — the conviction the evidence
-  //   would give without conflicts is allocated across the families pointing
-  //   the flagged way, and conflicting evidence shows as the points it cost,
-  //   so the bars always sum to the score.
-  //  v3 rows (before 2026-09-29): the itemized pts_* components.
-  function convictionBreakdown(row) {
-    const n = v => v == null ? 0 : Number(v);
-    if (row.model === 'v4') {
-      const sgn = row.side === 'LONG' ? 1 : -1;
-      const fam = [
-        [n(row.ev_dark), `Dark flow: ${sgn > 0 ? n(row.dark_buy_days) : n(row.dark_sell_days)} ${sgn > 0 ? 'buy' : 'sell'}-impact day(s)`],
-        [n(row.ev_insider), `${n(row.insider_buyers_14d)} insider buyer(s), 14d`],
-        [n(row.ev_short), `Short interest ${n(row.short_pct).toFixed(2)}% (${n(row.short_pct_change) >= 0 ? '+' : ''}${n(row.short_pct_change).toFixed(2)} pp, 2 weeks)`],
-      ];
-      const aligned = fam.filter(([v]) => v * sgn > 0).map(([v, l]) => [l, Math.abs(v)]);
-      const opposed = fam.filter(([v]) => v * sgn < 0).reduce((a, [v]) => a + Math.abs(v), 0);
-      const tot = aligned.reduce((a, [, v]) => a + v, 0);
-      if (!tot) return [];
-      const breadth = 1 + 0.25 * Math.max(aligned.length - 1, 0);
-      const noConflict = Math.round(100 * (1 - Math.exp(-tot * breadth / 2.5)));
-      const parts = aligned.map(([l, v]) => [l, Math.round(noConflict * v / tot)]);
-      const cost = noConflict - n(row.conviction);
-      if (opposed && cost > 0) parts.push(['Conflicting evidence', -cost]);
-      return parts;
-    }
-    const dir = row.side === 'LONG' ? 1 : -1;
-    const parts = [];
-    if (n(row.pts_direction_strength))
-      parts.push(['Signal direction & strength', n(row.pts_direction_strength)]);
-    if (n(row.pts_days_confirmed))
-      parts.push([`${row.direction_days} day(s) of signals confirmed`, n(row.pts_days_confirmed)]);
-    if (n(row.pts_event_proximity))
-      parts.push([`${row.next_event_type || 'Event'} in ${row.days_to_event}d`, n(row.pts_event_proximity)]);
-    if (n(row.pts_short_interest_level))
-      parts.push([dir > 0 ? 'High short interest + dark accumulation' : 'Elevated short interest',
-                  n(row.pts_short_interest_level)]);
-    if (n(row.pts_dark_confirmation))
-      parts.push([`Dark flow confirmed ${row.confirmed_days}d`, n(row.pts_dark_confirmation)]);
-    if (n(row.pts_insider_buying))
-      parts.push([`${row.insider_buyers_14d} insider(s) buying`, n(row.pts_insider_buying)]);
-    if (n(row.pts_insider_selling))
-      parts.push([n(row.pts_insider_selling) < 0 ? 'Insiders selling, no buyers' : 'Net insider selling supports short',
-                  n(row.pts_insider_selling)]);
-    if (n(row.pts_short_interest_change))
-      parts.push([dir > 0 ? 'Short interest covering' : 'Short interest building',
-                  n(row.pts_short_interest_change)]);
-    return parts;
-  }
-
   // World Intel data health — one rule for every page (world.html, index.html).
   // A job is LATE once it has missed about two cycles (3 × cadence + 10 min);
   // its data is STALE past the source's stale_after_min; failing is FAILING.
@@ -775,48 +720,6 @@
     return { state: ageMin > 45 ? 'bad' : ageMin > 25 ? 'warn' : 'ok', ageMin };
   }
 
-  // Catalyst radar breakdown — the itemized component scores behind
-  // api.catalyst_radar's single catalyst_score (ENEXT sql/catalyst_radar.sql,
-  // the s_* columns × their fixed weights: insider .25, dark .20, signal
-  // .15, whale .15, volume .10, trend .10, short .05). Zero-value
-  // components are omitted; [label, points] pairs, heaviest weight first.
-  function catalystBreakdown(row) {
-    const n = v => v == null ? 0 : Number(v);
-    const pts = (s, w) => Math.round(n(s) * w * 100);
-    const parts = [];
-    const pInsider = pts(row.s_insider, 0.25);
-    if (pInsider) {
-      const v = n(row.insider_net_value_30d);
-      parts.push([`Insiders net ${v >= 0 ? 'buying' : 'selling'} — NOK ${fmtCompact(Math.abs(v))}, 30d`, pInsider]);
-    }
-    const pDark = pts(row.s_dark, 0.20);
-    if (pDark) {
-      parts.push([`Dark flow ${n(row.dark_pct_vs_5d_norm).toFixed(1)}pp above its 5d norm${row.dark_side_bias ? ' · ' + row.dark_side_bias + ' bias' : ''}`, pDark]);
-    }
-    const pSignal = pts(row.s_signal, 0.15);
-    if (pSignal) {
-      parts.push([`${row.sig_count_14d || 0} smart signal(s) fired, 14d${row.sig_hit_rate_t5 != null ? ' · ' + n(row.sig_hit_rate_t5).toFixed(0) + '% hist. hit-rate' : ''}`, pSignal]);
-    }
-    const pWhale = pts(row.s_whale, 0.15);
-    if (pWhale) {
-      parts.push([`${row.whale_14d || 0} whale print(s), 14d${row.whale_notional_14d ? ' · NOK ' + fmtCompact(n(row.whale_notional_14d)) : ''}`, pWhale]);
-    }
-    const pVolume = pts(row.s_volume, 0.10);
-    if (pVolume) {
-      parts.push([`Volume ${n(row.adv_zscore).toFixed(1)}σ above average`, pVolume]);
-    }
-    const pTrend = pts(row.s_trend, 0.10);
-    if (pTrend) {
-      const v = n(row.excess_ret_10s_pct);
-      parts.push([`Price ${v >= 0 ? '+' : ''}${v.toFixed(1)}% vs market, ~14d`, pTrend]);
-    }
-    const pShort = pts(row.s_short, 0.05);
-    if (pShort) {
-      const v = n(row.short_pct_chg);
-      parts.push([`Short interest ${v >= 0 ? 'building' : 'covering'} ${Math.abs(v).toFixed(2)}pp`, pShort]);
-    }
-    return parts;
-  }
 
   // injectNav is exposed so pages that render their shell via JS (fastrente)
   // can re-run nav injection after the [data-intel-nav] mount appears.
@@ -833,7 +736,7 @@
                    toggleDensity, mood,
                    analystRead, finHealth, healthBand,
                    analystChip, healthChip, leverageChip, fcfChip,
-                   convictionBreakdown, catalystBreakdown, sourceHealth, pipelineHealth };
+                   sourceHealth, pipelineHealth };
 })();
 
 // ── traffic: one cookieless count per page view, and the seconds the page was visible (slensvik.com/traffic.html;

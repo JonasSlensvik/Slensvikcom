@@ -2,7 +2,7 @@
    each drawing its own live reading instead of describing itself. Everything goes through INTEL.once / INTEL.safeGet (null on
    any failure), so a dead feed leaves its own box quiet and nothing else.
    Reads api.stock_overview, world_board, world_regime, world_brief, world_source_health, world_runs, market_brief, instruments,
-   report_radar, dividend_calendar, world_calendar_upcoming, model_latest, nowcast_latest, galton_metrics, market_pulse. */
+   company_reading, dividend_calendar, world_calendar_upcoming, model_latest, nowcast_latest, galton_metrics, market_pulse. */
 (function () {
   'use strict';
   const I = window.INTEL, $ = (id) => document.getElementById(id), G = (p) => I.once(p);
@@ -26,7 +26,7 @@
     tick(); setInterval(tick, 30000);
   })();
 
-  const all = I.overview(), radar = G('report_radar?select=isin,ticker,risk_points,risk_flags,exp_move,report_date,period&order=report_date.asc');
+  const all = I.overview(), read = Reading.all().catch(() => new Map());                     // one reading per company, the same on every page (assets/reading.js)
 
   /* ── the market strip ── */
   const STRIP = ['eq.osebx', 'eq.spx', 'cmd.brent', 'cmd.ttf', 'fx.usdnok', 'fx.eurnok', 'yc.no.10y', 'pwr.no2', 'nor.salmon', 'cmd.lme_al3m', 'cmd.gold', 'vol.vix'];
@@ -49,9 +49,9 @@
   /* ── the sky ── */
   const els = { canvas: $('sky'), tip: $('skyTip'), say: $('skySay'), chips: document.querySelectorAll('#skyViews button') };
   HomeSky.wait(els);
-  Promise.all([all, radar, board]).then(([rows, rd, b]) => {
+  Promise.all([all, read, board]).then(([rows, rd, b]) => {
     const ix = (b || []).find((r) => r.series_id === 'eq.osebx');
-    const ok = rows && rows.length > 20 && HomeSky.start(els, rows, { osebxYtd: ix ? ix.chg_ytd : null, radar: new Map((rd || []).map((r) => [r.isin, r])) });
+    const ok = rows && rows.length > 20 && HomeSky.start(els, rows, { osebxYtd: ix ? ix.chg_ytd : null, read: rd });
     if (!ok) { $('skyWrap').hidden = true; $('skySay').textContent = 'The price table did not answer. The other instruments below work without it.'; }
     if (rows) $('hmCount').textContent = rows.length;
   });
@@ -70,12 +70,12 @@
   })();
 
   /* ── What comes next: reports, ex-dates, central banks and statistics, on one line of days ── */
-  Promise.all([all, radar, G(`dividend_calendar?ex_date=gte.${osloDay}&ticker=not.is.null&select=isin,ticker,ex_date,amount_nok,event_yield_pct&order=ex_date.asc&limit=14`), G('world_calendar_upcoming?order=event_date.asc&limit=40'), G('model_latest?variant=eq.guided&select=isin,ticker,years')]).then(([rows, rd, dv, cal]) => {
+  Promise.all([all, read, G(`dividend_calendar?ex_date=gte.${osloDay}&ticker=not.is.null&select=isin,ticker,ex_date,amount_nok,event_yield_pct&order=ex_date.asc&limit=14`), G('world_calendar_upcoming?order=event_date.asc&limit=40'), G('model_latest?variant=eq.guided&select=isin,ticker,years')]).then(([rows, rd, dv, cal]) => {
     const E = [], N = 52;
     const by = new Map(); for (const r of rows || []) if (r.next_report && dn(r.next_report) - T0 <= N && dn(r.next_report) >= T0) { if (!by.has(r.next_report)) by.set(r.next_report, []); by.get(r.next_report).push(r); }
-    const flag = new Map((rd || []).map((r) => [r.isin, +r.risk_points]));
+    const lean = (r) => { const c = ((rd.get(r.isin) || {}).report || {}); return c.code === 'good' || c.code === 'weak' ? ` style="color:${Reading.tone(rd.get(r.isin))}" title="${c.chance} % chance of beating the analysts"` : ''; };
     for (const [d, a] of by) { a.sort((x, y) => (+y.mcap_mnok || 0) - (+x.mcap_mnok || 0));
-      E.push({ d, k: 'rep', w: a.reduce((t, r) => t + (+r.mcap_mnok || 0), 0) + (a.some((r) => flag.get(r.isin) > 0) ? 3e5 : 0), n: a.length, h: `${a.length === 1 ? 'Report' : `${a.length} reports`}: ${a.slice(0, a.length > 4 ? 4 : 5).map((r) => `<a href="dossier.html?isin=${encodeURIComponent(r.isin)}"${flag.get(r.isin) > 0 ? ' class="fl" title="flagged by the radar"' : ''}>${esc(r.ticker)}</a>`).join(', ')}${a.length > 5 ? ` and ${a.length - 4} more` : ''}` }); }
+      E.push({ d, k: 'rep', w: a.reduce((t, r) => t + (+r.mcap_mnok || 0), 0), n: a.length, h: `${a.length === 1 ? 'Report' : `${a.length} reports`}: ${a.slice(0, a.length > 4 ? 4 : 5).map((r) => `<a href="dossier.html?isin=${encodeURIComponent(r.isin)}"${lean(r)}>${esc(r.ticker)}</a>`).join(', ')}${a.length > 5 ? ` and ${a.length - 4} more` : ''}` }); }
     for (const x of (dv || []).filter((q) => dn(q.ex_date) - T0 <= N)) E.push({ d: x.ex_date, k: 'div', w: 2e4, h: `<a href="dossier.html?isin=${encodeURIComponent(x.isin)}">${esc(x.ticker)}</a> goes ex-dividend, NOK ${num(x.amount_nok, 2)}${fin(x.event_yield_pct) ? ` (${num(x.event_yield_pct, 1)} %)` : ''}` });
     const nm = { 'no.nb': 'Norges Bank’s rate decision', 'us.fomc': 'The Fed’s rate decision', 'ea.ecb': 'The ECB’s rate decision', 'no.cpi': 'Norwegian inflation', 'no.gdp': 'Norwegian GDP', 'us.cpi': 'US inflation', 'us.payrolls': 'The US jobs report' };
     for (const x of cal || []) if (nm[x.code] && dn(x.event_date) - T0 <= N) E.push({ d: x.event_date, k: 'cb', w: x.code === 'no.nb' ? 9e5 : 4e5, h: `<a href="world.html#central-banks">${nm[x.code]}</a>${x.oslo_time ? ` at ${esc(x.oslo_time)}` : ''}` });
@@ -97,27 +97,26 @@
   const put = (id, txt, svg) => { const c = $(id); if (!c) return; if (txt) c.querySelector('.hc-t').innerHTML = txt; if (svg) c.querySelector('.hc-v').innerHTML = svg; };
 
   // models: next year's EPS against consensus × our value against the price, every model
-  G('model_latest?variant=eq.guided&select=isin,ticker,years,value').then((m) => {
-    const P = (m || []).map((r) => { const y = (r.years || []).slice(-1)[0] || {}, v = r.value || {}, b = v.pb_fair || v.cycle || v.own || v.peers; return b && y.consensus_eps > 0 && +v.price > 0 ? { t: r.ticker, x: (y.eps / y.consensus_eps - 1) * 100, y: (b.mid / v.price - 1) * 100, n: +y.consensus_n || 0 } : null; }).filter(Boolean);
+  Promise.all([G('model_latest?variant=eq.guided&select=isin,ticker,years'), read]).then(([m, rd]) => {
+    const P = (m || []).map((r) => { const y = (r.years || []).slice(-1)[0] || {}, n = (rd.get(r.isin) || {}).normal || {}; return n.pay != null && y.consensus_eps > 0 ? { t: r.ticker, x: (y.eps / y.consensus_eps - 1) * 100, y: n.pay - n.ordinary, pay: n.pay, n: +y.consensus_n || 0 } : null; }).filter(Boolean);
     if (P.length < 4) return;
-    const W = 460, H = 190, L = 60, X = (v) => W / 2 + clamp(v, -L, L) / L * (W / 2 - 26), Y = (v) => H / 2 - clamp(v, -L, L) / L * (H / 2 - 16), pick = P.filter((p) => p.n >= 3).sort((a, b) => Math.hypot(b.x, b.y) - Math.hypot(a.x, a.y)).slice(0, 5);
-    const lab = []; const s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Every company model: earnings against the analysts, value against the price"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="rgba(255,255,255,.13)"/><line x1="${W / 2}" x2="${W / 2}" y1="0" y2="${H}" stroke="rgba(255,255,255,.13)"/>
-      <text x="${W - 2}" y="${H - 3}" text-anchor="end" class="tl">earns more than the analysts say →</text><text x="2" y="10" class="tl">↑ worth more than the price</text>` +
-      P.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p.n >= 3 ? 5 : 4}" fill="${p.n >= 3 ? '#23a2d5' : '#0b0f17'}" stroke="${p.n >= 3 ? '#0b0f17' : '#5f6a80'}" stroke-width="${p.n >= 3 ? 2 : 1.5}"><title>${esc(p.t)}: EPS ${sg(p.x, 0)} %, value ${sg(p.y, 0)} %</title></circle>`).join('') +
+    const W = 460, H = 190, L = 60, X = (v) => W / 2 + clamp(v, -L, L) / L * (W / 2 - 26), Y = (v) => H / 2 - clamp(v, -10, 10) / 10 * (H / 2 - 16), pick = P.filter((p) => p.n >= 3).sort((a, b) => Math.hypot(b.x / 6, b.y) - Math.hypot(a.x / 6, a.y)).slice(0, 5);
+    const lab = []; const s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Every company model: earnings against the analysts, and what a normal year pays a buyer"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="rgba(255,255,255,.13)"/><line x1="${W / 2}" x2="${W / 2}" y1="0" y2="${H}" stroke="rgba(255,255,255,.13)"/>
+      <text x="${W - 2}" y="${H - 3}" text-anchor="end" class="tl">earns more than the analysts say →</text><text x="2" y="10" class="tl">↑ a normal year pays more than ordinary</text>` +
+      P.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p.n >= 3 ? 5 : 4}" fill="${p.n >= 3 ? '#23a2d5' : '#0b0f17'}" stroke="${p.n >= 3 ? '#0b0f17' : '#5f6a80'}" stroke-width="${p.n >= 3 ? 2 : 1.5}"><title>${esc(p.t)}: profit ${sg(p.x, 0)} % against the analysts, a normal year pays ${num(p.pay, 1)} %</title></circle>`).join('') +
       pick.map((p) => { const x = X(p.x), y = Y(p.y); if (lab.some((q) => Math.abs(q[0] - x) < 40 && Math.abs(q[1] - y) < 13)) return ''; lab.push([x, y]); return `<text x="${(x + (x > W - 60 ? -9 : 9)).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${x > W - 60 ? 'end' : 'start'}" class="tb">${esc(p.t)}</text>`; }).join('') + '</svg>';
     const up = P.filter((p) => p.x > 3).length, dn2 = P.filter((p) => p.x < -3).length;
     put('cModels', `<b>${m.length}</b> companies modelled. On next year’s earnings we are above the analysts on ${up} and below them on ${dn2}.`, s);
   });
 
-  // the radar: rings of days, the next reports on them
-  radar.then((rows) => {
-    const R = rows || [], W = 340, H = 190, cx = W / 2, cy = H / 2 + 4, fl = R.filter((r) => +r.risk_points > 0);
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The next reports, by days to go">`;
-    [35, 21, 7].forEach((d) => { const r = 18 + d / 35 * 118; s += `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="none" stroke="rgba(255,255,255,.12)"/><text x="${cx}" y="${cy - r * 0.6 - 3}" text-anchor="middle" class="tl">${d} days</text>`; });
+  // the radar: rings of days, the largest companies that report within them, coloured by our forecast of the report
+  Promise.all([all, read]).then(([rows, rd]) => {
+    const W = 340, H = 190, cx = W / 2, cy = H / 2 + 4, T = 66, S = Reading.season(rd), R = (rows || []).filter((r) => r.next_report && dn(r.next_report) >= T0 && dn(r.next_report) - T0 <= T && +r.mcap_mnok > 0).sort((a, b) => b.mcap_mnok - a.mcap_mnok).slice(0, 34);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The largest companies by days to their next report, coloured by our forecast of it">`;
+    [66, 44, 22].forEach((d) => { const r = 18 + d / T * 118; s += `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.6}" fill="none" stroke="rgba(255,255,255,.12)"/><text x="${cx}" y="${cy - r * 0.6 - 3}" text-anchor="middle" class="tl">${d} days</text>`; });
     s += `<circle cx="${cx}" cy="${cy}" r="11" fill="#f5a623" opacity=".25"/><circle cx="${cx}" cy="${cy}" r="5" fill="#f5a623"/>`;
-    R.slice(0, 26).forEach((r, i) => { const d = clamp(dn(r.report_date) - T0, 0, 35), q = 18 + d / 35 * 118, a = 0.5 + i * 2.4, x = cx + Math.cos(a) * q, y = cy + Math.sin(a) * q * 0.6, f = +r.risk_points > 0;
-      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${f ? 6 : 4.5}" fill="${f ? '#f06060' : '#8a96ae'}"/><text x="${(x + (x > cx ? 10 : -10)).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${x > cx ? 'start' : 'end'}" class="tb">${R.length <= 12 || f ? esc(r.ticker) : ''}</text>`; });
-    put('cRadar', R.length ? `<b>${plural(R.length, 'report', 'reports')}</b> within 35 days, ${fl.length ? `${fl.length} set up to disappoint: ${fl.slice(0, 3).map((r) => `${esc(r.ticker)} on ${day(r.report_date)}`).join(', ')}` : 'none flagged'}.` : 'No reports within 35 days.', s + '</svg>');
+    R.forEach((r, i) => { const q = 18 + (dn(r.next_report) - T0) / T * 118, a = 0.5 + i * 2.4, x = cx + Math.cos(a) * q, y = cy + Math.sin(a) * q * 0.6, big = i < 7; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.5 + 6 * Math.sqrt(r.mcap_mnok / R[0].mcap_mnok)).toFixed(1)}" fill="${Reading.tone(rd.get(r.isin))}"/>${big ? `<text x="${(x + (x > cx ? 11 : -11)).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${x > cx ? 'start' : 'end'}" class="tb">${esc(r.ticker)}</text>` : ''}`; });
+    put('cRadar', S.list.length ? `<b>${plural(S.list.length, 'report', 'reports')}</b> this season: <span style="color:${Reading.TONE.good}">${S.good} likely to beat</span> the analysts, <span style="color:${Reading.TONE.weak}">${S.weak} to miss</span>, ${S.even} a coin toss.` : 'No report dates on file.', s + '</svg>');
   });
 
   // the world: the regime dial and today's top line

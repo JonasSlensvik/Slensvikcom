@@ -3,7 +3,7 @@
      today     the last session's move, a swarm around zero
      year      this year's return (a log scale: −50 % sits as far from zero as +100 %)
      sector    clusters by sector, coloured by the last session
-     reports   days to the next report; the radar's flagged ones in red
+     reports   days to the next report, coloured by our forecast of it: green likely to beat the analysts, red to miss, grey a coin toss
      priced    the growth in earnings the price assumes for ten years (DossierAssume.growthIn, the dossier's own arithmetic)
    Under it, one sentence computed from the same rows. Hover names a body, a click opens its dossier; on a phone the first tap
    names it and the second opens it. Plain 2D canvas, sprites per colour, paused off screen and in a hidden tab; still under
@@ -11,7 +11,7 @@
 
    HomeSky.wait(els) draws the sky as dust while the table is on its way (the same dust the companies then grow out of) and
    already takes a click on an arrangement; HomeSky.start(els, rows, extra) puts the companies in it.
-   els = { canvas, tip, say, chips }   rows = api.stock_overview · extra = { osebxYtd, radar: Map isin → row } */
+   els = { canvas, tip, say, chips }   rows = api.stock_overview · extra = { osebxYtd, read: Map isin → reading } */
 (function () {
   'use strict';
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -34,7 +34,7 @@
     today: { label: 'The last session', val: (n) => n.r.r1d, unit: '%', x: (v) => Math.sign(v) * Math.sqrt(clamp(Math.abs(v), 0, 9) / 9), ticks: [-9, -4, -1, 0, 1, 4, 9], tf: (t) => `${sg(t, 0)} %`, col: (n) => ret(n.r.r1d, 4) },
     year: { label: 'This year', val: (n) => n.r.rytd, unit: '%', x: (v) => clamp(Math.log(1 + clamp(v, -90, 900) / 100) / Math.log(3), -1, 1), ticks: [-67, -50, -25, 0, 33, 100, 200], tf: (t) => `${sg(t, 0)} %`, col: (n) => ret(n.r.rytd, 60) },
     sector: { label: 'By sector', val: (n) => n.r.r1d, unit: '%', cluster: true, col: (n) => ret(n.r.r1d, 4) },
-    reports: { label: 'Next reports', val: (n) => n.r.days_to_report, unit: 'days', x: (v) => clamp(v, 0, 70) / 35 - 1, ticks: [0, 14, 28, 42, 56, 70], tf: null, col: (n) => n.risk > 0 ? DN : soon(n) ? AMB : mix(MIDC, ICE, 0.35) },
+    reports: { label: 'Next reports', val: (n) => n.r.days_to_report, unit: 'days', x: (v) => clamp(v, 0, 70) / 35 - 1, ticks: [0, 14, 28, 42, 56, 70], tf: null, col: (n) => n.code === 'good' ? UP : n.code === 'weak' ? DN : n.code === 'even' ? [164, 173, 191] : mix(MIDC, [30, 38, 54], 0.45) },
     priced: { label: 'What prices assume', val: (n) => n.grow, unit: '% a year', x: (v) => clamp(v / 25, -1, 1), ticks: [-20, -10, 0, 10, 20], tf: (t) => t === 0 ? 'stand still' : `${sg(t, 0)} % a year`, col: (n) => !fin(n.grow) ? MIDC : mix(MIDC, n.grow >= 0 ? ICE : AMB, Math.pow(clamp(Math.abs(n.grow) / 14, 0, 1), 0.7)) },
   };
 
@@ -154,8 +154,8 @@
     }
     if (name === 'reports') {
       const c = new Map(); for (const r of R) if (r.next_report) c.set(r.next_report, (c.get(r.next_report) || 0) + 1);
-      const top = [...c].sort((a, b) => b[1] - a[1])[0], near = S.N.filter(soon), fl = near.filter((n) => n.risk > 0);
-      return `<b>${near.length}</b> compan${near.length === 1 ? 'y reports' : 'ies report'} within the radar’s 35 days${fl.length ? `, ${fl.length} of them flagged by the radar (${fl.slice(0, 3).map(L).join(', ')})` : ''}. The busiest day is ${day(top[0], { weekday: 'long', day: 'numeric', month: 'long' })}, with <b>${top[1]}</b>.`;
+      const top = [...c].sort((a, b) => b[1] - a[1])[0], Q = Reading.season(extra.read || new Map()), g = S.N.filter((n) => n.code === 'good'), w = S.N.filter((n) => n.code === 'weak');
+      return `<b>${Q.list.length}</b> companies report this season. We think <b>${Q.good}</b> are likely to beat the analysts (${g.slice(0, 3).map(L).join(', ')} are the largest) and <b>${Q.weak}</b> to miss (${w.slice(0, 3).map(L).join(', ')}). The busiest day is ${day(top[0], { weekday: 'long', day: 'numeric', month: 'long' })}, with <b>${top[1]}</b>.`;
     }
     const g = S.N.filter((n) => fin(n.grow)), m = med(g.map((n) => n.grow)), o = by((n) => n.grow), pace = (x) => Math.abs(x) < 0.75 ? 'stand still' : `${x > 0 ? 'grow' : 'shrink'} ${num(Math.abs(x), 1)} % a year`;
     return `The median price assumes earnings <b>${pace(m)}</b> for ten years (${g.length} companies with an estimate for next year). ${L(o[0])} needs ${sg(o[0].grow, 0)} % a year; ${L(o[o.length - 1])} is priced as if they ${pace(o[o.length - 1].grow)}.`;
@@ -177,7 +177,7 @@
   function hide() { S.hover = null; tip.hidden = true; cv.style.cursor = ''; }
   function showTip(n, touch) {
     S.hover = n; const r = n.r, V = VIEWS[S.view];
-    const extraLine = S.view === 'priced' && fin(n.grow) ? `the price assumes ${sg(n.grow)} % a year` : S.view === 'reports' && r.next_report ? `reports ${day(r.next_report, { weekday: 'short', day: 'numeric', month: 'short' })}${n.risk > 0 ? ` · ${n.risk} risk point${n.risk > 1 ? 's' : ''}` : ''}` : r.next_report ? `next report ${day(r.next_report, { day: 'numeric', month: 'short' })}` : '';
+    const extraLine = S.view === 'priced' && fin(n.grow) ? `the price assumes ${sg(n.grow)} % a year` : S.view === 'reports' && r.next_report ? `reports ${day(r.next_report, { weekday: 'short', day: 'numeric', month: 'short' })}${fin(n.chance) ? ` · ${n.chance} % chance of a beat` : ''}` : r.next_report ? `next report ${day(r.next_report, { day: 'numeric', month: 'short' })}` : '';
     tip.innerHTML = `<b>${esc(n.t)}</b> <span>${esc(nice(r))}</span><div><i class="${r.r1d > 0 ? 'u' : r.r1d < 0 ? 'd' : ''}">${sg(r.r1d)} %</i> last session · <i class="${r.rytd > 0 ? 'u' : r.rytd < 0 ? 'd' : ''}">${sg(r.rytd, 0)} %</i> this year</div>
       <small>NOK ${num(r.price_nok, r.price_nok < 10 ? 2 : r.price_nok < 100 ? 1 : 0)} · ${n.m >= 1000 ? num(n.m / 1000, n.m >= 1e5 ? 0 : 1) + ' bn' : num(n.m, 0) + ' m'}${extraLine ? ' · ' + extraLine : ''}</small>${touch ? '<em>Tap again to open the dossier</em>' : ''}`;
     tip.hidden = false; cv.style.cursor = 'pointer';
@@ -217,8 +217,8 @@
     const G = window.DossierAssume, FIN = /^Banks|^Insurance|Financial Conglomerates|Credit Services|Capital Markets|Asset Management/;
     const rnd = seeded();
     S.N = rows.filter((r) => +r.mcap_mnok > 0 && r.ticker).map((r) => {
-      const g = G && fin(r.pe_fwd) && r.pe_fwd > 0 && +r.eps_n >= 2 && !FIN.test(r.industry || '') ? G.growthIn(+r.pe_fwd, 0.09).g * 100 : null, w = extra.radar && extra.radar.get(r.isin);
-      return { r, t: r.ticker, m: +r.mcap_mnok, grow: g, risk: w ? +w.risk_points : 0, x: rnd() * S.W, y: rnd() * S.H, dr: 1.4, a: 0.3, c: MIDC, lag: rnd(), f: 0.6 + rnd() * 0.9, p: rnd() * 6.3 };
+      const g = G && fin(r.pe_fwd) && r.pe_fwd > 0 && +r.eps_n >= 2 && !FIN.test(r.industry || '') ? G.growthIn(+r.pe_fwd, 0.09).g * 100 : null, w = extra.read && extra.read.get(r.isin);
+      return { r, t: r.ticker, m: +r.mcap_mnok, grow: g, code: w ? w.report.code : 'none', chance: w ? w.report.chance : null, x: rnd() * S.W, y: rnd() * S.H, dr: 1.4, a: 0.3, c: MIDC, lag: rnd(), f: 0.6 + rnd() * 0.9, p: rnd() * 6.3 };
     }).sort((a, b) => b.m - a.m);
     if (S.N.length < 20) return false;
     S.last = S.N.map((n) => n.r.price_date).filter(Boolean).sort().pop();

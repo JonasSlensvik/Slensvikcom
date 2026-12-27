@@ -25,7 +25,7 @@
   const until = (iso) => Math.round((Date.parse(iso) - Date.parse(today())) / 864e5);
   const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   const href = (isin) => 'dossier.html?isin=' + encodeURIComponent(isin);
-  const B = { key: null, ready: false, fc: new Map(), lg: new Map(), ov: new Map(), mod: new Map(), past: new Map(), ev: new Map(), radar: new Map(), shock: {} };
+  const B = { key: null, ready: false, fc: new Map(), lg: new Map(), ov: new Map(), mod: new Map(), past: new Map(), ev: new Map(), radar: new Map(), rd: new Map(), shock: {} };
 
   const CSS = `
   .bk-say { font-family: var(--sans); font-size: 16.5px; line-height: 1.55; color: var(--text2); max-width: 86ch; margin: 0 0 14px; } .bk-say b { color: var(--text1); font-weight: 600; } .bk-say em { font-style: normal; font-weight: 600; color: var(--amber); }
@@ -179,8 +179,9 @@
   const LINE = { eps: 'next year’s EPS', target: 'target', price: 'share against the market', nowcast: 'our nowcast' };
   function card(isin) {
     if (!B.ready) return ''; const h = holdings().find((x) => x.isin === isin); if (!h) return ''; const o = h.ov, rd = B.radar.get(isin), e = B.ev.get(isin), out = [];
-    if (o.next_report && until(o.next_report) >= 0) { const d = until(o.next_report); out.push(['Reports', `<b>${day(o.next_report, { weekday: 'short', day: 'numeric', month: 'short' })}</b>, ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`}${fin(o.next_move) ? `: ±${kr(o.next_move * h.value)}, ±${num(o.next_move * 100, 1)} %` : ''}${rd && +rd.risk_points ? ` <span class="rk">▼${rd.risk_points} ${(rd.risk_flags || []).join(', ')}</span>` : ''}`]); }
+    if (o.next_report && until(o.next_report) >= 0) { const d = until(o.next_report); out.push(['Reports', `<b>${day(o.next_report, { weekday: 'short', day: 'numeric', month: 'short' })}</b>, ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`}${fin(o.next_move) ? `: ±${kr(o.next_move * h.value)}, ±${num(o.next_move * 100, 1)} %` : ''}${rd && +rd.risk_points ? ` <span class="rk">${rd.risk_points} of 3 warning signs</span>` : ''}`]); }
     const f = B.fc.get(isin), fl = f && window.Outlook ? Outlook.line(f) : null; if (fl) out.push(['We expect', fl]);
+    const nr = (B.rd.get(isin) || {}).normal; if (nr && fin(nr.pay)) out.push(['Normal year', `pays a buyer <b>${num(nr.pay, 1)} %</b> a year; ordinary is ${num(nr.ordinary, 0)} %`]);
     const a = assumes(o); if (a) out.push(['Price assumes', a]);
     if (e) { const L = Object.values(e.lines).filter((x) => x.score && (LINE[x.line] || x.line.startsWith('driver'))).sort((x, y) => Math.abs(y.change) - Math.abs(x.change)).slice(0, 3).map((x) => `${esc(LINE[x.line] || drv(x))} <span class="${x.score > 0 ? 'up' : 'dn'}">${sg(x.change, 1)}${/rate/i.test(x.detail || '') && x.line.startsWith('driver') && !/spot/i.test(x.detail) ? ' pp' : ' %'}</span>`); if (L.length) out.push([`Since ${day(e.since)}`, L.join(' · ')]); }
     const v = +o.insider_net_value_90d; if (Math.abs(v) >= 5e5) out.push(['Insiders', `${v > 0 ? 'bought' : 'sold'} <b>${kr(Math.abs(v))}</b> net in 90 days`]);      // staff programmes left out (ENEXT sql/intel_views.sql)
@@ -191,7 +192,7 @@
     for (const h of H) {
       const o = h.ov, d = o.next_report ? until(o.next_report) : 999, rd = B.radar.get(h.isin), e = B.ev.get(h.isin), pl = h.avg > 0 ? (h.price / h.avg - 1) * 100 : null;
       if (d >= 0 && d <= 10) add(100 - d, `${A(h)} reports ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`}. An ordinary report day is worth ±${kr(o.next_move * h.value)} to you.`);
-      if (rd && +rd.risk_points >= 2) add(92, `${A(h)} goes into its report with <b>${rd.risk_points} earnings-risk points</b>: ${(rd.risk_flags || []).join(' and ')}.`);
+      if (rd && +rd.risk_points >= 2) add(92, `${A(h)} goes into its report with <b>${rd.risk_points} of 3 warning signs</b>: ${(rd.risk_flags || []).join(' and ')}. They are on trial until February is graded.`);
       const hist = (priceHistory[h.isin] || []).map((r) => +r.modal_price).filter((x) => x > 0).slice(-61), r = hist.slice(1).map((x, i) => x / hist[i] - 1), sd = r.length > 20 ? Math.sqrt(r.reduce((s, x) => s + x * x, 0) / r.length) * 100 : null, mv = holdingDayPct(h.isin);
       if (sd && fin(mv) && Math.abs(mv) > 2.2 * sd) add(85 + Math.abs(mv) / sd, `${A(h)} moved <b>${sg(mv)} %</b> in the last session, ${num(Math.abs(mv) / sd, 1)} times its usual day.`);
       const x = e && e.lines.eps; if (x && Math.abs(x.change) >= 6) add(55 + Math.min(20, Math.abs(x.change)), `Analysts have ${x.change < 0 ? 'cut' : 'raised'} ${A(h, h.name + '’s')} EPS for next year by <b>${num(Math.abs(x.change), 0)} %</b> since it reported on ${day(e.since)}.`);
@@ -220,12 +221,12 @@
     const isins = [...positions.keys()], key = isins.slice().sort().join(','); if (!isins.length) { for (const id of ['aheadSection', 'ridesSection', 'longSection', 'sinceSection']) if ($(id)) $(id).hidden = true; B.key = null; return; }
     if (key !== B.key) {
       B.key = key; const q = `isin=in.(${key})`;
-      const [ov, mod, past, ev, radar, fc, lg] = await Promise.all([I.overview(), I.once(`model_latest?variant=eq.guided&${q}&select=isin,ticker,asof_date,meta,drivers,below,years`),
+      const [rd, ov, mod, past, ev, radar, fc, lg] = await Promise.all([window.Reading ? Reading.all().catch(() => new Map()) : new Map(), I.overview(), I.once(`model_latest?variant=eq.guided&${q}&select=isin,ticker,asof_date,meta,drivers,below,years`),
         I.once(`report_reactions?${q}&x_1d=not.is.null&select=isin,period,fiscal_year,report_session,x_1d&order=report_session.desc`),
         I.once(`report_evidence?${q}&select=isin,asof_date,since_session,line,now_value,change,score,detail&order=asof_date.desc&limit=${isins.length * 9}`), I.once(`report_radar?${q}&select=isin,risk_points,risk_flags`),
         I.once(`report_forecast_latest?${q}`), I.once(`long_view_latest?${q}&select=isin,method,buyer_now,buyer_normal,now,normal,unit`)]);
       if (key !== B.key) return;                                 // a trade changed the holdings meanwhile: the newer load draws
-      B.ov = new Map((ov || []).map((r) => [r.isin, r])); B.mod = new Map((mod || []).map((m) => [m.isin, m])); B.radar = new Map((radar || []).map((r) => [r.isin, r])); B.fc = new Map((fc || []).map((r) => [r.isin, r])); B.lg = new Map((lg || []).map((r) => [r.isin, r]));
+      B.rd = rd; B.ov = new Map((ov || []).map((r) => [r.isin, r])); B.mod = new Map((mod || []).map((m) => [m.isin, m])); B.radar = new Map((radar || []).map((r) => [r.isin, r])); B.fc = new Map((fc || []).map((r) => [r.isin, r])); B.lg = new Map((lg || []).map((r) => [r.isin, r]));
       B.past = new Map(); for (const r of past || []) B.past.set(r.isin, [...(B.past.get(r.isin) || []), r]);
       B.ev = new Map(); for (const r of ev || []) { const o = B.ev.get(r.isin) || { asof: r.asof_date, since: r.since_session, lines: {} }; if (o.asof === r.asof_date) o.lines[r.line] = r; B.ev.set(r.isin, o); }
       B.ready = true;

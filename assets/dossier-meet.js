@@ -72,15 +72,15 @@
     if (pm && picked.peers.filter((p) => +p.pe_fwd > 0).length >= 4) W.push({ v: `${num(pm)}×`, d: fin(me.pe_fwd) && me.pe_fwd > 0 ? `it trades at ${num(me.pe_fwd)}×` : '', t: `next year’s earnings, its ${picked.peers.length} peers`, href: '#secPeers' });
     if (W.length < 3 && B['eq.osebx']) W.push({ v: `${sg(B['eq.osebx'].chg_ytd)} %`, d: fin(me.rytd) ? `the share ${sg(me.rytd)} %` : '', t: 'Oslo Børs this year', href: 'world.html#norway' });
 
-    // from the company: what the analysts expect, what our model has, what it is worth on it, how the last report went
+    // from the company: what the analysts expect, what our model has, what a normal year pays, how the last report went
     if (fin(me.pe_fwd) && me.pe_fwd !== 0 && +me.eps_n >= 1) { const e = me.price_nok / me.pe_fwd;
       C.push({ v: num(e, 2), d: fin(me.eps_rev_90d) ? `${sg(me.eps_rev_90d)} % in 90 days` : '', dir: Math.abs(+me.eps_rev_90d) < 1 ? 0 : Math.sign(+me.eps_rev_90d), t: `EPS next year, ${me.eps_n} analyst${+me.eps_n > 1 ? 's' : ''}, NOK`, href: '#secReport' }); }
     const y = mod && (mod.years || []).slice(-1)[0];
     if (y && fin(y.eps)) { const g = fin(y.consensus_eps) && y.consensus_eps > 0 ? (y.eps / y.consensus_eps - 1) * 100 : null;
-      C.push({ v: num(y.eps, 2), d: g != null ? `${num(Math.abs(g), 0)} % ${g >= 0 ? 'above' : 'below'} the analysts` : '', dir: g == null || Math.abs(g) < 3 ? 0 : Math.sign(g), t: `EPS ${y.fy}, our model, NOK`, href: '#secModel' }); }
-    const val = mod && mod.value ? mod.value.pb_fair || mod.value.cycle || mod.value.own || mod.value.peers : null;
-    if (val && fin(val.low) && fin(val.high)) { const m = (+val.mid / me.price_nok - 1) * 100;
-      C.push({ v: `${num(val.low, 0)}–${num(val.high, 0)}`, d: `the middle ${num(Math.abs(m), 0)} % ${m >= 0 ? 'above' : 'below'} the price`, dir: Math.abs(m) < 5 ? 0 : Math.sign(m), t: 'worth on our model, NOK', href: '#secModel' }); }
+      C.push({ v: num(y.eps, 2), d: g != null ? `${num(Math.abs(g), 0)} % ${g >= 0 ? 'above' : 'below'} the analysts` : '', dir: g == null || Math.abs(g) < 3 ? 0 : Math.sign(g), t: `EPS for all of ${y.fy} in our model, NOK`, href: '#secModel' }); }
+    // what a normal year pays, the site's one answer to "what is it worth" (api.company_reading); the model's price tag is a comparison and stays in its section
+    const nr = window.Reading ? ((await Reading.one(isin)) || {}).normal : null;
+    if (nr && fin(nr.pay)) C.push({ v: `${num(nr.pay)} %`, d: `ordinary is ${num(nr.ordinary, 0)} %`, dir: 0, t: 'a normal year pays a buyer', href: '#secLong' });
     else if (fin(me.target_upside) && +me.target_n >= 2) C.push({ v: num(me.price_nok * (1 + me.target_upside / 100), dpOf(+me.price_nok)), d: `${sg(me.target_upside)} %`, dir: Math.abs(+me.target_upside) < 5 ? 0 : Math.sign(+me.target_upside), t: `the mean target, ${me.target_n} analysts`, href: '#secReport' });
     const rep = (hist || []).filter((h) => h.report_session && fin(h.x_1d)).slice(-1)[0];
     if (C.length < 3 && rep) C.push({ v: `${sg(rep.x_1d * 100)} %`, d: fin(rep.surprise_pct) ? `EPS ${sg(rep.surprise_pct * 100, 0)} % on consensus` : '', dir: Math.abs(rep.x_1d) < 0.01 ? 0 : Math.sign(rep.x_1d), t: `the last report’s day, ${esc(rep.period)} ${rep.fiscal_year}`, href: '#secInto' });

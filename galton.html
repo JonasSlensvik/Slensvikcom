@@ -23,7 +23,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
-<script src="assets/intel.js?v=20261227f"></script>
+<script src="assets/intel.js?v=20261228a"></script>
+<script src="assets/reading.js?v=20261228b"></script>
 <style>
   /* Design tokens live in assets/intel.css (shared design system). */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -512,7 +513,7 @@
     <div class="grid-2">
 
       <div class="panel">
-        <div class="sec-head"><span class="glyph">▰</span>CURRENT WEIGHTS · MARKEDSRADAR OVERLAY<span class="desc">Each row also shows today's smart-money signal from Markedsradar</span><span class="meta" id="wCount">—</span></div>
+        <div class="sec-head"><span class="glyph">▰</span>CURRENT WEIGHTS<span class="desc">To the right, our chance that the next report beats the analysts. The book itself doesn't use it</span><span class="meta" id="wCount">—</span></div>
         <div class="w-list" id="wList"><div style="color:var(--text3);text-align:center;padding:24px 8px;font-size:11px;letter-spacing:.1em">LOADING …</div></div>
       </div>
 
@@ -960,7 +961,7 @@ function recompute(rhoHat, sigmaHat, muHat, g) {
 // ─── Page state ───────────────────────────────────────────────────────
 let liveW = null;     // weights as stored in DB (server-computed)
 let sampleMat = null; // { tickers, rho_hat, sigma_hat, mu_hat }
-let convictionByIsin = {};
+let readingByIsin = new Map();
 
 function updateWeightsRender(weights, rcMap, sigmaPort, isLive) {
   const N = weights.length;
@@ -992,15 +993,9 @@ function updateWeightsRender(weights, rcMap, sigmaPort, isLive) {
     const newBadge = liveRow && liveRow.is_new_this_week ? '<span class="w-new">NEW</span>' : '';
     const rowIsin = (liveRow && liveRow.isin) || (isinByTicker && isinByTicker[r.ticker]) || null;
     const tkCell  = INTEL.tkLink(rowIsin, r.ticker);   // → dossier.html?isin=…
-    // Markedsradar overlay
-    let mrCell = '<span class="w-mr none">—</span>';
-    const conv = convictionByIsin[liveRow ? liveRow.isin : null];
-    if (conv) {
-      const c = conv;
-      const side = c.side === 'LONG' ? 'long' : (c.side === 'SHORT' ? 'short' : '');
-      const glyph = c.side === 'LONG' ? '▲' : (c.side === 'SHORT' ? '▼' : '◇');
-      mrCell = `<span class="w-mr ${side}" title="${(c.signal_types||[]).join(', ')}">${glyph} ${c.conviction}</span>`;
-    }
+    // the reading's first answer (assets/reading.js): our forecast of the next report
+    const rd = readingByIsin.get(rowIsin), ch = rd && rd.report.chance;
+    const mrCell = ch == null ? '<span class="w-mr none">—</span>' : `<span class="w-mr" style="color:${Reading.tone(rd)}" title="${ch} % chance that the next report beats the analysts">${ch} %</span>`;
     return `<div class="w-row">
       <div class="w-rank">${r.rank}</div>
       <div class="w-ticker">${tkCell}${newBadge}</div>
@@ -1241,8 +1236,8 @@ function computeBook(book) {
   const contrib = isins.map(isin => {
     const wi = w[isin] || 0, entry = entryPx[isin], px = lastPx[isin];
     const ret = (entry && px) ? (px / entry - 1) : 0;
-    const c = convictionByIsin[isin], side = wi >= 0 ? 'LONG' : 'SHORT';
-    return { ticker: tickerByIsin[isin], isin, w: wi, ret, pnl: wi * NOTIONAL * ret, side, agree: c && c.side === side };
+    const side = wi >= 0 ? 'LONG' : 'SHORT';
+    return { ticker: tickerByIsin[isin], isin, w: wi, ret, pnl: wi * NOTIONAL * ret, side };
   });
   const longPnl  = contrib.filter(c => c.w >= 0).reduce((a, c) => a + c.pnl, 0);
   const shortPnl = contrib.filter(c => c.w <  0).reduce((a, c) => a + c.pnl, 0);
@@ -1281,11 +1276,9 @@ function paintTracker(book, opts) {
 
   const sorted = [...a.contrib].sort((x, y) => y.pnl - x.pnl);
   const best = sorted[0], worst = sorted[sorted.length - 1];
-  const agreeN = a.contrib.filter(c => c.agree).length;
   document.getElementById('ppNote').innerHTML =
     `Top <span class="pp-pos">${best.ticker} ${sNok(best.pnl)}</span> · ` +
-    `Worst <span class="pp-neg">${worst.ticker} ${sNok(worst.pnl)}</span> · ` +
-    `Markedsradar agrees on <strong style="color:var(--text2)">${agreeN}/${a.contrib.length}</strong>` +
+    `Worst <span class="pp-neg">${worst.ticker} ${sNok(worst.pnl)}</span>` +
     (granular ? ` · <span style="color:var(--ice)">minute-level</span>` : ``);
 
   ppState = { labels, granular, isLive,
@@ -1367,7 +1360,7 @@ function renderPP(mode) {
     get('galton_matrices?order=rebalance_date.desc&limit=1'),
     get('galton_weights?order=rebalance_date.desc,weight.desc&limit=200'),
     get('galton_metrics?order=rebalance_date.asc'),
-    get('conviction?limit=200'),
+    Reading.all().catch(() => new Map()),
   ]);
   if (!metrics || !metrics.length || !mats || !mats.length) {
     document.getElementById('wList').innerHTML = '<div class="ph">NO DATA YET</div>';
@@ -1377,7 +1370,7 @@ function renderPP(mode) {
   liveW = (weights || []).filter(w => w.rebalance_date === m.rebalance_date)
                          .sort((a, b) => Number(b.weight) - Number(a.weight));
   sampleMat = mat;
-  convictionByIsin = Object.fromEntries((conv || []).map(c => [c.isin, c]));
+  readingByIsin = conv;
   isinByTicker = Object.fromEntries(liveW.map(w => [w.ticker, w.isin]));
 
   // Header
@@ -1435,7 +1428,7 @@ function renderPP(mode) {
   renderEigen(mat.eigen_top || [], mat.tickers);
 
   // Paper portfolio tracker (this week, 100k NOK on the live book)
-  buildTracker(liveW, m, convictionByIsin);
+  buildTracker(liveW, m, readingByIsin);
   document.getElementById('ppMode').addEventListener('click', e => {
     const b = e.target.closest('button'); if (b) renderPP(b.dataset.mode);
   });
@@ -1443,7 +1436,7 @@ function renderPP(mode) {
   // 15-min quotes intraday. Paused while a what-if preview (slider) is on screen.
   setInterval(() => {
     if (ppState && !ppState.isLive) return;
-    buildTracker(liveW, m, convictionByIsin);
+    buildTracker(liveW, m, readingByIsin);
   }, 180000);
 
   // Sector concentration (uses live weights)
