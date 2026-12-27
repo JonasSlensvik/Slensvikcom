@@ -16,7 +16,7 @@
   :root {
     --bg0: #080b11; --bg1: #0e1218; --bg2: #141820; --bg3: #1c2230; --bg4: #222a3a;
     --border: rgba(255,255,255,0.06); --border2: rgba(255,255,255,0.11); --border3: rgba(255,255,255,0.18);
-    --text1: #e6eaf4; --text2: #7f8799; --text3: #434b5e;
+    --text1: #e6eaf4; --text2: #a4adbf; --text3: #7d889f;   /* as intel.css: the old greys were 2:1 on this ground */
     --green: #00e5a0; --green-bg: rgba(0,229,160,0.08); --green-border: rgba(0,229,160,0.22);
     --red: #ff4060; --red-bg: rgba(255,64,96,0.08); --red-border: rgba(255,64,96,0.18);
     --blue: #4d8fff; --blue-bg: rgba(77,143,255,0.08); --blue-border: rgba(77,143,255,0.22);
@@ -32,7 +32,7 @@
   .mono { font-family: 'IBM Plex Mono', monospace; }
 
   /* ── TOPBAR ── */
-  .topbar { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 36px; height: 56px; background: rgba(8,11,17,0.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .topbar { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 max(36px, calc(50vw - 620px)); height: 56px; background: rgba(8,11,17,0.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
   .logo-wrap { display: flex; align-items: baseline; gap: 10px; }
   .logo { font-size: 15px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text1); text-decoration: none; }
   .logo-dot { color: var(--accent); }
@@ -40,7 +40,7 @@
   .topbar-right { display: flex; align-items: center; gap: 16px; min-width: 0; }
 
   /* ── HERO ── */
-  .hero { padding: 48px 36px 36px; border-bottom: 1px solid var(--border); position: relative; overflow: hidden; }
+  .hero { padding: 48px max(36px, calc(50vw - 620px)) 36px; border-bottom: 1px solid var(--border); position: relative; overflow: hidden; }
   .hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 50% 80% at 80% 50%, rgba(0,229,160,0.04) 0%, transparent 70%), radial-gradient(ellipse 30% 60% at 5% 20%, rgba(77,143,255,0.04) 0%, transparent 70%); pointer-events: none; }
   .hero-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.2em; color: var(--green); text-transform: uppercase; margin-bottom: 14px; }
   .hero-title { font-size: clamp(28px, 3.5vw, 46px); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--text1); margin-bottom: 12px; }
@@ -48,7 +48,7 @@
   .hero-desc { font-size: 13px; line-height: 1.75; color: var(--text2); max-width: 680px; }
 
   /* ── LAYOUT ── */
-  .main { padding: 28px 36px; display: flex; flex-direction: column; gap: 20px; max-width: 1200px; }
+  .main { padding: 28px 36px; display: flex; flex-direction: column; gap: 20px; max-width: 1312px; margin: 0 auto; }
   .card { background: var(--bg1); border: 1px solid var(--border); border-radius: 6px; padding: 22px 24px; }
   .card-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
   .card-title { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text2); }
@@ -56,6 +56,7 @@
   .note { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text3); line-height: 1.75; }
   .note strong { color: var(--text2); font-weight: 500; }
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .card div:has(> .tbl-wrap), .card div:has(> .chart-outer) { min-width: 0; }   /* a grid cell may be narrower than its table: the table scrolls */
   .section-divider { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text3); padding: 4px 0 2px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
 
   /* ── WINDOW BANNER ── */
@@ -374,11 +375,23 @@ function parseSheetDate(s) {
 }
 // Sheet columns used: date_wednesday · fp_obs_3yr · fp_obs_5yr · fp_obs_10yr. The rest
 // (nibor_*, rate_variabel, rate_*yr, diff_bps_*) are stale or derived and deliberately ignored.
-function parseReadings(rows) {
-  const all = rows.map(r => ({
-    d: parseSheetDate(r.date_wednesday),
-    fp3: pctCell(r.fp_obs_3yr), fp5: pctCell(r.fp_obs_5yr), fp10: pctCell(r.fp_obs_10yr),
-  })).filter(r => r.d);
+const fromSheet = rows => rows.map(r => ({
+  d: parseSheetDate(r.date_wednesday),
+  fp3: pctCell(r.fp_obs_3yr), fp5: pctCell(r.fp_obs_5yr), fp10: pctCell(r.fp_obs_10yr),
+})).filter(r => r.d);
+// The Wednesday readings come from our own copy (ENEXT World source `fpreadings`, hourly), so the page no longer waits the ~10 s
+// Google takes after a quiet spell. If the copy doesn't answer, the sheet itself.
+async function fetchReadings() {
+  const n = v => v == null ? null : +v;
+  try {
+    const rows = await getJSON(`${API}/fastrente_readings?order=day.asc`);
+    if (rows.length >= 30) return { all: rows.map(r => ({ d: parseISO(r.day), fp3: n(r.fp3), fp5: n(r.fp5), fp10: n(r.fp10) })), notes: new Map(rows.filter(r => r.note).map(r => [r.day, r.note])) };
+  } catch (e) { /* the sheet, then */ }
+  const [sheet, notes] = await Promise.allSettled([fetchSheet(GID_RENTER), fetchNotes()]);
+  if (sheet.status !== 'fulfilled') throw sheet.reason;
+  return { all: fromSheet(sheet.value), notes: notes.status === 'fulfilled' ? notes.value : new Map() };
+}
+function parseReadings(all) {
   const byIso = new Map(all.map(r => [iso(r.d), r]));
   const readings = all.filter(r => r.d <= TODAY && (r.fp3 != null || r.fp5 != null || r.fp10 != null)).sort((a, b) => a.d - b.d);
   return { byIso, readings };
@@ -391,11 +404,10 @@ async function getJSON(url) {
 function loadAll() {
   const ids = encodeURIComponent('{' + TENORS.map(t => t.ngb).concat('pol.no').join(',') + '}');
   return Promise.allSettled([
-    fetchSheet(GID_RENTER),
+    fetchReadings(),
     getJSON(`${API}/lanekassen_rates?order=valid_from.asc`),
     getJSON(`${API}/rpc/world_history?ids=${ids}&since=2021-07-01`),
     getJSON(`${API}/rpc/world_history?ids=${encodeURIComponent('{' + SWAP_IDS.join(',') + '}')}&since=2026-01-01`),
-    fetchNotes(),
   ]);
 }
 
@@ -1260,7 +1272,7 @@ function render(ctx) {
   const srcWeds = wednesdays(cyc.src), obsWeds = wednesdays(cyc.eff);
   document.getElementById('app').innerHTML = `
     <div class="topbar fade-in">
-      <a href="/" class="logo-wrap" style="text-decoration:none"><div class="logo">Slensvik<span class="logo-dot">.</span>com</div><div class="logo-sub">Galton Algorithm · Oslo Børs</div></a>
+      <a href="/" class="logo-wrap" style="text-decoration:none"><div class="logo">Slensvik<span class="logo-dot">.</span>com</div><div class="logo-sub">Fastrente i Lånekassen</div></a>
       <div class="topbar-right"><div data-intel-nav></div></div>
     </div>
     <div class="hero fade-in">
@@ -1326,10 +1338,10 @@ function wire(ctx) {
 
 (async () => {
   try {
-    const [sheet, lkRes, hist, swapRes, notesRes] = await loadAll();
+    const [sheet, lkRes, hist, swapRes] = await loadAll();
     const errors = [];
-    const rd = sheet.status === 'fulfilled' ? parseReadings(sheet.value) : (errors.push('Finansportalen-regnearket (' + sheet.reason.message + ')'), { byIso: new Map(), readings: [] });
-    rd.notes = notesRes.status === 'fulfilled' ? notesRes.value : new Map();
+    const rd = sheet.status === 'fulfilled' ? parseReadings(sheet.value.all) : (errors.push('Finansportalen-regnearket (' + sheet.reason.message + ')'), { byIso: new Map(), readings: [] });
+    rd.notes = sheet.status === 'fulfilled' ? sheet.value.notes : new Map();
     const lk = lkRes.status === 'fulfilled' && lkRes.value.length ? lkModel(lkRes.value) : (errors.push('Lånekassen-satser' + (lkRes.reason ? ' (' + lkRes.reason.message + ')' : '')), null);
     const ngb = {}; let pol = null;
     if (hist.status === 'fulfilled') {

@@ -251,10 +251,10 @@
   <div class="alpha-banner">
     <span class="tag">Alpha · Hard-capped burn budget</span>
     <span>
-      <strong>Real fills landed for the first time on 2026-09-09, and a second package is currently held live.</strong>
-      Fredrik's 2026-09-09 operating policy explicitly permits holding a complete hedged package to expiry — no
-      strategy-level maximum holding time, no forced exit just because a review timer elapsed — so the open position
-      below is deliberate, not a leftover. A separate USD 25 cumulative pilot loss allowance (USD 10 per package)
+      <strong>Parked. The last account reading is from 28 November 2026, and the package held since 9 September was on
+      contracts that expired on 25 December 2026.</strong> The monitor was off when they settled, so this page can't show the
+      outcome; the position below is the last one it saw. Fredrik's 2026-09-09 operating policy permitted holding a complete
+      hedged package to expiry, with no maximum holding time. A separate USD 25 cumulative pilot loss allowance (USD 10 per package)
       now bounds this phase specifically, inside the existing ~0.0102 BTC campaign cap. Every quote sent elsewhere on
       this page has been zero-fill by design (post-only, far from the market, minimum size). Validation still follows
       a <em style="color:var(--text1)">live-first ladder</em> (six phases, A–F, replacing the original testnet gate —
@@ -405,15 +405,15 @@
   <!-- ─── SECTION · PHASE D (first real fills, Deribit production) ── -->
   <div class="sec">
     <div class="panel">
-      <div class="sec-head"><span class="glyph">⬥</span>PHASE D · REAL TRADES<span class="desc">Budgeted fill tests — real parity packages opened and hedged, one closed same-day, one held live under an explicit policy</span><span class="meta" id="pdMeta">—</span></div>
+      <div class="sec-head"><span class="glyph">⬥</span>PHASE D · REAL TRADES<span class="desc">Budgeted fill tests — real parity packages opened and hedged, one closed same-day, one held to its expiry on 25 December 2026</span><span class="meta" id="pdMeta">—</span></div>
 
       <div class="live-note">
         <span class="tag">Real · Production</span>
         <span>
           <strong>Two real parity packages so far, both on the 25DEC26 30000-strike chain.</strong> The first opened
-          and closed within a second, on 2026-09-09. The second opened the same day and is being <strong
-          style="color:var(--text1)">deliberately held</strong> — Fredrik's operating policy explicitly permits
-          holding a complete hedged package to expiry, and a same-day independent audit confirmed it correctly
+          and closed within a second, on 2026-09-09. The second opened the same day and was <strong
+          style="color:var(--text1)">deliberately held</strong> toward expiry on 25 December, as Fredrik's operating policy
+          permits; its settlement isn't recorded here. A same-day independent audit confirmed it correctly
           hedged (300 future contracts = $3,000 notional against the 0.1 BTC option size) with delta held near zero
           across 163 monitoring samples. Every row below is pulled live from Deribit's own trade history, not a
           mockup; the KPIs are computed from it directly, including the flat check, so this section stays honest as

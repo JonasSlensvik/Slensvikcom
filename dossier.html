@@ -1217,7 +1217,7 @@ const name   = INTEL.niceName((ti && ti.issuer) || (ins && ins.name) || ISIN, (t
 const ticker = (ti && ti.ticker)  || (ins && ins.ticker) || '—';
 const venue  = (ti && ti.venue)   || (ins && ins.market) || '—';
 const ccy    = (ti && ti.currency)|| (ins && ins.currency) || 'NOK';
-document.title = `${ticker} · ${name} · Slensvik`;
+document.title = `${ticker === name ? name : `${name} (${ticker})`} · Slensvik`;
 $('hName').textContent  = name;
 
 /* ══ PHYSICAL WORLD: what the company owns or flies, where, and what is near it now (T-62) ══ */
