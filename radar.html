@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
 <script src="assets/intel.js?v=20261227d"></script>
 <script src="assets/radar-models.js?v=20261227c" defer></script>
+<script src="assets/radar-season.js?v=20261227c" defer></script>
 <script src="assets/since-report.js?v=20261227d" defer></script>
 <script src="assets/dossier-assume.js?v=20261227d" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
@@ -224,6 +225,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .cal-chip.est { border-style: dashed; }
 .cal-more { font-size: 9px; letter-spacing: .08em; color: var(--text4); background: none; border: 0; cursor: pointer; padding: 2px 3px; }
 .cal-more:hover { color: var(--ice); }
+.cal-fold > summary { cursor: pointer; font-family: var(--mono); font-size: 12px; color: var(--text2); padding: 9px 0; list-style: none; } .cal-fold > summary::-webkit-details-marker { display: none; } .cal-fold > summary::before { content: '+ '; color: var(--amber); } .cal-fold[open] > summary::before { content: '− '; } .cal-fold > summary:hover { color: var(--text1); } .cal-fold > summary:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 .cal-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--text4); }
 .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .cal-legend .cal-chip { cursor: default; pointer-events: none; }
@@ -773,12 +775,14 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   <!-- ═══ SEASON — the financial calendar as a board ═══════════════════════ -->
   <section class="sec" id="season">
     <div class="sec-title">
-      <h2><span class="g">▦</span>Season calendar</h2>
-      <p>Every results date on the companies' filed financial calendars for the next five weeks. Tinted names carry
-        earnings-risk points — weak momentum, a bad last report, peers that rallied first — the deeper the tint, the
-        more points. Click a name for its dots.</p>
+      <h2><span class="g">▦</span>The season</h2>
+      <p>Every results date on the companies' filed financial calendars, a block a company, its height by market value. Red
+        blocks carry earnings-risk points: weak momentum, a bad last report, peers that rallied first. Click one for its dots.</p>
       <span class="asof" id="calAsof"></span>
     </div>
+    <!-- the whole season as a skyline: assets/radar-season.js -->
+    <div class="sk" id="skyline" hidden></div>
+    <details class="cal-fold" id="calFold" open><summary>The next five weeks, day by day</summary>
     <div class="cal" id="calBoard"><div class="empty">Loading the calendar …</div></div>
     <div class="cal-legend">
       <span><span class="cal-chip risk" style="--p:.33"><i>▼</i> TKR <b>1</b></span> one point · watch</span>
@@ -786,6 +790,7 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
       <span><span class="cal-chip">TKR</span> no points</span>
       <span><span class="cal-chip est">TKR</span> estimated date</span>
     </div>
+    </details>
   </section>
 
   <!-- ═══ EVENT RADAR — the dots, report by report ═════════════════════════ -->

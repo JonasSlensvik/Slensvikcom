@@ -32,8 +32,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   v1's `positioning` / `direction` are still served and graded but only shown as "v1 · retired". Dark-pool days are
   side-free (purple): the tape has no side. World-style shell since 2026-09-29 (header LED pills, sticky scrollspy rail, report ticker tape,
   glass panels, drawer). Order: **Horizon** (orbital hero — ring = days to report, size = expected move, red = risk points; the sky sits
-  right of the copy while `.hero-sky` is absolutely positioned, centred when stacked) → **Season calendar** (weeks ×
-  weekdays board of every results date, tinted by risk points) → **Event radar** (`api.report_radar` rows on a shared
+  right of the copy while `.hero-sky` is absolutely positioned, centred when stacked) → **The season** (2026-12-27,
+  `assets/radar-season.js`: every filed report date to the season's end as a skyline, a block a company by market value, coloured by
+  risk points or our nowcast, the radar's 35-day window shaded; a row a day on phones; the five-week weekday board is folded under it
+  until twelve reports are in the window) → **Event radar** (`api.report_radar` rows on a shared
   calendar axis with a faint price line from `api.daily_close_adj`; solid chips scored, dashed context) →
   **Report reactions** (season scoreboard, `api.report_radar_graded` / `api.report_radar_forward`; v2 first — a ladder by
   points on `x_1d` (report day vs the median stock), flagged vs not with the exact test, moves beyond `exp_move` — then v1
