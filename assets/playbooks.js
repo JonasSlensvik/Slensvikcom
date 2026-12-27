@@ -256,6 +256,13 @@
             const r = (await snap())['prod.no.' + (ctx ? ctx.ticker.toLowerCase() : 'ncs')]; if (!r) return null;
             return { v: `${nf(r.last)} <small>thousand barrels a day${ctx ? '' : ', the whole shelf'} · ${sgn(r.chg_1y)} y/y</small>`, d: r.last_date };
           } },
+        { name: 'What is left in the ground', src: 'Sodir’s remaining reserves per field at each year’s end × today’s licence shares (api.oil_reserves)', only: PETRO,
+          lead: 'Years: how long the company can go on without finding or buying more', status: 'live',
+          test: 'Not a signal for a report: it goes into the long game, where barrels not replaced are taken off what a buyer earns (T-111)', note: 'long-game.md', href: 'dossier.html?isin=NO0010345853',
+          read: async (ctx) => {
+            const R = await get('oil_reserves?select=ticker,years,replaced,reserves_year&order=years.desc'); if (!R || !R.length) return null; const r = ctx ? R.find((x) => x.ticker === ctx.ticker) : null; if (ctx && !r) return null;
+            return r ? { v: `${nf(r.years, 1)} years <small>left at today’s pace · ${nf(r.replaced)} % of five years’ production replaced</small>`, d: `${r.reserves_year}-12-31` } : { v: `${R.slice(0, 3).map((x) => `${x.ticker} ${nf(x.years, 1)}`).join(' · ')} <small>years left at today’s pace</small>`, d: `${R[0].reserves_year}-12-31` };
+          } },
         { name: 'Gas to Europe, daily', src: 'ENTSOG’s physical flows at six landing points, scaled to all of Norway (api.world_gas_no_month)', only: PETRO,
           lead: 'The month’s gas three weeks before Sodir', status: 'in sample',
           test: 'Same direction as Sodir in 13 of 14 quarters; no edge on report day (T-78)', note: 'T-78-energy-norway-s-daily-gas-exports-from-e.md', href: 'world.html#gasPanel',

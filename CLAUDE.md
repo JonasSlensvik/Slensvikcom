@@ -155,7 +155,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   - **What We Expect** (`#secExpect`, top of the page; `api.report_forecast_latest`, `api.eps_history`): the chance that the next report beats the
     analysts, EPS with its 80 % range beside the company's own beats and misses, why, revenue and margin. A forecast of the report, never of the
     share: say so wherever it is shown. Companies without analysts get their own record carried forward.
-  - **The Long Game** (`#secLong`, `api.long_view_latest`): from today's earning power to a normal year's, a step per question, against the price.
+  - **The Long Game** (`#secLong`, `api.long_view_latest`): from today's earning power to a normal year's, a step per question, against the price. Oil companies
+    also get **What is left in the ground** (`facts.oil`, from `api.oil_reserves`: Sodir's reserves per field at today's licence shares).
   - `Outlook.line(f)` and `Outlook.why(f)` are the shared wording (portfolio cards); radar-season.js colours the season by `p_beat`.
 - `galton.html` + `assets/galton3d.js` — Galton weekly-strategy page; live tracker mirrors the portfolio's
   minute-level resolution (cold-start seeds `prev_close` at week-open, then merges
