@@ -13,7 +13,7 @@
 <script src="assets/intel.js?v=20261221t"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261227a" defer></script>
+<script src="assets/world.js?v=20261227f" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -212,6 +212,31 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .tt .tr i { display: inline-block; width: 12px; height: 2px; border-radius: 1px; }
 .tt .tr b { color: var(--text1); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 54px; }
 .tt .tr span { color: var(--text3); }
+/* Gas to Europe (T-91): the pipelines at today's flow, the daily total, the landing points */
+.gas-lead { font-family: var(--sans); font-size: 15px; line-height: 1.5; color: var(--text2); margin: -2px 0 14px; max-width: 78ch; }
+.gas-lead b { color: var(--text1); font-weight: 600; }
+.gas-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
+.gas-map { position: relative; border-radius: 10px; overflow: hidden; background: radial-gradient(ellipse 90% 80% at 45% 50%, rgba(35,162,213,.09), transparent 70%), rgba(5,8,16,.45); }
+.gas-map svg { display: block; width: 100%; height: auto; }
+.gas-map .land { fill: rgba(255,255,255,.055); stroke: rgba(255,255,255,.17); stroke-width: .7; }
+.gas-map .pipe { fill: none; stroke: var(--s1); stroke-opacity: .32; stroke-linecap: round; stroke-linejoin: round; transition: stroke-opacity .15s; }
+.gas-map .run { fill: none; stroke: #bfe9ff; stroke-linecap: round; stroke-dasharray: 1 15; }
+.gas-map .none { fill: none; stroke: var(--text4); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.gas-map g.pt.hl .pipe { stroke-opacity: .75; }
+.gas-map text { font-family: var(--mono); paint-order: stroke; stroke: #0a0f18; stroke-width: 3.2px; stroke-linejoin: round; }
+.gas-map .pn { font-size: 10.5px; fill: var(--text2); } .gas-map .pv { font-size: 14px; font-weight: 600; fill: var(--text1); }
+.gas-map .hub { font-size: 9px; fill: var(--text3); letter-spacing: .04em; }
+@media (prefers-reduced-motion: no-preference) { .gas-map .run { animation: gasrun 1.5s linear infinite; } @keyframes gasrun { to { stroke-dashoffset: -16; } } }
+.gas-leg { margin: 6px 0 12px; } .gas-leg .gd, .gas-tbl .gd { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.gd.un { background: var(--s2); } .gd.mt { border: 1.6px solid var(--s2); }
+.gas-tbl table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.gas-tbl th { font-size: 9px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); text-align: right; padding: 4px 8px 6px; border-bottom: 1px solid var(--border); }
+.gas-tbl th:first-child, .gas-tbl td:first-child { text-align: left; padding-left: 0; }
+.gas-tbl td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; color: var(--text1); white-space: nowrap; }
+.gas-tbl td small { color: var(--text3); font-size: 10px; margin-left: 6px; } .gas-tbl tr:hover td { background: rgba(255,255,255,.025); }
+.gas-tbl .bar { display: block; width: 100%; min-width: 70px; height: 5px; border-radius: 3px; background: rgba(35,162,213,.14); } .gas-tbl .bar i { display: block; height: 100%; border-radius: 3px; background: var(--s1); }
+@media (max-width: 900px) { .gas-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .gas-tbl th:nth-child(n+4), .gas-tbl td:nth-child(n+4) { display: none; } .gas-tbl td small { display: block; margin: 1px 0 0; white-space: normal; } .gas-lead { font-size: 14px; } }
 .legend-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 9.5px; color: var(--text3); margin: -4px 0 8px; }
 .legend-row span { display: inline-flex; align-items: center; gap: 6px; }
 .legend-row i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
@@ -819,6 +844,19 @@ table.ht { width: 100%; border-collapse: collapse; }
         <h3><span><span class="g">◈</span>Salmon export price</span><small>NOK/kg, fresh farmed, weekly (SSB)</small></h3>
         <div class="chart" id="salmonChart" style="height:240px"></div>
         <p class="note" id="salmonCard"></p>
+      </div>
+      <div class="panel span12" id="gasPanel">
+        <h3><span><span class="g">⌁</span>Gas to Europe</span><small id="gasAsof">physical flows from Norway's fields, million Sm³ a day</small></h3>
+        <p class="gas-lead" id="gasLead"></p>
+        <div class="gas-grid">
+          <div class="gas-map" id="gasMap"><div class="empty">Loading the map …</div></div>
+          <div class="gas-side">
+            <div class="chart" id="gasChart" style="height:220px"><div class="empty">Loading …</div></div>
+            <div class="legend-row gas-leg"><span><i style="background:var(--s1)"></i>six landing points</span><span><i style="background:var(--s-muted)"></i>28-day median</span><span><b class="gd un"></b>drop over 15 %</span><span><b class="gd mt"></b>the same, in the maintenance months</span></div>
+            <div class="gas-tbl" id="gasTbl"></div>
+          </div>
+        </div>
+        <p class="note" id="gasNote"></p>
       </div>
     </div>
   </section>

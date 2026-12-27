@@ -153,7 +153,8 @@
   }
 
   /* lineChart(el, {series:[{key,label,color,data:[[x,y]],width,area,muted}], yFmt, xType:'time'|'num',
-       xTicks:[[v,label]], bands:[{y0,y1,color}], hLines:[{y,color,label}], endLabels, yDomain, tipFmt}) */
+       xTicks:[[v,label]], bands:[{y0,y1,color}], hLines:[{y,color,label}], endLabels, yDomain, tipFmt,
+       dots:[{x,y,color,hollow}], tipExtra: (x) => html}) */
   function lineChart(el, cfg) { mount(el, (e) => drawLineChart(e, cfg)); }
   function drawLineChart(el, cfg) {
     const W = el.clientWidth, H = el.clientHeight || 200;
@@ -217,6 +218,7 @@
       s += `<circle cx="${e.x}" cy="${e.y}" r="4" fill="${e.se.color}" stroke="#0b0f17" stroke-width="2"/>`;
       if (labelsOk) s += `<text x="${e.x + 8}" y="${e.y + 3.5}" fill="var(--text2)" font-size="10">${esc(e.se.label)} <tspan fill="var(--text1)">${esc(yf(e.v))}</tspan></text>`;
     }
+    for (const d of cfg.dots || []) s += `<circle cx="${xs(d.x)}" cy="${ys(d.y)}" r="4" fill="${d.hollow ? '#0b0f17' : d.color}" stroke="${d.hollow ? d.color : '#0b0f17'}" stroke-width="${d.hollow ? 1.8 : 2}"/>`;
     s += `<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--text3)" stroke-width="1" style="display:none"/>`;
     s += `<rect class="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/></svg>`;
     el.innerHTML = s;
@@ -237,6 +239,7 @@
         rows += trow(se.color, esc(cfg.tipFmt ? cfg.tipFmt(se, p[1]) : yf(p[1])), se.label);
       }
       if (snapX == null) return;
+      if (cfg.tipExtra) rows += cfg.tipExtra(xs.invert(snapX)) || '';
       xh.setAttribute('x1', snapX); xh.setAttribute('x2', snapX); xh.style.display = '';
       tipAt(el, `<div class="td">${esc(head)}</div>${rows}`, snapX * (r.width / W), (ev.clientY - r.top));
     };
@@ -2615,6 +2618,103 @@
     } catch (e) { $('#resChart').innerHTML = '<div class="empty">Reservoir data unavailable</div>'; }
   }
 
+  /* ═══ GAS TO EUROPE (T-91) ═══════════════════════════════════════════════
+     ENEXT source `entsog`: daily physical flows at the six Norwegian entry points ENTSOG publishes (World series gas.no.*,
+     mcm/d), api.world_gas_no_month (month to date ÷ 0.795 = all Norway, against Sodir) and api.world_gas_flow_drops (a day
+     over 15 % below its 28-day median). The pipelines are drawn from the fields' hubs along their real routes, simplified;
+     width = the last gas day's flow. Emden (Norpipe) has no ENTSOG data and is drawn dashed. */
+  const GAS_PTS = [
+    { id: 'stfergus', name: 'St Fergus', land: 'Scotland', at: [-1.83, 57.57], via: [[2.23, 59.57], [0.4, 58.7]], lab: [-8, -9, 'end'] },
+    { id: 'easington', name: 'Easington', land: 'England', at: [0.11, 53.65], via: [[6.95, 62.84], [3.6, 60.9], [1.91, 58.36], [1.25, 56.0]], lab: [-10, 2, 'end'] },
+    { id: 'zeebrugge', name: 'Zeebrugge', land: 'Belgium', at: [3.2, 51.33], via: [[4.84, 60.55], [3.0, 59.3], [2.15, 58.25], [2.85, 55.0], [2.95, 52.6]], lab: [11, 5, 'start'] },
+    { id: 'dunkerque', name: 'Dunkerque', land: 'France', at: [2.2, 51.03], via: [[2.47, 58.19], [2.25, 55.0], [2.2, 52.4]], lab: [-10, 4, 'end'] },
+    { id: 'dornum', name: 'Dornum', land: 'Germany', at: [7.4, 53.67], via: [[5.51, 59.28], [4.3, 57.6], [5.2, 55.6]], lab: [12, 3, 'start'] },
+    { id: 'balticpipe', name: 'Baltic Pipe', land: 'Denmark, on to Poland', at: [8.15, 55.65], via: [[4.75, 57.0], [6.0, 56.2]], lab: [12, -6, 'start'] },
+  ];
+  const GAS_HUBS = [['Nyhamna', 6.95, 62.84, 8, -4], ['Kollsnes', 4.84, 60.55, 9, 3], ['Kårstø', 5.51, 59.28, 9, 3], ['Ekofisk', 3.21, 56.55, 8, 3]];
+  let GASLAND = null;
+  async function renderGas() {
+    const ids = GAS_PTS.map((p) => 'gas.no.' + p.id);
+    let h, months, drops;
+    try {
+      [h, months, drops] = await Promise.all([history(['gas.no.out'].concat(ids), 430),
+        api('world_gas_no_month?order=month.desc&limit=16'),
+        api(`world_gas_flow_drops?series_id=eq.gas.no.out&obs_date=gte.${iso(addDays(new Date(), -400))}&order=obs_date.asc&select=obs_date,mcm_d,pct_vs_median,maintenance`)]);
+    } catch (e) { h = null; }
+    const out = (h && h['gas.no.out'] || []).filter((p) => isNum(p[1]));
+    if (out.length < 40) { $('#gasPanel').style.display = 'none'; return; }
+    const med28 = (pts, i) => { const w = pts.slice(Math.max(0, i - 28), i).map((p) => p[1]).sort((a, b) => a - b); return w.length < 20 ? null : d3.median(w); };
+    const last = out[out.length - 1];
+    $('#gasAsof').textContent = `physical flows, million Sm³ a day · gas day ${dLong(last[0])}`;
+
+    // the month so far, against the month before and against Sodir's own figure once it is out
+    const M = (months || []).slice().sort((a, b) => a.month < b.month ? 1 : -1), m0 = M[0], m1 = M[1];
+    const mon = (x) => pDate(x.month).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+    const sod = M.find((x) => isNum(x.sodir_mcm_d));
+    if (m0) {
+      const full = m0.days_in >= m0.days_in_month, d1 = m1 ? (m0.entsog_mcm_d / m1.entsog_mcm_d - 1) * 100 : null;
+      $('#gasLead').innerHTML = `${mon(m0)}${full ? '' : ' so far'}: <b>${fmt(m0.entsog_mcm_d, 0)}</b> million Sm³ a day at the six points, about <b>${fmt(m0.est_norway_mcm_d, 0)}</b> for all of Norway` +
+        `${isNum(d1) ? `, ${Math.abs(d1) < 1 ? 'level with' : `${fmt(Math.abs(d1), 0)} % ${d1 > 0 ? 'above' : 'below'}`} ${mon(m1)}` : ''}.` +
+        (sod ? ` Sodir's own figure for ${mon(sod)}: <b>${fmt(sod.sodir_mcm_d, 0)}</b>, against our ${fmt(sod.est_norway_mcm_d, 0)}.` : ' Sodir publishes the official figure about three weeks after a month ends.');
+    }
+
+    const yr = addDays(new Date(), -395), shown = out.filter((p) => p[0] >= yr);
+    const medS = out.map((p, i) => [p[0], med28(out, i)]).filter((p) => p[0] >= yr);
+    const dropBy = new Map((drops || []).map((d) => [d.obs_date, d]));
+    const nUn = (drops || []).filter((d) => !d.maintenance).length;
+    lineChart($('#gasChart'), { aria: 'Norwegian gas exports a day, last 13 months',
+      series: [{ key: 'm', label: '28-day median', color: 'var(--s-muted)', data: medS, muted: true, width: 1.4 },
+        { key: 'o', label: 'six points', color: 'var(--s1)', data: shown }],
+      yFmt: (v) => fmt(v, 0), tipFmt: (se, v) => fmt(v, 0) + ' mcm',
+      dots: (drops || []).filter((d) => pDate(d.obs_date) >= yr).map((d) => ({ x: pDate(d.obs_date), y: +d.mcm_d, color: 'var(--s2)', hollow: d.maintenance })),
+      tipExtra: (x) => { const d = dropBy.get(iso(x)); return d ? `<div class="tr"><b>${sgn(+d.pct_vs_median, 0, ' %')}</b><span>${d.maintenance ? 'a maintenance month' : 'outside the maintenance months'}</span></div>` : ''; } });
+
+    const now = GAS_PTS.map((p) => {
+      const s = (h['gas.no.' + p.id] || []).filter((x) => isNum(x[1])), n = s.length - 1;
+      return Object.assign({ v: n >= 0 ? s[n][1] : null, d: n >= 0 ? s[n][0] : null, med: n >= 0 ? med28(s, n) : null }, p);
+    });
+    const max = d3.max(now, (p) => p.v) || 1, sum = d3.sum(now, (p) => p.v || 0) || 1;
+    $('#gasTbl').innerHTML = `<table><thead><tr><th>Landing point</th><th>mcm a day</th><th>vs 28-day median</th><th>share</th><th></th></tr></thead><tbody>` +
+      now.slice().sort((a, b) => (b.v || 0) - (a.v || 0)).map((p) => `<tr data-p="${p.id}"><td>${esc(p.name)}<small>${esc(p.land)}</small></td><td>${fmt(p.v, 1)}</td>` +
+        `<td class="${isNum(p.med) && p.med > 1 ? cls(p.v / p.med - 1) : 'flat'}">${isNum(p.med) && p.med > 1 ? sgn((p.v / p.med - 1) * 100, 0, ' %') : '—'}</td><td>${fmt((p.v || 0) / sum * 100, 0)} %</td>` +
+        `<td><span class="bar"><i style="width:${((p.v || 0) / max * 100).toFixed(1)}%"></i></span></td></tr>`).join('') + '</tbody></table>';
+    $('#gasNote').innerHTML = `ENTSOG publishes each gas day the next morning, about three weeks before Sodir's month. These six points carry a steady 79.5 % of Norway's sales gas; Emden (Norpipe) has no data there and is drawn dashed. ` +
+      `${(drops || []).length} days in the last 13 months fell more than 15 % below their 28-day median, ${nUn} of them outside the maintenance months (May–June, August–September). The energy models use these flows for the months Sodir hasn't published.`;
+
+    try { if (!GASLAND) { const t = await (await fetch(ATLAS + 'land-50m.json')).json(); GASLAND = topojson.feature(t, t.objects.land); } } catch (e) { GASLAND = null; }
+    mount($('#gasMap'), (el) => drawGasMap(el, now));
+    const hl = (id, on) => { const g = $(`#gasMap g[data-p="${id}"]`); if (g) g.classList.toggle('hl', on); };
+    $$('#gasTbl tr[data-p]').forEach((tr) => { tr.addEventListener('pointerenter', () => hl(tr.dataset.p, true)); tr.addEventListener('pointerleave', () => hl(tr.dataset.p, false)); });
+  }
+  function drawGasMap(el, now) {
+    const W = Math.max(280, el.clientWidth), H = Math.round(Math.min(520, Math.max(380, W * 1.02)));
+    const box = { type: 'MultiPoint', coordinates: [[-4.6, 49.9], [13.6, 49.9], [-2.2, 63.3], [10.6, 63.3]] };
+    const pr = d3.geoConicConformal().rotate([-4.5, 0]).parallels([52, 62]).fitExtent([[0, 0], [W, H]], box).clipExtent([[-20, -20], [W + 20, H + 20]]);
+    const path = d3.geoPath(pr), curve = d3.line().curve(d3.curveCatmullRom.alpha(0.6));
+    const wOf = (v) => Math.max(1.2, (v || 0) * 0.085);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gas pipelines from Norway to six landing points, width by flow">`;
+    if (GASLAND) s += `<path class="land" d="${path(GASLAND)}"/>`;
+    const emden = [[3.21, 56.55], [4.6, 55.2], [6.4, 54.0], [7.1, 53.35]].map((c) => pr(c));
+    s += `<path class="none" d="${curve(emden)}"><title>Norpipe to Emden: ENTSOG has no data</title></path>`;
+    const poland = [[8.15, 55.65], [10.2, 55.4], [12.2, 55.2], [15.0, 54.15]].map((c) => pr(c));
+    s += `<path class="none" d="${curve(poland)}"><title>Baltic Pipe onward to Poland</title></path>`;
+    for (const p of now) {
+      const d = curve(p.via.concat([p.at]).map((c) => pr(c))), w = wOf(p.v);
+      s += `<g class="pt" data-p="${p.id}"><title>${esc(p.name)}: ${fmt(p.v, 1)} mcm a day</title><path class="pipe" d="${d}" stroke-width="${w.toFixed(1)}"/>`;
+      if (p.v > 1) s += `<path class="run" d="${d}" stroke-width="${Math.min(3.4, Math.max(1.4, w * 0.4)).toFixed(1)}"/>`;
+      s += '</g>';
+    }
+    for (const [n, lo, la, dx, dy] of GAS_HUBS) { const [x, y] = pr([lo, la]); s += `<circle cx="${x}" cy="${y}" r="2.6" fill="var(--text3)"/><text class="hub" x="${x + dx}" y="${y + dy}">${esc(n)}</text>`; }
+    for (const p of now) {
+      const [x, y] = pr(p.at), [dx, dy, an] = p.lab;
+      s += `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--s1)" stroke="#0a0f18" stroke-width="2"/>` +
+        `<text class="pv" x="${x + dx}" y="${y + dy}" text-anchor="${an}">${fmt(p.v, 0)}</text><text class="pn" x="${x + dx}" y="${y + dy + 13}" text-anchor="${an}">${esc(p.name)}</text>`;
+    }
+    const [ex, ey] = pr([7.1, 53.35]);
+    s += `<text class="hub" x="${ex + 6}" y="${ey + 24}">Emden: no data</text></svg>`;
+    el.innerHTML = s;
+  }
+
   /* ── health ── */
   // shared rule (assets/intel.js): late after ~2 missed cycles, stale past stale_after_min, failing
   function healthState(x, now) { return INTEL.sourceHealth(x, now).state; }
@@ -2781,6 +2881,7 @@
     lazy('shipping', renderTankers);
     lazy('companies', renderCompanies);
     lazy('norway', renderSalmonCard);
+    lazy('gasPanel', renderGas);
     lazy('headlines', renderHeadlines);
     // live refresh: the pipeline runs every 15 min — re-read every 5 while visible, and at once when a
     // backgrounded tab comes back (it used to wait for the next tick, showing hours-old data meanwhile)
