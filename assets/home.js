@@ -70,14 +70,14 @@
   })();
 
   /* ── What comes next: reports, ex-dates, central banks and statistics, on one line of days ── */
-  Promise.all([all, radar, G(`dividend_calendar?ex_date=gte.${osloDay}&ticker=not.is.null&select=isin,ticker,ex_date,amount_nok,event_yield_pct&order=ex_date.asc&limit=14`), G('world_calendar_upcoming?limit=24'), G('model_latest?variant=eq.guided&select=isin,ticker,years')]).then(([rows, rd, dv, cal]) => {
+  Promise.all([all, radar, G(`dividend_calendar?ex_date=gte.${osloDay}&ticker=not.is.null&select=isin,ticker,ex_date,amount_nok,event_yield_pct&order=ex_date.asc&limit=14`), G('world_calendar_upcoming?order=event_date.asc&limit=40'), G('model_latest?variant=eq.guided&select=isin,ticker,years')]).then(([rows, rd, dv, cal]) => {
     const E = [], N = 52;
     const by = new Map(); for (const r of rows || []) if (r.next_report && dn(r.next_report) - T0 <= N && dn(r.next_report) >= T0) { if (!by.has(r.next_report)) by.set(r.next_report, []); by.get(r.next_report).push(r); }
     const flag = new Map((rd || []).map((r) => [r.isin, +r.risk_points]));
     for (const [d, a] of by) { a.sort((x, y) => (+y.mcap_mnok || 0) - (+x.mcap_mnok || 0));
       E.push({ d, k: 'rep', w: a.reduce((t, r) => t + (+r.mcap_mnok || 0), 0) + (a.some((r) => flag.get(r.isin) > 0) ? 3e5 : 0), n: a.length, h: `${a.length === 1 ? 'Report' : `${a.length} reports`}: ${a.slice(0, a.length > 4 ? 4 : 5).map((r) => `<a href="dossier.html?isin=${encodeURIComponent(r.isin)}"${flag.get(r.isin) > 0 ? ' class="fl" title="flagged by the radar"' : ''}>${esc(r.ticker)}</a>`).join(', ')}${a.length > 5 ? ` and ${a.length - 4} more` : ''}` }); }
     for (const x of (dv || []).filter((q) => dn(q.ex_date) - T0 <= N)) E.push({ d: x.ex_date, k: 'div', w: 2e4, h: `<a href="dossier.html?isin=${encodeURIComponent(x.isin)}">${esc(x.ticker)}</a> goes ex-dividend, NOK ${num(x.amount_nok, 2)}${fin(x.event_yield_pct) ? ` (${num(x.event_yield_pct, 1)} %)` : ''}` });
-    const nm = { 'no.nb': 'Norges Bank’s rate decision', 'us.fomc': 'The Fed’s rate decision', 'ea.ecb': 'The ECB’s rate decision', 'no.cpi': 'Norwegian inflation', 'no.gdp': 'Norwegian GDP', 'us.cpi': 'US inflation', 'us.nfp': 'US payrolls', 'us.empsit': 'US payrolls' };
+    const nm = { 'no.nb': 'Norges Bank’s rate decision', 'us.fomc': 'The Fed’s rate decision', 'ea.ecb': 'The ECB’s rate decision', 'no.cpi': 'Norwegian inflation', 'no.gdp': 'Norwegian GDP', 'us.cpi': 'US inflation', 'us.payrolls': 'The US jobs report' };
     for (const x of cal || []) if (nm[x.code] && dn(x.event_date) - T0 <= N) E.push({ d: x.event_date, k: 'cb', w: x.code === 'no.nb' ? 9e5 : 4e5, h: `<a href="world.html#central-banks">${nm[x.code]}</a>${x.oslo_time ? ` at ${esc(x.oslo_time)}` : ''}` });
     if (!E.length) { $('next').hidden = true; return; }
     // the heaviest dates, then in order: a line of days with every report day as a bar, and the list under it
