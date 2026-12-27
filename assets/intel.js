@@ -36,15 +36,32 @@
    prefers-reduced-motion): ambient grid/scanline layer with scroll parallax,
    staggered .panel/.kpi-strip/.sec-head reveal, market-mood accent tinting.
 
-   Nav injection: on DOMContentLoaded a <nav class="site-nav"> linking every
-   page is rendered into the element marked [data-intel-nav] (place one inside
-   the page topbar). If no mount exists, nav injection is skipped — pages
+   Nav injection: on DOMContentLoaded a <nav class="site-nav"> with the main
+   pages and an All pages panel (PAGES) is rendered into the element marked
+   [data-intel-nav] (place one inside the page topbar). If no mount exists, nav injection is skipped — pages
    opt in explicitly. Current page gets .active.
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
 
   const API = 'https://api.slensvik.com';
+
+  /* ── the site's pages: one list for the nav (top: always a link), the All pages panel and ⌘K. Unlisted pages stay out. ── */
+  const PAGES = [
+    { href: 'index.html',       label: 'Terminal',    glyph: '◇', group: 'Oslo stocks', top: true, note: 'Front page: what changed, the market today, what comes next' },
+    { href: 'radar.html',       label: 'Radar',       glyph: '▣', group: 'Oslo stocks', top: true, note: 'Which coming reports are set up to disappoint, and our models against the price' },
+    { href: 'dossier.html',     label: 'Dossier',     glyph: '◈', group: 'Oslo stocks', top: true, note: 'One company: its next report, model, price, peers and news' },
+    { href: 'portfolio.html',   label: 'Portfolio',   glyph: '▤', group: 'Oslo stocks', top: true, note: 'Your holdings live, their risk and every dividend' },
+    { href: 'dark.html',        label: 'Dark pool',   glyph: '◍', group: 'Oslo stocks', note: 'Every off-book print of the last 90 days' },
+    { href: 'galton.html',      label: 'Galton',      glyph: '◆', group: 'Oslo stocks', note: 'A weekly long-short book, live since May' },
+    { href: 'world.html',       label: 'World',       glyph: '⊕', group: 'World and rates', top: true, note: 'Markets, central banks, conflict, shipping and Norway, on a globe' },
+    { href: 'banks.html',       label: 'Banks',       glyph: '◧', group: 'World and rates', top: true, note: 'Every Nordic bank: results, capital, models and prices' },
+    { href: 'playbooks.html',   label: 'Playbooks',   glyph: '☷', group: 'World and rates', note: 'What can be seen in each industry before the companies report' },
+    { href: 'fastrente.html',   label: 'Fastrente',   glyph: '▥', group: 'World and rates', note: 'Should you lock your student-loan rate this time?' },
+    { href: 'learn.html',       label: 'Learn',       glyph: '✦', group: 'Lab', note: 'Courses on models you can take apart' },
+    { href: 'marketmaker.html', label: 'MarketMaker', glyph: '⧉', group: 'Lab', note: 'Option quotes on Deribit; the monitor is parked' },
+    { href: 'traffic.html',     label: 'Traffic',     glyph: '◉', group: 'Lab', note: 'Who reads the site' },
+  ];
 
   /* ── density mode (COMFORT ⇄ COMPACT) ──────────────────────────────────
      Applied immediately (intel.js loads synchronously before first paint)
@@ -76,6 +93,15 @@
       return await r.json();
     } catch (e) { return null; }
   }
+
+  // one request per path and page load: sections that read the same table share it. A failure is not kept.
+  const ONCE = new Map();
+  function once(path) {
+    if (!ONCE.has(path)) ONCE.set(path, safeGet(path).then((r) => { if (r == null) ONCE.delete(path); return r; }));
+    return ONCE.get(path);
+  }
+  // every listed stock, one row each (ENEXT sql/stock_overview.sql). Always all rows and columns: a filter on the view is slower.
+  const overview = () => once('stock_overview?select=*');
 
   /* ── formatters (nb-NO conventions, em-dash for missing) ── */
   const fmtNum = (v, dp = 2) =>
@@ -252,21 +278,17 @@
 
   /* ═══ ⌘K COMMAND PALETTE ═══════════════════════════════════════════════ */
 
-  const K_PAGES = [
-    { kind: 'page', glyph: '▣', tick: 'RADAR',       name: 'Radar — dark-flow conviction shortlist',    href: 'radar.html' },
-    { kind: 'page', glyph: '▤', tick: 'PORTFOLIO',   name: 'Portfolio tracker — holdings & signals',    href: 'portfolio.html' },
-    { kind: 'page', glyph: '◆', tick: 'GALTON',      name: 'Galton strategy — weekly long/short book',  href: 'galton.html' },
-    { kind: 'page', glyph: '◈', tick: 'DOSSIER',     name: 'Company intelligence dossier',              href: 'dossier.html' },
-    { kind: 'page', glyph: '⧉', tick: 'MARKETMAKER', name: 'Deribit options market maker',              href: 'marketmaker.html' },
-    { kind: 'page', glyph: '⊕', tick: 'WORLD',       name: 'World intelligence — markets, rates, conflict, shipping, sanctions', href: 'world.html' },
-    { kind: 'page', glyph: '▥', tick: 'FASTRENTE',   name: 'Fixed-rate mortgage strategy',              href: 'fastrente.html' },
-    { kind: 'page', glyph: '☷', tick: 'PLAYBOOKS',   name: 'Industry playbooks — every observable per industry, its latest reading, lead and test', href: 'playbooks.html' },
-    { kind: 'page', glyph: '◧', tick: 'BANKS',       name: 'Norwegian banks — credit-stress ladder, exposures, capital', href: 'banks.html' },
-    { kind: 'page', glyph: '✦', tick: 'LEARN',       name: 'Learn — courses and interactive case studies on bank data', href: 'learn.html' },
-    { kind: 'page', glyph: '✦', tick: 'ML COURSE',   name: 'Machine learning on bank data — Monte Carlo, OLS learning, a neural network', href: 'learn-ml.html' },
-    { kind: 'page', glyph: '◇', tick: 'TERMINAL',    name: 'Front page — instrument gateway',           href: 'index.html' },
-    { kind: 'page', glyph: '◉', tick: 'TRAFFIC',     name: 'Site traffic — visits, pages, hours, referrers, countries', href: 'traffic.html' },
-  ];
+  const K_PAGES = PAGES.map((p) => ({ kind: 'page', glyph: p.glyph, tick: p.label.toUpperCase(), name: p.note, href: p.href }))
+    .concat([{ kind: 'page', glyph: '✦', tick: 'ML COURSE', name: 'Machine learning on bank data: Monte Carlo, OLS, a neural network', href: 'learn-ml.html' }]);
+
+  // the last companies opened on this browser (dossier.html calls INTEL.recent(isin))
+  const RECENT = 'intel.recent.v1';
+  function recent(add) {
+    let a = [];
+    try { a = JSON.parse(localStorage.getItem(RECENT) || '[]').filter((x) => typeof x === 'string'); } catch (e) { a = []; }
+    if (add) { a = [add, ...a.filter((x) => x !== add)].slice(0, 8); try { localStorage.setItem(RECENT, JSON.stringify(a)); } catch (e) { /* private mode */ } }
+    return a;
+  }
 
   let kEl = null, kInput = null, kList = null, kItems = [], kSel = 0,
       kTickers = null, kPrevFocus = null;
@@ -318,7 +340,8 @@
     const pool = [...K_PAGES, ...(kTickers || [])];
     let rows;
     if (!q) {
-      rows = [...K_PAGES.slice(0, 6), ...(kTickers || []).slice(0, 6)];
+      const seen = recent().map((isin) => (kTickers || []).find((t) => t.isin === isin)).filter(Boolean).map((t) => Object.assign({}, t, { kind: 'recent' }));
+      rows = [...seen.slice(0, 6), ...K_PAGES.slice(0, 12 - Math.min(6, seen.length))];
     } else {
       rows = pool
         .map(it => ({ it, s: Math.max(kScore(q, it.tick) * 1.2, kScore(q, it.name), kScore(q, it.isin || '')) }))
@@ -433,49 +456,68 @@
   });
 
   /* ── site nav ── */
-  const NAV_PAGES = [
-    { href: 'index.html',        label: 'Terminal' },
-    { href: 'radar.html',        label: 'Radar' },
-    { href: 'dark.html',         label: 'Dark pool' },
-    { href: 'portfolio.html',    label: 'Portfolio' },
-    { href: 'galton.html',       label: 'Galton' },
-    { href: 'marketmaker.html',  label: 'MarketMaker' },
-    { href: 'dossier.html',     label: 'Dossier' },
-    { href: 'world.html',       label: 'World' },
-    { href: 'playbooks.html',   label: 'Playbooks' },
-    { href: 'banks.html',       label: 'Banks' },
-    { href: 'fastrente.html',    label: 'Fastrente' },
-    { href: 'learn.html',        label: 'Learn' },
-    { href: 'traffic.html',      label: 'Traffic' },
-  ];
+  /* The nav: the pages used most as links, everything else one click away in the All pages panel (2026-12-27; it had grown to
+     thirteen links and wrapped onto a second line). The page you are on is always in the row. The panel hangs on <body>:
+     the topbars have a backdrop-filter, which would trap a fixed child inside them. */
+  let panel = null, panelBtn = null;
+  const isMac = /Mac|iP(hone|ad|od)/i.test(navigator.platform || '');
+  const herePage = () => {
+    const f = location.pathname.split('/').pop() || 'index.html';
+    return f.startsWith('learn-') ? 'learn.html' : f === 'marketmaker-sim.html' ? 'marketmaker.html' : f;
+  };
+  function buildPanel() {
+    const here = herePage();
+    panel = document.createElement('div');
+    panel.className = 'sn-panel'; panel.id = 'snPanel'; panel.hidden = true;
+    panel.innerHTML = `<div class="sn-sheet" role="dialog" aria-label="All pages">
+      <div class="sn-cols">${[...new Set(PAGES.map((p) => p.group))].map((g) => `<section><h3>${g}</h3>
+        ${PAGES.filter((p) => p.group === g).map((p) => `<a class="sn-card${p.href === here ? ' active' : ''}" href="${p.href}"${p.href === here ? ' aria-current="page"' : ''}>
+          <i aria-hidden="true">${p.glyph}</i><b>${p.label}</b><span>${p.note}</span></a>`).join('')}</section>`).join('')}</div>
+      <div class="sn-foot"><button type="button" class="sn-find">⌕ Find a company or page <kbd>${isMac ? '⌘K' : 'Ctrl K'}</kbd></button>
+        <button type="button" class="sn-density" aria-pressed="${density === 'compact'}" title="Toggle reading density (compact ⇄ comfort)">${density === 'compact' ? 'COMPACT' : 'COMFORT'}</button>
+        <button type="button" class="sn-close">Close</button></div></div>`;
+    document.body.appendChild(panel);
+    panel.querySelector('.sn-find').addEventListener('click', () => { closePanel(); openPalette(); });
+    panel.querySelector('.sn-density').addEventListener('click', toggleDensity);
+    panel.querySelector('.sn-close').addEventListener('click', () => closePanel(true));
+    panel.addEventListener('mousedown', (e) => { if (e.target === panel) closePanel(); });
+    panel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); closePanel(true); return; }
+      if (e.key !== 'Tab') return;                              // keep the keyboard inside while it is open
+      const f = [...panel.querySelectorAll('a, button')], a = document.activeElement;
+      if (e.shiftKey && a === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+  }
+  function openPanel(btn, viaKeyboard) {
+    if (!panel) buildPanel();
+    panelBtn = btn;
+    const r = btn.getBoundingClientRect();
+    panel.style.setProperty('--sn-top', Math.max(8, Math.min(r.bottom + 10, innerHeight - 220)) + 'px');
+    panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    if (viaKeyboard) panel.querySelector('a').focus();
+  }
+  function closePanel(refocus) {
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    if (panelBtn) { panelBtn.setAttribute('aria-expanded', 'false'); if (refocus) panelBtn.focus(); }
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel && !panel.hidden) closePanel(true); });
 
   function injectNav() {
     const mount = document.querySelector('[data-intel-nav]');
     if (!mount) return;
-    const here = (location.pathname.split('/').pop() || 'index.html');
+    const here = herePage();
     const nav = document.createElement('nav');
     nav.className = 'site-nav';
     nav.setAttribute('aria-label', 'Site');
-    nav.innerHTML = NAV_PAGES.map(p =>
-      `<a class="sn-link${p.href === here || (p.href === 'learn.html' && here.startsWith('learn-')) ? ' active' : ''}" href="${p.href}">${p.label}</a>`
-    ).join('');
-    // ⌘K affordance chip
-    const k = document.createElement('button');
-    k.type = 'button';
-    k.className = 'sn-klaunch';
-    k.title = 'Command palette — search tickers & pages';
-    k.textContent = /Mac/i.test(navigator.platform || '') ? '⌘K' : 'CTRL K';
-    k.addEventListener('click', openPalette);
-    nav.appendChild(k);
-    // density toggle chip (COMFORT ⇄ COMPACT)
-    const d = document.createElement('button');
-    d.type = 'button';
-    d.className = 'sn-density';
-    d.title = 'Toggle reading density (compact ⇄ comfort)';
-    d.setAttribute('aria-pressed', density === 'compact' ? 'true' : 'false');
-    d.textContent = density === 'compact' ? 'COMPACT' : 'COMFORT';
-    d.addEventListener('click', toggleDensity);
-    nav.appendChild(d);
+    nav.innerHTML = PAGES.filter((p) => p.top || p.href === here).map((p) =>
+      `<a class="sn-link${p.href === here ? ' active' : ''}" href="${p.href}"${p.href === here ? ' aria-current="page"' : ''}>${p.label}</a>`).join('') +
+      `<button type="button" class="sn-all" aria-haspopup="dialog" aria-expanded="false" aria-controls="snPanel"><i aria-hidden="true"></i>All pages</button>` +
+      `<button type="button" class="sn-klaunch" title="Find a company or page">${isMac ? '⌘K' : 'CTRL K'}</button>`;
+    const all = nav.querySelector('.sn-all');
+    all.addEventListener('click', (e) => { if (panel && !panel.hidden) closePanel(); else openPanel(all, e.detail === 0); });
+    nav.querySelector('.sn-klaunch').addEventListener('click', openPalette);
     mount.replaceChildren(nav);
   }
 
@@ -750,7 +792,7 @@
 
   // injectNav is exposed so pages that render their shell via JS (fastrente)
   // can re-run nav injection after the [data-intel-nav] mount appears.
-  window.INTEL = { API, safeGet, fmtNum, fmtPct, fmtNOK, fmtCompact, dossierHref, selskapHref,
+  window.INTEL = { API, PAGES, safeGet, once, overview, recent, fmtNum, fmtPct, fmtNOK, fmtCompact, dossierHref, selskapHref,
                    tkLink, chartDefaults, injectNav, liveNumber, openPalette,
                    toggleDensity, mood,
                    analystRead, finHealth, healthBand,

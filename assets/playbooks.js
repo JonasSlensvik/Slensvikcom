@@ -1,15 +1,24 @@
-/* Industry playbooks (ENEXT T-60, 2026-12-19): one panel per industry in focus that lists every observable we hold,
-   its latest reading and date, the lead it is supposed to give, its test status and a link to where it is drawn.
-   The vision's open-data terminal had these on four pages (world, banks, radar, dossier); this is the index.
-   Status words: untested · in sample (tested on history, see the note) · live (a frozen call that the next reports grade)
-   · not collected (a backlog task, nothing to read yet). Every new intel task adds its line here (vision.md).
+/* Industry playbooks (ENEXT T-60, 2026-12-19; shared with the dossier since 2026-12-27, T-100): one list per industry in
+   focus of every observable we hold, its latest reading and date, the lead it is supposed to give, its test status and a
+   link to where it is drawn. Two readers of the same BOOKS:
+     playbooks.html   every industry, as tables (renders itself when #pbBooks is on the page)
+     dossier.html     "Seen from Outside": PLAYBOOKS.panel(el, { ticker, isin, industry }) shows the company's industry, with
+                      the company's own reading where a table has one
+   Status words: untested · in sample (tested on history, the result is in the line) · live (a frozen call that the next
+   reports grade). Every new intel task adds its line to BOOKS (ENEXT docs/vision.md).
+
+   A line: name, src (what is measured), lead (what it should tell us early), status + test, note = the ENEXT docs/notes file
+   behind the test (the repo is private, so not linked), href (where it is drawn), read(ctx) → { v: reading html, d: date } or
+   null. ctx is undefined on the playbooks page and { ticker, isin } on a dossier; a line that then returns null is left out.
+   only: tickers the line is about (others skip it); page: true = the playbooks page only.
    Data: api.world_snapshot (latest per World series), api.bank_*, api.shipping_guidance, api.world_chokepoint_snapshot,
-   api.report_texts, api.nowcast_latest, api.ships_now, data/shipping/q4-2026-nowcast.json. Each row fetches on its own,
-   so one failing table blanks one line, not the page. */
+   api.world_gas_no_month, api.report_texts, api.nowcast_latest, api.model_latest, api.airline_month, api.natpool_key,
+   data/shipping/q4-2026-nowcast.json. Each line fetches on its own, so one failing table blanks one line, not the page. */
 (() => {
+  'use strict';
   const API = 'https://api.slensvik.com';
-  const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const enc = encodeURIComponent;
   const get = async (path) => {
     try { const r = await fetch(`${API}/${path}`, { headers: { Accept: 'application/json' } }); return r.ok ? r.json() : null; }
     catch (e) { return null; }
@@ -21,66 +30,103 @@
     } catch (e) { return null; }
   };
   const nf = (v, dp = 0) => (v == null || isNaN(v)) ? '—'
-    : (+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace(/,/g, ' ');
-  const sgn = (v, dp = 1, u = '%') => (v == null || isNaN(v)) ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dp) + u;
+    : (+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace(/,/g, ' ').replace('-', '−');
+  const sgn = (v, dp = 1, u = ' %') => (v == null || isNaN(v)) ? '—' : (+v > 0 ? '+' : +v < 0 ? '−' : '±') + Math.abs(+v).toFixed(dp) + u;
   const day = (d) => d ? String(d).slice(0, 10) : '—';
+  const monthName = (d) => new Date(String(d).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
 
   // the World series we quote, fetched in one request
-  const SERIES = ['cr.no.bankrupt', 'cr.no.ecl_banks_s3', 'cr.no.gjr_card_revolving', 'cr.no.brreg_konkurs_mtd', 'cr.no.brreg_konkurs_mtd_yoy',
-    'db.kred.fv_to_book', 'db.b2i.erc', 'db.acr.invested', 'nor.salmon', 'sh.bwet', 'sh.bdry', 'cmd.brent', 'pwr.no2', 'tr.no.alumina_imp_br'];
+  const SERIES = ['cr.no.bankrupt', 'cr.no.brreg_konkurs_mtd', 'cr.no.brreg_konkurs_mtd_yoy', 'cr.no.frn_senior_new', 'cr.no.frn_covered_new',
+    'db.kred.fv_to_book', 'db.b2i.erc', 'db.acr.invested', 'nor.salmon', 'sh.bwet', 'cmd.brent', 'cmd.ttf', 'pwr.no2', 'cmd.lme_al3m', 'cmd.alprem_eu',
+    'tr.no.alumina_imp_br', 'tr.no.alu_exp_total', 'prod.no.ncs', 'prod.no.eqnr', 'prod.no.akrbp', 'prod.no.var', 'prod.no.okea', 'prod.no.dno'];
   let SNAP = null;
-  const snap = async () => {
-    if (!SNAP) SNAP = get(`world_snapshot?series_id=in.(${SERIES.join(',')})&select=series_id,last_date,last,chg_1m,chg_1y`)
-      .then((rs) => Object.fromEntries((rs || []).map((r) => [r.series_id, r])));
-    return SNAP;
-  };
+  const snap = () => SNAP || (SNAP = get(`world_snapshot?series_id=in.(${SERIES.join(',')})&select=series_id,last_date,last,chg_1m,chg_1y`)
+    .then((rs) => Object.fromEntries((rs || []).map((r) => [r.series_id, r]))));
   const series = (id, fmt) => async () => {
-    const r = (await snap())[id]; if (!r) return null;
-    return { v: fmt(r), d: r.last_date };
+    const r = (await snap())[id]; return r ? { v: fmt(r), d: r.last_date } : null;
   };
   let FROZEN = null;
   const frozen = () => FROZEN || (FROZEN = fetch('data/shipping/q4-2026-nowcast.json?v=20261216').then((r) => r.ok ? r.json() : null).catch(() => null));
+  let MODELS = null;
+  const models = () => MODELS || (MODELS = get('model_latest?variant=eq.guided&select=ticker,variant,asof_date,years').then((r) => r || []));
 
-  /* ── the playbooks ───────────────────────────────────────────────────────────────────────────────────────────────
-     Each line: name, what is measured (src), note = the ENEXT docs/notes file behind the test (the repo is private, so not linked),
-     , lead (what it should tell us early), status + the test behind it,
-     where it is drawn (href), and read() → { v: reading html, d: date } or null. */
+  // "EPS 6.84 against 6.72": a company's next frozen quarter from its nowcast card
+  const nowcast = (variant) => async (ctx) => {
+    if (!ctx) return null;
+    const r = await get(`nowcast_latest?ticker=eq.${enc(ctx.ticker)}&variant=eq.${variant}&eps_mid=not.is.null&select=period,fiscal_year,eps_mid,consensus_eps,surprise_pct,asof_date&order=fiscal_year.asc,period.asc`);
+    const today = new Date().toISOString().slice(0, 10);
+    const x = (r || []).filter((q) => day(q.asof_date) >= new Date(Date.now() - 4 * 864e5).toISOString().slice(0, 10))[0] || (r || []).slice(-1)[0];
+    if (!x) return null;
+    return { v: `${nf(x.eps_mid, 2)} NOK <small>${esc(x.period)} ${x.fiscal_year}${x.consensus_eps != null ? ` · consensus ${nf(x.consensus_eps, 2)} · ${sgn(x.surprise_pct)}` : ''}</small>`, d: x.asof_date || today };
+  };
+  // the companies of a book whose model covers next year, each against consensus
+  const modelLine = (tickers) => async () => {
+    const m = (await models()).filter((x) => tickers.includes(x.ticker)); if (!m.length) return null;
+    const g = m.map((x) => { const y = (x.years || []).slice(-1)[0] || {}; return { t: x.ticker, fy: y.fy, g: y.consensus_eps > 0 ? (y.eps / y.consensus_eps - 1) * 100 : null }; }).filter((x) => x.g != null);
+    if (!g.length) return null;
+    return { v: `${g.slice(0, 4).map((x) => `${esc(x.t)} ${sgn(x.g, 0)}`).join(' · ')} <small>FY${g[0].fy} EPS against consensus</small>`, d: m[0].asof_date };
+  };
+
+  const TANKERS = ['FRO', 'OET', 'HAFNI', 'CMBTO', 'BWLPG'];
+  const PETRO = ['EQNR', 'AKRBP', 'VAR', 'OKEA', 'DNO'];
+
+  /* ── the playbooks ─────────────────────────────────────────────────────────────────────────────────────────────── */
   const BOOKS = [
     { id: 'banks', name: 'Banks', glyph: '◧', tickers: 'DNB · SB1 banks · SPOL · MING · INSTA · KRAB · Nordic consumer lenders',
+      match: (c) => /^Banks/.test(c.industry || '') || ['B2I', 'ACR'].includes(c.ticker),
       drives: 'Net interest income (rates × repricing lag), credit losses, funding cost, bad-loan sales.',
       lines: [
-        { name: 'Credit-stress ladder', src: 'SSB, Finanstilsynet, Norges Bank lending survey, gjeldsregisteret · World source credit',
+        { name: 'Bank EPS nowcast', src: 'Our quarter cards: interest income from the policy rate with the repricing lag, fees, losses (api.nowcast_latest)',
+          lead: 'EPS against consensus before the report', status: 'live',
+          test: 'Q4 2026 is graded on the reports, both timings (T-36)', href: 'banks.html#banks',
+          read: async (ctx) => {
+            if (ctx) return nowcast('guided')(ctx);
+            const r = await get('nowcast_latest?variant=eq.guided&surprise_pct=not.is.null&select=ticker,asof_date,surprise_pct,segments&limit=200');
+            const b = (r || []).filter((x) => (x.segments || []).some((s) => s.key === 'NII'));
+            if (!b.length) return null; const s = b.map((x) => +x.surprise_pct).sort((a, z) => a - z);
+            return { v: `${new Set(b.map((x) => x.ticker)).size} banks <small>median ${sgn(s[Math.floor(s.length / 2)])} against consensus</small>`, d: b[0].asof_date };
+          } },
+        { name: 'Rate notices', src: 'The banks’ own NewsWeb rate-change notices (api.bank_rate_notices)',
+          lead: 'Next quarter’s interest income: a change reaches existing loans about 67 days later', status: 'live',
+          test: 'Pass-through 0.95–1.06× in every bank (T-22); the bank cards use the lag, graded on Q4 2026 (T-36)',
+          note: 'T-36-bank-nowcast-repricing-dates.md', href: 'banks.html#pricing',
+          read: async (ctx) => {
+            const r = await get(`bank_rate_notices?${ctx ? `ticker=eq.${enc(ctx.ticker)}&` : ''}select=ticker,product,change_bp,effective_existing,published_at&order=published_at.desc&limit=1`);
+            if (!r || !r[0]) return null; const x = r[0];
+            return { v: `${ctx ? '' : esc(x.ticker) + ' '}${esc(x.product)} ${sgn(x.change_bp, 0, ' bp')}${ctx && x.effective_existing ? ` <small>existing loans from ${day(x.effective_existing)}</small>` : ''}`, d: x.published_at };
+          } },
+        { name: 'Posted prices', src: 'Finansportalen’s posted loan and deposit rates, daily (api.bank_pricing_changes)',
+          lead: 'Who moves first and by how much, before the notice or the report', status: 'untested',
+          test: 'The record began 29 Oct 2026, too short to test', href: 'banks.html#pricing',
+          read: async (ctx) => {
+            const f = ctx ? `ticker=eq.${enc(ctx.ticker)}&` : '';
+            const r = await get(`bank_pricing_changes?${f}select=obs_date,ticker,kind,change&order=obs_date.desc&limit=1`);
+            if (!r || !r[0]) return null; const x = r[0];
+            const n = await count(`bank_pricing_changes?${f}obs_date=gte.${new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)}`);
+            return { v: `${nf(n)} change${n === 1 ? '' : 's'} in 30 days <small>last${ctx ? '' : ' ' + esc(x.ticker)} ${esc(x.kind)} ${sgn(x.change, 2, ' pp')}</small>`, d: x.obs_date };
+          } },
+        { name: 'Credit-stress ladder', src: 'SSB, Finanstilsynet, Norges Bank’s lending survey, the debt register (World source credit)',
           lead: 'Stress climbing from households to firms before banks book it', status: 'in sample',
-          test: 'No lead on the listed banks’ own losses (T-32)', note: 'T-32-credit-losses-do-the-new-series-lead-the.md',
+          test: 'No lead on the listed banks’ own losses (T-32): context', note: 'T-32-credit-losses-do-the-new-series-lead-the.md',
           href: 'banks.html#ladder',
           read: series('cr.no.bankrupt', (r) => `${nf(r.last)} bankruptcies <small>SSB month · ${sgn(r.chg_1y)} y/y</small>`) },
-        { name: 'Brreg bankruptcies', src: 'Enhetsregisteret, new konkurs flags by konkursdato · World source brreg',
-          lead: 'SSB’s monthly count 8–11 days early, up to 5 weeks on the month’s first days', status: 'in sample',
+        { name: 'Bankruptcies, daily', src: 'Brønnøysund’s register, by the date the court opened the case (World source brreg)',
+          lead: 'SSB’s monthly count 8–11 days early', status: 'in sample',
           test: 'Matches SSB within 0–3 % in 11 of 12 months (T-42)', note: 'T-42-brreg-insolvency.md',
           href: 'banks.html#ladder',
           read: async () => {
             const s = await snap(), m = s['cr.no.brreg_konkurs_mtd'], y = s['cr.no.brreg_konkurs_mtd_yoy']; if (!m) return null;
             return { v: `${nf(m.last)} so far this month <small>${y ? sgn(y.last) + ' vs last year' : ''}</small>`, d: m.last_date };
           } },
-        { name: 'Rate notices', src: 'The banks’ own NewsWeb rate-change notices (api.bank_rate_notices)',
-          lead: 'Next quarter’s NII: the change reprices loans ~67 days later', status: 'live',
-          test: 'Pass-through 0.95–1.06× in every bank (T-22); the bank cards use the lag, graded on Q4 2026 (T-36)',
-          note: 'T-36-bank-nowcast-repricing-dates.md', href: 'banks.html#pricing',
+        { name: 'Funding gauge', src: 'What Norwegian banks pay over 3-month NIBOR on new bonds, median of the month (ESMA FIRDS)',
+          lead: 'Funding cost before it shows in the margin', status: 'in sample',
+          test: 'Went from 50 to 112 bp in 2021–23, but no margin squeeze followed (T-44)', note: 'T-44-bank-funding-frn-spreads-at-issue-from-e.md',
+          href: 'banks.html#ladder',
           read: async () => {
-            const r = await get('bank_rate_notices?select=ticker,product,change_bp,published_at&order=published_at.desc&limit=1');
-            if (!r || !r[0]) return null; const x = r[0];
-            return { v: `${esc(x.ticker)} ${esc(x.product)} ${sgn(x.change_bp, 0, ' bp')}`, d: x.published_at };
+            const s = await snap(), a = s['cr.no.frn_senior_new'], b = s['cr.no.frn_covered_new']; if (!a) return null;
+            return { v: `${nf(a.last)} bp senior <small>${b ? `${nf(b.last)} bp covered · ` : ''}${sgn(a.chg_1y, 0, ' bp')} in a year</small>`, d: a.last_date };
           } },
-        { name: 'Posted prices, repricing', src: 'Finansportalen’s posted loan and deposit rates, daily (api.bank_pricing_changes)',
-          lead: 'Who moves first and by how much, before the notice or the report', status: 'untested',
-          test: 'Record began 29 Oct 2026, too short', href: 'banks.html#pricing',
-          read: async () => {
-            const r = await get('bank_pricing_changes?select=obs_date,ticker,kind,change&order=obs_date.desc&limit=1');
-            if (!r || !r[0]) return null; const x = r[0];
-            const n = await count(`bank_pricing_changes?obs_date=gte.${new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)}`);
-            return { v: `${nf(n)} changes in 30 days <small>last ${esc(x.ticker)} ${esc(x.kind)} ${sgn(x.change, 2, ' pp')}</small>`, d: x.obs_date };
-          } },
-        { name: 'Bad-loan sales (incl. Nordic consumer lenders)', src: 'Stage 3 down >10 % q/q with the allowance down, from the reports (api.bank_npl_sale)',
+        { name: 'Bad-loan sales', src: 'Stage 3 down over 10 % in a quarter with the allowance down, from the reports (api.bank_npl_sale)', page: true,
           lead: 'A sale flatters the quarter’s stage 3 and books a one-off; debt buyers’ purchases follow', status: 'in sample',
           test: '6 of 6 flags in 2024Q1–2026Q3 were real sales (T-51)', note: 'T-51-banks-npl-sale-flag.md',
           href: 'banks.html#banks',
@@ -90,11 +136,16 @@
             const same = r.filter((x) => x.period === p);
             return { v: `${p}: ${same.map((x) => `${esc(x.name)} ≈${nf(x.implied_sold)} ${esc(x.currency)}m`).join(' · ')}`, d: null, dLabel: p };
           } },
-        { name: 'Debt buyers’ quarters', src: 'Kredinor, B2 Impact, Axactor, ACR from their own reports (api.debt_buyer_quarters · db.*)',
-          lead: 'What the banks’ bad loans fetch: invested, ERC, fair value to book', status: 'untested',
-          test: 'Series since 2024Q1, 59 points (T-52)', note: 'T-52-debt-buyers-series.md', href: 'world.html#matrix',
-          read: series('db.kred.fv_to_book', (r) => `Kredinor FV/book ${nf(r.last, 3)}`) },
-        { name: 'Sector flags (early reporters)', src: 'Early reporters’ credit losses → the late reporters’ (frozen Q4 2026)',
+        { name: 'Debt buyers’ quarters', src: 'Kredinor, B2 Impact, Axactor, ACR from their own reports (World db.*)', only: ['B2I', 'ACR'],
+          lead: 'What the banks’ bad loans fetch: invested, expected collections, fair value to book', status: 'untested',
+          test: 'Series since 2024Q1 (T-52)', note: 'T-52-debt-buyers-series.md', href: 'world.html#matrix',
+          read: async (ctx) => {
+            const s = await snap(), b = s['db.b2i.erc'], a = s['db.acr.invested'], k = s['db.kred.fv_to_book'];
+            if (ctx && ctx.ticker === 'B2I') return b ? { v: `${nf(b.last)} <small>expected remaining collections, as reported</small>`, d: b.last_date } : null;
+            if (ctx && ctx.ticker === 'ACR') return a ? { v: `${nf(a.last)} <small>invested in the quarter, as reported</small>`, d: a.last_date } : null;
+            return k ? { v: `Kredinor fair value / book ${nf(k.last, 3)}`, d: k.last_date } : null;
+          } },
+        { name: 'Sector flags from the early reporters', src: 'Early reporters’ credit losses → the late reporters’ (frozen before each season)', page: true,
           lead: 'The sector’s direction of losses a few weeks early', status: 'live',
           test: 'Right on direction, not on single banks (T-41); Q4 2026 frozen before 30 Jan (T-50)',
           note: 'T-41-banks-do-early-reporters-credit-losses-p.md', href: 'banks.html#sectors',
@@ -102,127 +153,225 @@
             const n = await count('bank_sector_flags'); if (!n) return { v: '<span class="faint">freezes as the Q4 reports land</span>', d: null };
             return { v: `${nf(n)} flags frozen`, d: null };
           } },
-        { name: 'Bank EPS nowcast', src: 'Our quarter cards: NII from pol.no with the repricing lag, fees, losses (api.nowcast_latest)',
-          lead: 'EPS against consensus before the report', status: 'live',
-          test: 'Q4 2026 graded on the reports, both timings (T-36)', href: 'banks.html#banks',
-          read: async () => {
-            const r = await get('nowcast_latest?variant=eq.guided&surprise_pct=not.is.null&select=ticker,asof_date,surprise_pct,segments&limit=200');
-            const b = (r || []).filter((x) => (x.segments || []).some((s) => s.key === 'NII'));
-            if (!b.length) return null; const avg = b.reduce((a, x) => a + x.surprise_pct, 0) / b.length;
-            return { v: `${b.length} banks · avg ${sgn(avg)} vs consensus`, d: b[0].asof_date };
-          } },
-        { name: 'Funding gauge', src: 'NOK bank FRN spreads at issue, ESMA FIRDS (2,483 ISINs, 107 issuers)',
-          lead: 'Funding cost before it shows in NII', status: 'not collected',
-          test: 'Feasible (T-44); build is T-58', note: 'T-44-bank-funding-frn-spreads-at-issue-from-e.md', href: null, read: null },
       ] },
     { id: 'shipping', name: 'Shipping', glyph: '⚓', tickers: 'FRO · OET · HAFNI · BWLPG · HAUTO',
-      drives: 'Time-charter equivalent rates × days, fleet utilisation, routes and distance (chokepoints).',
+      match: (c) => c.industry === 'Marine Shipping' || TANKERS.includes(c.ticker),
+      drives: 'Daily earnings per ship × days, fleet utilisation, routes and distance (chokepoints).',
       lines: [
-        { name: 'Booked so far', src: 'Each results release’s booked share and rate for the next quarter (api.shipping_guidance)',
-          lead: 'The quarter’s TCE, weeks before it ends', status: 'in sample',
-          test: 'Booked × past actual/booked cuts FRO’s error 18 % → 5.7 % (T-40)', note: 'T-40-booked-so-far-tce-nowcast.md',
+        { name: 'Booked so far', src: 'The share of next quarter’s days already booked and the rate, from each results release (api.shipping_guidance)',
+          only: ['FRO', 'OET', 'HAFNI', 'BWLPG'],
+          lead: 'The quarter’s daily earnings, weeks before it ends', status: 'in sample',
+          test: 'Booked × past actual ÷ booked cuts Frontline’s error from 18 to 5.7 % (T-40)', note: 'T-40-booked-so-far-tce-nowcast.md',
           href: 'world.html#shipping',
-          read: async () => {
-            const r = await get('shipping_guidance?booked_pct=not.is.null&select=ticker,segment,guided_q,booked_pct,booked_rate,report_date&order=report_date.desc&limit=1');
-            if (!r || !r[0]) return null; const x = r[0];
-            return { v: `${esc(x.ticker)} ${esc(x.segment)} ${esc(x.guided_q)}: ${nf(x.booked_pct * 100)} % at $${nf(x.booked_rate)}/d`, d: x.report_date };
+          read: async (ctx) => {
+            const r = await get(`shipping_guidance?${ctx ? `ticker=eq.${enc(ctx.ticker)}&` : ''}booked_pct=not.is.null&select=ticker,segment,guided_q,booked_pct,booked_rate,report_date&order=report_date.desc&limit=4`);
+            if (!r || !r[0]) return null; const same = ctx ? r.filter((x) => x.report_date === r[0].report_date) : [r[0]];
+            return { v: same.map((x) => `${ctx ? '' : esc(x.ticker) + ' '}${esc(x.segment)} ${nf(x.booked_pct * 100)} % at $${nf(x.booked_rate)}`).join(' · ') + ` <small>${esc(r[0].guided_q)}, a day</small>`, d: r[0].report_date };
           } },
-        { name: 'TCE nowcast, Q4 2026 (frozen)', src: 'Booked rate, haircut and BWET-scaled unbooked days, frozen 15 Dec',
-          lead: 'Spot TCE and EPS vs consensus per company', status: 'live',
-          test: 'Graded on the Q4 releases, OET 17 Feb → FRO 26 Feb 2027', href: 'world.html#shipping',
-          read: async () => {
-            const f = await frozen(); if (!f) return null; const n = (f.nowcast || []).find((x) => x.ticker === 'FRO') || f.nowcast[0];
-            return { v: `${f.nowcast.length} segments · ${esc(n.ticker)} ${esc(n.segment)} $${nf(n.primary)}/d`, d: f.frozen_at };
+        { name: 'Q4 2026 nowcast, frozen', src: 'Booked rate, the usual haircut and the freight index for the unbooked days, frozen 15 Dec',
+          only: ['FRO', 'OET', 'HAFNI', 'BWLPG'],
+          lead: 'Spot earnings per ship and day, per class', status: 'live',
+          test: 'Graded on the Q4 releases, OET 17 Feb to FRO 26 Feb 2027 (T-76)', href: 'world.html#shipping',
+          read: async (ctx) => {
+            const f = await frozen(); if (!f) return null;
+            const own = ctx ? (f.nowcast || []).filter((x) => x.ticker === ctx.ticker) : [];
+            if (ctx) return own.length ? { v: own.map((x) => `${esc(x.segment)} $${nf(x.primary)}`).join(' · ') + ' <small>a day</small>', d: f.frozen_at } : null;
+            const n = (f.nowcast || []).find((x) => x.ticker === 'FRO') || f.nowcast[0];
+            return { v: `${f.nowcast.length} classes · ${esc(n.ticker)} ${esc(n.segment)} $${nf(n.primary)} <small>a day</small>`, d: f.frozen_at };
           } },
-        { name: 'Höegh monthly trading updates', src: 'HAUTO’s monthly volume and rate update on NewsWeb (api.report_texts)',
-          lead: 'Two of the quarter’s three months before the report', status: 'untested',
-          test: 'Texts collected; not yet parsed into numbers', href: 'dossier.html?isin=NO0011082075',
+        { name: 'Höegh’s monthly update', src: 'Volume and rate every month on NewsWeb (api.report_texts)', only: ['HAUTO'],
+          lead: 'The quarter’s gross revenue, two to seven weeks before the report', status: 'in sample',
+          test: 'Gross revenue within 0.7 %, but it does not predict EBITDA (T-75); Q4 frozen at 400 MUSD', note: 'T-75-car-carriers-h-egh-s-monthly-volume-net-.md',
+          href: 'dossier.html?isin=NO0011082075',
           read: async () => {
             const r = await get('report_texts?isin=eq.NO0011082075&doc_kind=eq.update&select=published_at,title&order=published_at.desc&limit=1');
-            if (!r || !r[0]) return null;
-            return { v: esc(r[0].title.replace(/^.*?-\s*/, '')), d: r[0].published_at };
+            return r && r[0] ? { v: esc(r[0].title.replace(/^.*?-\s*/, '')), d: r[0].published_at } : null;
           } },
-        { name: 'Chokepoint transits', src: 'IMF PortWatch daily transits, 7-day average vs last year (api.world_chokepoint_snapshot)',
-          lead: 'Rerouting adds tonne-miles; a closed strait tightens the fleet', status: 'untested',
-          test: 'Not tested against TCE yet (T-21 names it the second-best input)', note: 'T-21-shipping-an-osint-playbook-for-tanker-an.md',
+        { name: 'Chokepoint transits', src: 'IMF PortWatch’s daily transits, 7-day average against last year (api.world_chokepoint_snapshot)',
+          lead: 'Rerouting adds miles; a closed strait tightens the fleet', status: 'untested',
+          test: 'Not tested against earnings yet (T-79 starts with the Gulf)', note: 'T-21-shipping-an-osint-playbook-for-tanker-an.md',
           href: 'world.html#shipping',
           read: async () => {
             const r = await get('world_chokepoint_snapshot?select=name,latest_date,status,tanker_vs_ly');
             if (!r || !r.length) return null; const off = r.filter((x) => x.status && x.status !== 'normal');
             const d = r.map((x) => x.latest_date).sort().pop();
-            return { v: `${r.length - off.length}/${r.length} normal${off.length ? ' <small>' + off.map((x) => esc(x.name)).join(', ') + '</small>' : ''}`, d };
+            return { v: `${r.length - off.length} of ${r.length} normal${off.length ? ' <small>not: ' + off.slice(0, 4).map((x) => esc(x.name.replace(/ Strait$/, ''))).join(', ') + '</small>' : ''}`, d };
           } },
-        { name: 'Tanker spot proxy (BWET)', src: 'Breakwave tanker freight ETF, daily (World sh.bwet)',
-          lead: 'The rate on the unbooked days', status: 'in sample',
-          test: 'Scales Q3 TCE for the unbooked share in the T-40 nowcast', href: 'world.html#commodities',
-          read: series('sh.bwet', (r) => `${nf(r.last, 0)} <small>${sgn(r.chg_1m)} 1m</small>`) },
-        { name: 'Ships in Norwegian waters', src: 'Kystverket AIS, cargo ships and tankers, last 90 min (api.ships_now)',
+        { name: 'Tanker freight index', src: 'The BWET fund, which holds tanker freight futures, daily (World sh.bwet)', only: TANKERS,
+          lead: 'The rate on the days not booked yet', status: 'in sample',
+          test: 'Scales the unbooked share in the Q4 nowcast (T-40)', href: 'world.html#commodities',
+          read: series('sh.bwet', (r) => `${nf(r.last, 0)} <small>${sgn(r.chg_1m)} in a month</small>`) },
+        { name: 'Company models', src: 'Fleet × days × rate, quarter by quarter to the end of next year (api.model_latest)', page: true,
+          lead: 'Next year’s EPS against consensus, and a value at average rates', status: 'live', test: 'First graded on the Q4 reports in February (T-87, T-92)',
+          href: 'radar.html#models', read: modelLine(['FRO', 'OET', 'HAFNI']) },
+        { name: 'Ships in Norwegian waters', src: 'Kystverket’s AIS, cargo ships and tankers in the last 90 minutes (api.ships_now)', page: true,
           lead: 'Port calls and loadings at company sites', status: 'untested',
           test: 'Sampled since 16 Dec 2026', href: 'world.html#companies',
           read: async () => { const n = await count('ships_now'); return n == null ? null : { v: `${nf(n)} ships now`, d: new Date().toISOString() }; } },
       ] },
     { id: 'seafood', name: 'Seafood', glyph: '◆', tickers: 'SALM · MOWI · LSG · GSF',
+      match: (c) => ['SALM', 'MOWI', 'LSG', 'GSF', 'BAKKA', 'AUSS', 'MAS', 'NRS'].includes(c.ticker),
       drives: 'Achieved salmon price × harvest volume − cost per kg.',
       lines: [
-        { name: 'Salmon export price', src: 'SSB weekly export price, fresh salmon NOK/kg (World nor.salmon)',
-          lead: 'The quarter’s price, but damped: NOK 1 on SSB moves EBIT/kg NOK 0.36–0.43', status: 'in sample',
-          test: 'SalMar Norway EBIT/kg within ±NOK 3.4 (T-43)', note: 'T-43-seafood-do-harvest-trading-updates-ssb-s.md',
+        { name: 'Salmon export price', src: 'SSB’s weekly export price, fresh salmon, NOK/kg (World nor.salmon)',
+          lead: 'The quarter’s price, damped: NOK 1 on SSB moves EBIT/kg by NOK 0.36–0.43', status: 'in sample',
+          test: 'SalMar Norway’s EBIT/kg within ±NOK 3.4 (T-43)', note: 'T-43-seafood-do-harvest-trading-updates-ssb-s.md',
           href: 'world.html#norway',
           read: series('nor.salmon', (r) => `NOK ${nf(r.last, 2)}/kg <small>${sgn(r.chg_1y)} y/y</small>`) },
-        { name: 'SalMar EBIT/kg card', src: 'SSB price with the damped pass-through, guided volume (api.nowcast_latest)',
-          lead: 'Q4 operational EBIT/kg for SalMar Norway', status: 'live',
+        { name: 'SalMar’s EBIT per kilo', src: 'SSB’s price with the damped pass-through, guided volume (api.nowcast_latest)', only: ['SALM'],
+          lead: 'Operating profit per kilo for SalMar Norway', status: 'live',
           test: 'Graded on the Q4 report, 16 Feb 2027 (T-54)', href: 'radar.html#report=NO0010310956',
           read: async () => {
             const r = await get('nowcast_latest?ticker=eq.SALM&variant=eq.guided&select=asof_date,period,fiscal_year,segments&limit=1');
             const s = r && r[0] && (r[0].segments || []).find((x) => x.key === 'NO_EBIT_KG'); if (!s) return null;
             return { v: `NOK ${nf(s.value, 1)}/kg <small>${r[0].period} ${r[0].fiscal_year} · ${nf(s.low, 1)}–${nf(s.high, 1)}</small>`, d: r[0].asof_date };
           } },
-        { name: 'Harvest trading updates', src: 'SalMar’s and Mowi’s quarterly trading updates (api.report_texts)',
+        { name: 'Harvest trading updates', src: 'The quarterly volume notices on NewsWeb (api.report_texts)',
           lead: 'Harvest volume two to three weeks before the report', status: 'in sample',
-          test: 'Volume known early; price achievement is T-55', href: 'dossier.html?isin=NO0010310956',
+          test: 'Volume is known early; price achievement adds nothing to the export price (T-55)', note: 'T-55-seafood-price-achievement-from-salmar-s-.md', href: 'dossier.html?isin=NO0010310956',
+          read: async (ctx) => {
+            const r = await get(`report_texts?isin=${ctx ? 'eq.' + enc(ctx.isin) : 'in.(NO0010310956,NO0003054108)'}&doc_kind=eq.update&select=published_at,title&order=published_at.desc&limit=1`);
+            return r && r[0] ? { v: esc(r[0].title), d: r[0].published_at } : null;
+          } },
+        { name: 'Company models', src: 'Volume by region, price, contract share, cost per kilo (api.model_latest)', page: true,
+          lead: 'Next year’s EPS against consensus', status: 'live', test: 'First graded on the Q4 reports in February (T-86)',
+          href: 'radar.html#models', read: modelLine(['SALM', 'MOWI']) },
+      ] },
+    { id: 'energy', name: 'Energy', glyph: '▲', tickers: 'EQNR · AKRBP · VAR · OKEA · DNO · BORR',
+      match: (c) => PETRO.includes(c.ticker) || c.ticker === 'BORR',
+      drives: 'Production × oil and gas prices − cost per barrel; for the rigs, days on contract.',
+      lines: [
+        { name: 'Production in Norway', src: 'Sodir’s monthly production per field × each company’s licence share (World prod.no.*)', only: PETRO,
+          lead: 'The quarter’s volume, month by month', status: 'in sample',
+          test: 'Within 0.2–2.5 % of the reported quarter; no edge on report day (T-25)', note: 'T-25-sodir-production.md', href: 'world.html#matrix',
+          read: async (ctx) => {
+            const r = (await snap())['prod.no.' + (ctx ? ctx.ticker.toLowerCase() : 'ncs')]; if (!r) return null;
+            return { v: `${nf(r.last)} <small>thousand barrels a day${ctx ? '' : ', the whole shelf'} · ${sgn(r.chg_1y)} y/y</small>`, d: r.last_date };
+          } },
+        { name: 'Gas to Europe, daily', src: 'ENTSOG’s physical flows at six landing points, scaled to all of Norway (api.world_gas_no_month)', only: PETRO,
+          lead: 'The month’s gas three weeks before Sodir', status: 'in sample',
+          test: 'Same direction as Sodir in 13 of 14 quarters; no edge on report day (T-78)', note: 'T-78-energy-norway-s-daily-gas-exports-from-e.md', href: 'world.html#gasPanel',
           read: async () => {
-            const r = await get('report_texts?isin=in.(NO0010310956,NO0003054108)&doc_kind=eq.update&select=published_at,title&order=published_at.desc&limit=1');
-            if (!r || !r[0]) return null; return { v: esc(r[0].title), d: r[0].published_at };
+            const r = await get('world_gas_no_month?order=month.desc&limit=2'); if (!r || !r[0]) return null;
+            const d = r[1] ? (r[0].entsog_mcm_d / r[1].entsog_mcm_d - 1) * 100 : null;
+            return { v: `${nf(r[0].est_norway_mcm_d)} <small>million Sm³ a day in ${monthName(r[0].month)}${d != null ? ` · ${sgn(d, 0)} on ${monthName(r[1].month)}` : ''}</small>`, d: r[0].last_day };
+          } },
+        { name: 'Brent', src: 'The front month (World cmd.brent)', lead: 'The oil price in the models', status: 'live', only: PETRO,
+          test: 'Drives the Aker BP, Vår and OKEA models, graded on the Q4 reports (T-89)', href: 'world.html#commodities',
+          read: series('cmd.brent', (r) => `$${nf(r.last, 2)} <small>${sgn(r.chg_1m)} in a month</small>`) },
+        { name: 'TTF gas', src: 'The Dutch front month, €/MWh (World cmd.ttf)', lead: 'The gas price in the models', status: 'live', only: PETRO,
+          test: 'Same models, same reports (T-89)', href: 'world.html#commodities',
+          read: series('cmd.ttf', (r) => `€${nf(r.last, 2)} <small>${sgn(r.chg_1m)} in a month</small>`) },
+        { name: 'Company models', src: 'Production, prices, cost per barrel, tax (api.model_latest)', page: true,
+          lead: 'Next year’s EPS and dividend against consensus', status: 'live', test: 'First graded on the Q4 reports in February (T-89)',
+          href: 'radar.html#models', read: modelLine(['EQNR', 'AKRBP', 'VAR', 'OKEA']) },
+        { name: 'Borr’s rigs', src: 'Every rig’s contract from its fleet status reports on NewsWeb (api.company_assets)', only: ['BORR'],
+          lead: 'Days on contract before the quarter’s revenue', status: 'untested', test: 'From the Q3 2026 fleet report (T-73)',
+          href: 'world.html#companies',
+          read: async () => {
+            const r = await get('company_assets?ticker=eq.BORR&kind=eq.rig&select=ids'); if (!r || !r.length) return null;
+            const work = r.filter((x) => /^operating/i.test((x.ids || {}).status || '')).length, idle = r.filter((x) => /stack/i.test((x.ids || {}).status || '')).length;
+            return { v: `${work} of ${r.length} rigs working <small>${idle} stacked</small>`, d: (r[0].ids || {}).report_date };
           } },
       ] },
-    { id: 'energy', name: 'Energy', glyph: '▲', tickers: 'EQNR · AKRBP · VAR',
-      drives: 'Production volume × oil and gas prices.',
-      lines: [
-        { name: 'Field production, monthly', src: 'Sodir’s monthly production per field',
-          lead: 'Quarter volumes per company from its field shares', status: 'not collected',
-          test: 'Task T-25', href: null, read: null },
-        { name: 'Brent', src: 'ICE Brent front month (World cmd.brent)', lead: 'Realised liquids price', status: 'untested',
-          test: 'Context; no nowcast yet', href: 'world.html#commodities',
-          read: series('cmd.brent', (r) => `$${nf(r.last, 2)} <small>${sgn(r.chg_1m)} 1m</small>`) },
-        { name: 'Power price NO2', src: 'Nord Pool via hvakosterstrommen.no (World pwr.no2)', lead: 'Hydro producers’ and smelters’ power cost',
-          status: 'untested', test: 'Context', href: 'world.html#norway',
-          read: series('pwr.no2', (r) => `${nf(r.last, 2)} NOK/kWh`) },
-      ] },
     { id: 'aluminium', name: 'Aluminium', glyph: '■', tickers: 'NHY',
-      drives: 'Metal volume × LME price and premiums − alumina and power.',
+      match: (c) => c.ticker === 'NHY',
+      drives: 'Metal volume × LME price and premiums − alumina, carbon and power.',
       lines: [
-        { name: 'Alumina into Norway', src: 'Brazil’s exports and Norway’s imports, monthly (World tr.*)',
-          lead: 'Hydro’s Norwegian metal output', status: 'in sample',
-          test: 'Level right (1.8–2.2 t/t), timing too lumpy to lead (T-66)', note: 'T-66-alumina-flows-vs-hydro.md',
-          href: 'world.html#companies',
-          read: series('tr.no.alumina_imp_br', (r) => `${nf(r.last)} kt from Brazil`) },
-        { name: 'Ships at the smelters', src: 'Kystverket AIS at Hydro’s quays (api.asset_ship_calls)',
+        { name: 'Hydro nowcast', src: 'The company’s own sensitivities on daily prices (api.nowcast_latest)',
+          lead: 'EPS against consensus before the report', status: 'live',
+          test: 'Called Q3 2026: 2.30 against consensus 2.41, actual 2.28. Closer than consensus in 2 of 7 past quarters: no proven edge', href: 'radar.html#report=NO0005052605',
+          read: (ctx) => nowcast('guided')(ctx || { ticker: 'NHY' }) },
+        { name: 'Aluminium price', src: 'LME three-month (World cmd.lme_al3m)', lead: 'The largest driver of next year’s profit', status: 'live',
+          test: 'In the nowcast and the model; most of the 2027 gap to consensus is this price at spot (T-94)', note: 'T-94-hydro-s-model-sits-39-under-consensus-fo.md', href: 'world.html#commodities',
+          read: series('cmd.lme_al3m', (r) => `$${nf(r.last)}/t <small>${sgn(r.chg_1m)} in a month</small>`) },
+        { name: 'European premium', src: 'Duty-paid premium, futures (World cmd.alprem_eu)', lead: 'What Hydro is paid on top of the LME price', status: 'live',
+          test: 'In the nowcast and the model (T-94)', href: 'world.html#commodities',
+          read: series('cmd.alprem_eu', (r) => `$${nf(r.last)}/t <small>${sgn(r.chg_1m)} in a month</small>`) },
+        { name: 'Aluminium out of Norway', src: 'Exports of unwrought aluminium, monthly (SSB, World tr.no.alu_exp_total)',
+          lead: 'Metal volumes before the report', status: 'in sample', test: 'No lead on Hydro’s reported volumes (T-71)', note: 'T-71-aluminium-exports-vs-hydro.md',
+          href: 'world.html#companies', read: series('tr.no.alu_exp_total', (r) => `${nf(r.last)} thousand tonnes <small>${sgn(r.chg_1y)} y/y</small>`) },
+        { name: 'Alumina into Norway', src: 'Imports from Brazil, monthly (SSB, World tr.no.alumina_imp_br)',
+          lead: 'The smelters’ raw material', status: 'in sample',
+          test: 'The level is right (1.8–2.2 tonnes per tonne of metal), the timing too lumpy to lead (T-66)', note: 'T-66-alumina-flows-vs-hydro.md',
+          href: 'world.html#companies', read: series('tr.no.alumina_imp_br', (r) => `${nf(r.last)} thousand tonnes`) },
+        { name: 'Ships at the smelters', src: 'Kystverket’s AIS at Hydro’s quays (api.asset_ship_calls)',
           lead: 'Cargo calls before the monthly trade data', status: 'untested', test: 'Sampled since 16 Dec 2026',
           href: 'world.html#companies',
-          read: async () => { const n = await count('asset_ship_calls'); return n == null ? null : { v: `${nf(n)} calls recorded`, d: null }; } },
+          read: async () => { const n = await count('asset_ship_calls?ticker=eq.NHY'); return n == null ? null : { v: `${nf(n)} calls recorded`, d: null }; } },
+        { name: 'Power in the south', src: 'Day-ahead price in NO2 (World pwr.no2)', lead: 'The smelters’ power cost at the margin',
+          status: 'untested', test: 'Context: Hydro’s power is mostly on long contracts', href: 'world.html#norway',
+          read: series('pwr.no2', (r) => `NOK ${nf(r.last, 2)}/kWh`) },
+      ] },
+    { id: 'airlines', name: 'Airlines', glyph: '✈', tickers: 'NAS',
+      match: (c) => c.industry === 'Airlines',
+      drives: 'Passengers × yield − fuel; cancellations and delays cost both.',
+      lines: [
+        { name: 'On time, this month', src: 'Every departure from Norwegian airports at Avinor, counted day by day (api.airline_month)',
+          lead: 'Punctuality and cancellations before the monthly traffic report', status: 'live',
+          test: 'Each month is frozen and graded on Norwegian’s own figure (T-63)', href: 'world.html#companies',
+          read: async () => {
+            const r = await get('airline_month?carrier=eq.Norwegian&select=month,flights,on_time_pct,reg_pct,frozen_at&order=month.desc&limit=1'); if (!r || !r[0]) return null;
+            const x = r[0]; return { v: `${nf(x.on_time_pct, 1)} % on time <small>${nf(x.reg_pct, 1)} % flown · ${nf(x.flights)} flights in ${monthName(x.month)}</small>`, d: x.frozen_at };
+          } },
+      ] },
+    { id: 'insurers', name: 'Insurers', glyph: '☂', tickers: 'GJF · PROT · STB',
+      match: (c) => ['GJF', 'PROT', 'STB'].includes(c.ticker),
+      drives: 'Premiums − claims: storms, floods and frost move a quarter.',
+      lines: [
+        { name: 'Share of the natural-perils pool', src: 'Each insurer’s part of Norway’s common pool for storm, flood and landslide (api.natpool_key)',
+          lead: 'Who pays how much when a storm hits', status: 'untested', test: 'The key is last year’s; no large event since we began (T-65)', href: 'world.html#companies',
+          read: async (ctx) => {
+            const r = await get('natpool_key?order=year.desc,share_pct.desc&select=year,company,share_pct,listed&limit=200'); if (!r || !r.length) return null;
+            const y = r[0].year, own = r.filter((x) => x.year === y && (x.listed || []).some((l) => !ctx || l.ticker === ctx.ticker));
+            if (!own.length) return null;
+            return { v: ctx ? `${nf(own.reduce((a, x) => a + (+x.share_pct || 0), 0), 1)} % <small>of the pool's claims</small>` : `${esc(own[0].company.replace(/ (ASA|NUF|AS).*$/, ''))} ${nf(own[0].share_pct, 1)} %`, d: null, dLabel: String(y) };
+          } },
+        { name: 'Weather warnings in force', src: 'MET Norway’s and NVE’s warnings, yellow and up (api.natperil_warnings)',
+          lead: 'Claims a quarter before they are reported', status: 'untested', test: 'Collected since 20 Dec 2026 (T-65)', href: 'world.html#companies',
+          read: async () => {
+            const r = await get(`natperil_warnings?ends=gt.${new Date().toISOString()}&select=level,level_n,peril,updated_at&order=level_n.desc&limit=200`); if (!r) return null;
+            if (!r.length) return { v: 'none', d: new Date().toISOString() };
+            const red = r.filter((x) => x.level_n >= 3).length;
+            return { v: `${r.length} in force <small>${red ? `${red} orange or red` : 'all yellow'} · ${esc(r[0].peril)}</small>`, d: r[0].updated_at };
+          } },
       ] },
   ];
 
-  const ST = { 'untested': 'st-u', 'in sample': 'st-s', 'live': 'st-l', 'not collected': 'st-n' };
+  const ST = { 'untested': 'st-u', 'in sample': 'st-s', 'live': 'st-l' };
   const ago = (d) => {
     if (!d) return ''; const days = Math.floor((Date.now() - new Date(d)) / 864e5);
     return days <= 0 ? 'today' : days === 1 ? '1 day ago' : `${days} days ago`;
   };
+  const when = (r) => r && r.d ? `${day(r.d)}<small>${ago(r.d)}</small>` : (r && r.dLabel ? esc(r.dLabel) : '');
 
+  /* ── the dossier's panel: one card per observable of the company's industry ── */
+  const bookFor = (ctx) => BOOKS.find((b) => b.match(ctx)) || null;
+  async function panel(el, ctx) {
+    const b = bookFor(ctx); if (!b) return null;
+    const lines = b.lines.filter((l) => !l.page && (!l.only || l.only.includes(ctx.ticker)));
+    const got = await Promise.all(lines.map((l) => l.read(ctx).catch(() => null)));
+    const cards = lines.map((l, i) => ({ l, r: got[i] })).filter((x) => x.r);
+    if (cards.length < 2) return null;
+    const here = (h) => h && !h.startsWith('dossier.html') ? h : null;
+    el.innerHTML = `<p class="ob-drives"><b>What drives ${esc(b.name === 'Aluminium' ? 'Hydro' : b.name.toLowerCase())}:</b> ${esc(b.drives.charAt(0).toLowerCase() + b.drives.slice(1))}</p>
+      <div class="ob-cards">${cards.map(({ l, r }) => `<${here(l.href) ? `a href="${l.href}"` : 'div'} class="ob-card">
+        <span class="ob-top"><span class="ob-name">${esc(l.name)}</span><span class="ob-st ${ST[l.status]}">${l.status}</span></span>
+        <span class="ob-v">${r.v}</span>
+        <span class="ob-lead">${esc(l.lead)}</span>
+        <span class="ob-test">${esc(l.test)}</span>
+        <span class="ob-when">${r.d ? `${day(r.d)} · ${ago(r.d)}` : esc(r.dLabel || '')}</span>
+      </${here(l.href) ? 'a' : 'div'}>`).join('')}</div>`;
+    return { book: b, n: cards.length, live: cards.filter((c) => c.l.status === 'live').length };
+  }
+
+  /* ── playbooks.html ── */
   function render() {
+    const $ = (s) => document.querySelector(s);
+    if (!$('#pbBooks')) return;
     $('#pbRail').insertAdjacentHTML('afterbegin', BOOKS.map((b) => `<a href="#${b.id}">${b.name}</a>`).join(''));
     const tally = {}; BOOKS.forEach((b) => b.lines.forEach((l) => { tally[l.status] = (tally[l.status] || 0) + 1; }));
-    $('#pbTally').innerHTML = Object.keys(ST).map((k) => `<span class="st ${ST[k]}">${k}</span> <b>${tally[k] || 0}</b>`).join(' &nbsp; ');
+    $('#pbTally').innerHTML = ['live', 'in sample', 'untested'].map((k) => `<span class="st ${ST[k]}">${k}</span> <b>${tally[k] || 0}</b>`).join(' &nbsp; ');
     $('#pbBooks').innerHTML = BOOKS.map((b) => `
       <section class="book" id="${b.id}">
         <div class="book-h"><h2><span class="g">${b.glyph}</span>${b.name}</h2><span class="tk">${esc(b.tickers)}</span></div>
@@ -232,7 +381,7 @@
           ${b.lines.map((l, i) => `
           <div class="ob" id="ob-${b.id}-${i}">
             <span class="nm"><b>${esc(l.name)}</b><small>${esc(l.src)}</small></span>
-            <span class="rd num" data-k="v">${l.read ? '<span class="faint">…</span>' : '<span class="faint">nothing to read yet</span>'}</span>
+            <span class="rd num" data-k="v"><span class="faint">…</span></span>
             <span class="dt num" data-k="d"></span>
             <span class="ld">${esc(l.lead)}</span>
             <span class="ts"><span class="st ${ST[l.status]}">${l.status}</span><small>${esc(l.test)}</small></span>
@@ -241,14 +390,14 @@
         </div>
       </section>`).join('');
     BOOKS.forEach((b) => b.lines.forEach((l, i) => {
-      if (!l.read) return;
       const row = document.getElementById(`ob-${b.id}-${i}`);
       l.read().then((r) => {
         row.querySelector('[data-k=v]').innerHTML = r ? r.v : '<span class="faint">—</span>';
-        row.querySelector('[data-k=d]').innerHTML = r && r.d ? `${day(r.d)}<small>${ago(r.d)}</small>` : (r && r.dLabel ? esc(r.dLabel) : '');
+        row.querySelector('[data-k=d]').innerHTML = when(r);
       }).catch(() => { row.querySelector('[data-k=v]').innerHTML = '<span class="faint">—</span>'; });
     }));
     $('#pbAsof').textContent = 'read ' + new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   }
+  window.PLAYBOOKS = { BOOKS, bookFor, panel };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
 })();

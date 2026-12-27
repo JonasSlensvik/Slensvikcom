@@ -9,7 +9,6 @@
    DossierPeers.render(isin) resolves to the peers, or null when the company has no profile (the panel stays hidden). */
 (function () {
   'use strict';
-  const { safeGet } = window.INTEL;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => s == null ? '' : String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fin = (v) => v != null && v !== '' && isFinite(+v);
@@ -114,9 +113,7 @@
   }
 
   async function render(isin) {
-    const cols = 'isin,ticker,name,sector,industry,mcap_mnok,mcap_est,turnover_20d_mnok,price_nok,hi_52w,lo_52w,pos_52w,next_report,' +
-      ROWS.map((r) => r[0]).filter((c) => c !== 'pos_52w').join(',');
-    const all = await safeGet(`stock_overview?select=${cols}`);
+    const all = await window.INTEL.overview();          // every stock, shared with What the Price Assumes and the hero
     const me = (all || []).find((s) => s.isin === isin);
     if (!me || (!me.industry && !me.sector)) return null;
     const { peers, basis, floor } = pickPeers(me, all);
@@ -144,5 +141,5 @@
     paint(false);
     return peers;
   }
-  window.DossierPeers = { render };
+  window.DossierPeers = { render, pick: (me, all) => (!me.industry && !me.sector) ? { peers: [], basis: '' } : pickPeers(me, all) };
 })();

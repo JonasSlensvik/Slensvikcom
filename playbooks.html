@@ -8,9 +8,9 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/intel.css">
-<script src="assets/intel.js?v=20261221t"></script>
-<script src="assets/playbooks.js?v=20261219" defer></script>
+<link rel="stylesheet" href="assets/intel.css?v=20261227a">
+<script src="assets/intel.js?v=20261227a"></script>
+<script src="assets/playbooks.js?v=20261227a" defer></script>
 <style>
 /* Playbooks (ENEXT T-60) — page-local layer on assets/intel.css, the World page's shell in miniature. */
 :root { --rail-h: 38px; --panel: rgba(11,15,23,0.72); }
@@ -63,7 +63,6 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .st-u { color: var(--text3); }
 .st-s { color: var(--ice); }
 .st-l { color: var(--green); }
-.st-n { color: var(--amber); border-style: dashed; }
 .legend { color: var(--text3); font-size: 11px; margin-top: 6px; }
 .legend p { margin: 4px 0; }
 .foot { color: var(--text4); font-size: 10px; margin-top: 26px; }
@@ -75,7 +74,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
   .ob .nm { grid-column: 1 / -1; }
   .ob .ld, .ob .ts { grid-column: 1 / -1; }
 }
-@media (max-width: 600px) { .page { padding: 0 14px 60px; } .rail { margin: 0 -14px 14px; padding: 0 14px; } }
+@media (max-width: 600px) { .page { padding: 0 14px 60px; } .logo { font-size: clamp(20px, 6.6vw, 28px); } .rail { margin: 0 -14px 14px; padding: 0 14px; } }
 </style>
 </head>
 <body>
@@ -109,7 +108,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
     <p><span class="st st-u">untested</span> collected, the lead not yet checked against history.
       <span class="st st-s">in sample</span> checked point in time on past quarters; the result is in the line.
       <span class="st st-l">live</span> a call frozen ahead of the coming reports, graded when they land.
-      <span class="st st-n">not collected</span> a planned source; the task is named.</p>
+      The same lines are on each company's dossier, with its own readings.</p>
   </div>
   <div class="foot">Readings come straight from api.slensvik.com when the page loads; a dash means the table had nothing to give.
     Illustrative intelligence, not investment advice.</div>

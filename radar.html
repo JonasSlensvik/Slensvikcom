@@ -8,9 +8,11 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/intel.css">
-<script src="assets/intel.js?v=20261221t"></script>
+<link rel="stylesheet" href="assets/intel.css?v=20261227a">
+<script src="assets/intel.js?v=20261227a"></script>
 <script src="assets/radar-models.js?v=20261227b" defer></script>
+<script src="assets/since-report.js?v=20261227d" defer></script>
+<script src="assets/dossier-assume.js?v=20261227d" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
 <style>
 /* ═══ RADAR — page-local layer on top of assets/intel.css ═══════════════════
@@ -611,6 +613,7 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
 .dr-rng .mk { position: absolute; top: 4px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; }
 .dr-rng .mk.px { background: var(--text1); } .dr-rng .mk.tg { background: var(--ice); }
 .dr-rng-l { display: flex; justify-content: space-between; font-size: 9px; color: var(--text4); font-variant-numeric: tabular-nums; }
+#drAssumeText { font-family: var(--sans); font-size: 14.5px; line-height: 1.55; color: var(--text2); } #drAssumeText em { font-style: normal; font-weight: 700; color: var(--amber); } #drAssumeText b { color: var(--text1); font-weight: 600; } .dr-md-more { display: inline-block; margin-top: 8px; font-size: 11px; color: var(--ice); text-decoration: none; } .dr-md-more:hover { text-decoration: underline; } .dr-sec[hidden] { display: none; }
 .dr-cta { display: inline-flex; margin-top: 26px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none;
           color: var(--amber); border: 1px solid rgba(245,166,35,.45); border-radius: 4px; padding: 8px 14px; }
 .dr-cta:hover { background: rgba(245,166,35,.08); }
@@ -3362,6 +3365,8 @@ async function openReport(isin) {
          <span><i style="width:12px;height:8px;background:rgba(79,195,247,.2)"></i>run-up</span>
          <span><i style="width:12px;height:8px;background:${lwc ? 'rgba(245,166,35,.22)' : 'repeating-linear-gradient(135deg,rgba(245,166,35,.35) 0 2px,transparent 2px 5px)'}"></i>closed period</span>
          ${lwc ? '<span><i style="width:3px;height:10px;background:rgba(245,166,35,.8)"></i>report day</span>' : ''}</div></div>` +
+    `<div class="dr-sec" id="drSince" hidden><h4><span>Since the last report</span><small>what has moved · facts, not a score</small></h4><div id="drSinceBody"></div></div>` +
+    `<div class="dr-sec" id="drAssume" hidden><h4><span>What the price assumes</span><small>price ÷ earnings or book, turned around</small></h4><p id="drAssumeText"></p><a class="dr-md-more" href="${INTEL.dossierHref(isin)}#secAssume">The landscape on the dossier →</a></div>` +
     (nc.length ? `<div class="dr-sec" id="drNowcast"><h4><span>What the prices say</span><small>nowcast from the prices we watch · against consensus</small></h4>${drNowcast(nc, ncAttr, ncHist)}</div>` : '') +
     (md.length && drModel(md, isin) ? `<div class="dr-sec" id="drModel"><h4><span>The model</span><small>the years at today's prices · against consensus</small></h4>${drModel(md, isin)}</div>` : '') +
     `<div class="dr-sec"><h4><span>Short sellers</span><small>disclosed short interest, % of shares</small></h4>${lwc
@@ -3374,6 +3379,10 @@ async function openReport(isin) {
     `<div class="dr-sec"><h4><span>v1 positioning · ${r.direction === 'NONE' ? 'quiet' : `${r.direction.toLowerCase()} ${r.positioning}`}</span><small>retired from the score 19 Nov 2026 · still graded alongside</small></h4>${drWhy(r)}</div>` +
     `<div class="dr-sec"><h4><span>Past reports</span><small>risk points before each · report-day move vs the market</small></h4>${drPast(past)}</div>` +
     `<a class="dr-cta" href="${INTEL.dossierHref(isin)}">Open the full dossier →</a>`;
+  // T-96 and T-95: the ledger since the last report and what the price assumes, both shared with the dossier
+  const still = () => drIsin === isin && document.getElementById('drSinceBody');
+  if (window.SinceReport) SinceReport.render(document.getElementById('drSinceBody'), isin, { narrow: true, still }).then(d => { if (d && still()) document.getElementById('drSince').hidden = false; });
+  if (window.DossierAssume) DossierAssume.say(isin).then(t => { if (t && still()) { document.getElementById('drAssumeText').innerHTML = t; document.getElementById('drAssume').hidden = false; } }).catch(e => console.error('assume', e));
   if (lwc && !drLwc(document.getElementById('drLwc'), r, px, ohlcv, si)) {
     // too little tape for candles: back to the SVG line
     const fb = drDots(r, px, cw), wrap = document.querySelector('.dr-lwc-wrap');

@@ -20,7 +20,7 @@
    report_texts on demand. Backend runbooks: ENEXT docs/event-radar.md, docs/earnings.md, docs/nowcast.md. */
 (function () {
   'use strict';
-  const { safeGet, fmtNum, fmtCompact } = window.INTEL;
+  const { once: safeGet, fmtNum, fmtCompact } = window.INTEL;   // one request per path, shared with the other sections
   const $ = (id) => document.getElementById(id);
   const esc = (s) => s == null ? '' : String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const day = (s) => Math.floor(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 864e5);
@@ -614,11 +614,11 @@
       g(`company_news?isin=eq.${Q}&order=published_at.desc&limit=80`),
       g(`nowcast_latest?isin=eq.${Q}`),
       g(`nowcast_attribution?isin=eq.${Q}&order=asof_date.desc&limit=1`),
-      g(`nowcast_daily?isin=eq.${Q}&variant=eq.guided&select=asof_date,fiscal_year,period,eps_mid,consensus_eps&order=asof_date.asc&limit=600`),
+      g(`nowcast_daily?isin=eq.${Q}&variant=eq.guided&select=asof_date,fiscal_year,period,eps_mid,consensus_eps,card_version&order=asof_date.asc&limit=600`),
       g(`price_excess?isin=eq.${Q}&trade_date=gte.2023-11-01&select=trade_date,xret&order=trade_date.asc`),
       g(`dark_flow_summary?isin=eq.${Q}&trade_date=gte.${since}&select=trade_date,dark_side_bias,dark_impact_bps,dark_evidence&order=trade_date.asc`),
       g(`short_interest?isin=eq.${Q}&position_date=gte.${iso(day(todayIso) - 400)}&select=position_date,short_pct&order=position_date.asc`),
-      g(`insider_trades?isin=eq.${Q}&trade_date=gte.${since}&side=in.(BUY,SELL)&select=trade_date,person_name,person_role,side,value,currency&order=trade_date.asc`),
+      g(`insider_trades?isin=eq.${Q}&trade_date=gte.${since}&side=in.(BUY,SELL)&select=trade_date,person_name,person_role,side,value,currency,raw_excerpt&order=trade_date.asc`),
     ]);
     const last = cons.length ? cons[0].snapshot_date : null;
     // the wires repeat themselves: one broker action comes as two or three headlines (Norwegian and English, often a

@@ -10,11 +10,15 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
-<link rel="stylesheet" href="assets/intel.css">
-<script src="assets/intel.js?v=20261221t"></script>
-<script src="assets/dossier-report.js?v=20261221u"></script>
-<script src="assets/dossier-model.js?v=20261227a"></script>
-<script src="assets/dossier-peers.js?v=20261222c"></script>
+<link rel="stylesheet" href="assets/intel.css?v=20261227a">
+<script src="assets/intel.js?v=20261227a"></script>
+<script src="assets/dossier-report.js?v=20261227c"></script>
+<script src="assets/dossier-model.js?v=20261227f"></script>
+<script src="assets/dossier-peers.js?v=20261227a"></script>
+<script src="assets/dossier-assume.js?v=20261227d"></script>
+<script src="assets/dossier-meet.js?v=20261227d"></script>
+<script src="assets/since-report.js?v=20261227d"></script>
+<script src="assets/playbooks.js?v=20261227a"></script>
 <style>
   /* Design tokens live in assets/intel.css (shared design system). */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -496,6 +500,17 @@
   .md-seg { display:inline-flex; border:1px solid var(--border2); border-radius:4px; overflow:hidden; flex:0 0 auto; }
   .md-seg button { font-family:var(--mono); font-size:10px; letter-spacing:.06em; padding:7px 11px; background:transparent; color:var(--text3); border:0; cursor:pointer; }
   .md-seg button + button { border-left:1px solid var(--border2); }
+  @media (max-width: 760px) { .md-seg { display:grid; width:100%; } .md-seg button { text-align:left; white-space:normal; line-height:1.45; padding:10px 12px; } .md-seg button + button { border-left:0; border-top:1px solid var(--border2); } }
+  /* Seen from Outside: one card per observable */
+  .ob-drives { font-family:var(--sans); font-size:15px; line-height:1.5; color:var(--text2); max-width:80ch; margin:0 0 14px; } .ob-drives b { color:var(--text1); font-weight:600; }
+  .ob-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(262px, 1fr)); gap:10px; }
+  .ob-card { display:flex; flex-direction:column; gap:5px; padding:13px 15px; border:1px solid var(--border2); border-radius:10px; background:rgba(5,8,16,.5); text-decoration:none; min-width:0; transition:border-color .15s, background .15s; }
+  a.ob-card:hover { border-color:var(--border3); background:rgba(17,22,31,.8); }
+  .ob-top { display:flex; justify-content:space-between; align-items:baseline; gap:10px; } .ob-name { font-family:var(--mono); font-size:11.5px; font-weight:600; color:var(--text2); }
+  .ob-st { font-family:var(--mono); font-size:9.5px; padding:1px 8px; border-radius:9px; border:1px solid currentColor; white-space:nowrap; } .ob-st.st-u { color:var(--text3); } .ob-st.st-s { color:var(--ice); } .ob-st.st-l { color:var(--green); }
+  .ob-v { font-family:var(--mono); font-size:16px; font-weight:600; line-height:1.4; color:var(--text1); font-variant-numeric:tabular-nums; } .ob-v small { display:block; font-size:10.5px; font-weight:400; color:var(--text3); }
+  .ob-lead { font-family:var(--mono); font-size:11px; line-height:1.5; color:var(--text2); } .ob-test { font-family:var(--mono); font-size:10px; line-height:1.5; color:var(--text3); } .ob-when { font-family:var(--mono); font-size:10px; color:var(--text3); margin-top:auto; padding-top:3px; }
+  .sr-box:not(:empty) { margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border); }
   .md-seg button.on { color:var(--amber); background:rgba(245,166,35,.08); }
   .md-seg button:focus-visible, .md-tbl th button:focus-visible, .md-wi-res button:focus-visible { outline:1px solid var(--amber); outline-offset:2px; }
   .md-kpis .kpi-value { font-size:20px; }
@@ -561,6 +576,9 @@
   .fin-bars-l { display:flex; gap:12px; flex-wrap:wrap; font-family:var(--mono); font-size:9px; color:var(--text4); margin-bottom:10px; }
   .fin-bars-l i { display:inline-block; width:10px; height:8px; margin-right:4px; border-radius:2px; }
   .layer-btn.on .dot.rep { background:linear-gradient(90deg, rgba(79,195,247,.9), var(--amber)); }
+  .layer-btn.on .dot.val { background:var(--ice); }
+  .val-line { font-family:var(--sans); font-size:14.5px; line-height:1.5; color:var(--text2); margin:0 0 10px; } .val-line b { color:var(--text1); font-weight:600; }
+  .layer-btn[hidden] { display:none; }
   .layer-btn.on .dot.dark { background:var(--purple); border-radius:50%; }
   .mark-legend .sw { display:inline-block; width:12px; height:9px; border-radius:2px; vertical-align:-1px; }
   .lwc-legend .am { color:var(--amber); }
@@ -598,6 +616,9 @@
       <div class="hp-meta"><span id="hFid"></span><span id="hAsOf">—</span></div>
     </div>
   </div>
+
+  <!-- WHERE THE WORLD AND THE COMPANY MEET — assets/dossier-meet.js (T-99) -->
+  <div class="mt" id="meet" hidden></div>
 
   <!-- KPI STRIP -->
   <div class="kpi-strip" id="kpiStrip">
@@ -644,6 +665,17 @@
     </div>
   </div>
 
+  <!-- WHAT THE PRICE ASSUMES — assets/dossier-assume.js (T-95). Hidden when nobody follows the company. -->
+  <div class="sec" id="secAssume" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title"><span class="glyph">⌖</span>What the Price Assumes</span>
+        <span class="panel-meta" id="paMeta"></span>
+      </div>
+      <div id="paBody"></div>
+    </div>
+  </div>
+
   <!-- PRICE CHART -->
   <div class="sec" id="secChart">
     <div class="panel">
@@ -652,6 +684,7 @@
         <span class="panel-meta" id="pcMeta">adjusted daily closes</span>
       </div>
       <div class="layer-bar">
+        <button class="layer-btn on" id="lyrVal" aria-pressed="true" hidden><span class="dot val"></span>OUR VALUE</button>
         <button class="layer-btn on" id="lyrRep" aria-pressed="true"><span class="dot rep"></span>REPORTS</button>
         <button class="layer-btn on" id="lyrDark" aria-pressed="true"><span class="dot dark"></span>DARK POOL</button>
         <button class="layer-btn on" id="lyrSig" aria-pressed="true"><span class="dot sig"></span>SIGNALS</button>
@@ -666,6 +699,7 @@
           <button data-d="0">ALL</button>
         </div>
       </div>
+      <p class="val-line" id="valLine" hidden></p>
       <div class="chart-frame" id="priceChartBox" style="height:540px">
         <div class="lwc-legend" id="lwcLegend"></div>
         <div class="lwc-tip" id="lwcTip"></div>
@@ -680,6 +714,17 @@
         <span><i style="color:var(--green)">▲</i><i style="color:var(--red)">▼</i>INSIDER BUY / SELL (size ∝ value)</span>
         <span>PANES: PRICE · VOLUME · SHORT INTEREST</span>
       </div>
+    </div>
+  </div>
+
+  <!-- SEEN FROM OUTSIDE — the industry's playbook, with this company's readings (T-100; assets/playbooks.js). Hidden without one. -->
+  <div class="sec" id="secOut" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title"><span class="glyph">☷</span>Seen from Outside</span>
+        <span class="panel-meta" id="obMeta"></span>
+      </div>
+      <div id="obBody"></div>
     </div>
   </div>
 
@@ -701,6 +746,7 @@
         <span class="panel-title"><span class="glyph">⟿</span>Road to the Report</span>
         <span class="panel-meta">every signal from the last report to the next, on one time axis · hover a day</span>
       </div>
+      <div id="srBody" class="sr-box"></div>
       <div id="rpRoad" class="rp-road-box"><div class="skeleton" style="height:340px"></div></div>
     </div>
   </div>
@@ -912,7 +958,7 @@
 <script>
 (async function () {
 'use strict';
-const { safeGet, fmtNum, fmtPct, fmtCompact, chartDefaults } = INTEL;
+const { once: safeGet, fmtNum, fmtPct, fmtCompact, chartDefaults } = INTEL;   // one request per path; the live price below asks INTEL.safeGet
 chartDefaults();
 
 const $ = (id) => document.getElementById(id);
@@ -984,6 +1030,16 @@ if (!ISIN) {
 }
 const Q = encodeURIComponent(ISIN);
 
+/* the name and the price come first: three quick requests, shown as soon as they land (the rest waits for twenty more) */
+Promise.all([safeGet(`ticker_intel?isin=eq.${Q}`), safeGet(`latest_price?isin=eq.${Q}`), safeGet(`instruments?isin=eq.${Q}`)]).then(([a, b, c]) => {
+  const t = (a && a[0]) || {}, l = (b && b[0]) || {}, i = (c && c[0]) || {}, p = t.price != null ? t.price : l.price, ch = t.return_1d_pct != null ? t.return_1d_pct : l.day_change_pct;
+  if (t.issuer || i.name) $('hName').textContent = t.issuer || i.name;
+  $('hTicker').textContent = t.ticker || i.ticker || '—'; $('hVenue').textContent = t.venue || i.market || '—'; $('hCcy').textContent = t.currency || i.currency || 'NOK'; $('hIsin').textContent = ISIN;
+  if (p != null) $('hPrice').textContent = fmtNum(p, p < 10 ? 3 : 2);
+  if (ch != null) { $('hChg').textContent = `${fmtPct(ch)} · 1D`; $('hChg').className = 'hp-chg ' + (ch > 0 ? 'up' : ch < 0 ? 'down' : ''); }
+});
+INTEL.recent(ISIN);                          // ⌘K opens on the companies looked at last
+
 /* the report sections (assets/dossier-report.js) fetch on their own, in parallel; the price tape takes its report
    bands from the same data when it lands */
 const rpP = window.DossierReport
@@ -994,6 +1050,21 @@ const rpP = window.DossierReport
 if (window.DossierModel) DossierModel.render(ISIN).catch(e => console.error('dossier-model', e));
 /* the company against its industry (assets/dossier-peers.js, api.stock_overview) */
 if (window.DossierPeers) DossierPeers.render(ISIN).catch(e => console.error('dossier-peers', e));
+/* Stereo's parts (T-95, T-96, T-99, T-100): what the price assumes, the band under the name, the ledger since the last report,
+   and the industry's observables. The jump links appear with their sections. */
+const jumpLink = (after, id, label) => { const j = $('jump'), a = j.querySelector(`a[href="#${after}"]`); if (j.querySelector(`a[href="#${id}"]`)) return;
+  const h = `<a href="#${id}">${label}</a>`; if (a) a.insertAdjacentHTML('afterend', h); else j.insertAdjacentHTML('beforeend', h); };
+const assumeP = window.DossierAssume ? DossierAssume.render(ISIN).catch(e => { console.error('dossier-assume', e); return null; }) : Promise.resolve(null);
+assumeP.then(a => { if (a) jumpLink($('jump').querySelector('a[href="#secModel"]') ? 'secModel' : 'secReport', 'secAssume', 'Priced in'); });
+if (window.DossierMeet) DossierMeet.render(ISIN, assumeP).catch(e => console.error('dossier-meet', e));
+if (window.SinceReport) SinceReport.render($('srBody'), ISIN);
+if (window.PLAYBOOKS) (async () => {
+  const me = ((await INTEL.overview()) || []).find(s => s.isin === ISIN); if (!me) return;
+  const r = await PLAYBOOKS.panel($('obBody'), { ticker: me.ticker, isin: ISIN, industry: me.industry });
+  if (!r) return;
+  $('secOut').style.display = ''; $('obMeta').innerHTML = `${r.n} observables, ${r.live} of them live · <a class="rp-link" href="playbooks.html#${r.book.id}">all ${esc(r.book.name.toLowerCase())} →</a>`;
+  jumpLink('secChart', 'secOut', 'From outside');
+})().catch(e => console.error('playbook', e));
 
 /* today's Oslo calendar date — bounds the live intraday fetch */
 const todayOslo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo' }).format(new Date());
@@ -1280,6 +1351,11 @@ if (nxtEvt) {
   $('kEvt').textContent = nxtEvt.dt === 0 ? 'TODAY' : `T−${nxtEvt.dt}`;
   $('kEvtSub').textContent = `${nxtEvt.event_type || ''} · ${nxtEvt.event_date}`;
 } else { $('kEvt').textContent = '—'; $('kEvtSub').textContent = 'nothing scheduled'; }
+rpP.then(d => {                              // the report calendar knows the next report long before the event feed does
+  const n = d && d.next; if (!n || !n.date) return;
+  const dt = daysTo(n.date); if (dt == null || dt < 0 || (nxtEvt && nxtEvt.dt <= dt)) return;
+  $('kEvt').textContent = dt === 0 ? 'TODAY' : `T−${dt}`; $('kEvtSub').textContent = `${n.period ? n.period + ' report' : 'report'} · ${n.date}`;
+});
 
 /* radar verdict — the same scoring the radar shortlist ranks by */
 const cv = (convRows && convRows[0]) || null;
@@ -1320,7 +1396,7 @@ if (cv && cv.side !== 'NEUTRAL') {
    On the price: smart signals, the dark-pool impact days the radar counts, insider trades. Event ribbons and the
    analyst target rail are series primitives drawn inside the chart's own render pass, so they stay glued to their
    bars through pan and zoom. v5 moved markers to a plugin (createSeriesMarkers) and series to addSeries(type, …). */
-const layers = { sig: true, evt: true, ins: true, dark: true, rep: true };
+const layers = { sig: true, evt: true, ins: true, dark: true, rep: true, val: true };
 
 function nearestIdx(labels, dateStr) {
   if (!dateStr) return -1;
@@ -1738,6 +1814,57 @@ function nearestIdx(labels, dateStr) {
     });
   }
 
+  /* ── our value range (T-97): the company model's range as a band behind the candles, from the first day we froze one
+     (api.model_daily, 2026-12-21) and never earlier; past today the last range is carried to the coming report, fainter.
+     Same choice of range as the Model section: fair P/B, else average rates, else its own P/E band, else the peers'. ── */
+  let valueBand = null;
+  function makeValueBand(rows) {
+    let P = null;
+    const last = rows[rows.length - 1], at = (d) => { let r = null; for (const x of rows) { if (x.d <= d) r = x; else break; } return r; };
+    const todayD = dates[dates.length - 1];
+    function draw(ctx, size) {
+      if (!P || !layers.val) return;
+      const ts = P.chart.timeScale(), y = v => P.series.priceToCoordinate(v);
+      const days = dates.filter(d => d >= rows[0].d).concat(future.filter(d => d > todayD));      // `future` comes with the report data
+      if (!days.length) days.push(todayD);
+      const pts = days.map(d => { const r = at(d) || rows[0], x = ts.timeToCoordinate(d); return x != null ? { x, lo: y(r.low), mid: y(r.mid), hi: y(r.high), f: d > todayD } : null; }).filter(q => q && q.lo != null && q.hi != null);
+      if (!pts.length) return;
+      const e = pts[pts.length - 1], end = size.width - 64;                                       // up to the target ladder's labels
+      if (end > e.x + 6) pts.push({ x: end, lo: y(last.low), mid: y(last.mid), hi: y(last.high), f: true });
+      const seg = (a, fill, dash) => { if (a.length < 2) return;
+        ctx.beginPath(); a.forEach((q, i) => i ? ctx.lineTo(q.x, q.hi) : ctx.moveTo(q.x, q.hi)); for (let i = a.length - 1; i >= 0; i--) ctx.lineTo(a[i].x, a[i].lo); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+        ctx.beginPath(); a.forEach((q, i) => i ? ctx.lineTo(q.x, q.mid) : ctx.moveTo(q.x, q.mid)); ctx.strokeStyle = 'rgba(79,195,247,.8)'; ctx.lineWidth = 1.5; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]); };
+      ctx.save();
+      const past = pts.filter(q => !q.f), fut = pts.filter(q => q.f); if (past.length && fut.length) fut.unshift(past[past.length - 1]);
+      seg(past, 'rgba(79,195,247,.24)', []); seg(fut, 'rgba(79,195,247,.12)', [4, 4]);
+      ctx.font = "10px 'IBM Plex Mono', monospace"; ctx.fillStyle = '#9fdcfb'; ctx.textBaseline = 'bottom'; ctx.textAlign = 'right';
+      ctx.fillText(`our value ${fmtNum(last.low, last.low < 10 ? 2 : 0)}–${fmtNum(last.high, last.high < 10 ? 2 : 0)}`, pts[pts.length - 1].x, Math.min(y(last.high), y(last.low)) - 4);
+      ctx.restore();
+    }
+    const view = { zOrder: () => 'bottom', renderer: () => ({ draw: t => t.useMediaCoordinateSpace(({ context, mediaSize }) => draw(context, mediaSize)) }) };
+    return {
+      attached(p) { P = p; }, detached() { P = null; }, paneViews() { return [view]; }, redraw() { if (P) P.requestUpdate(); },
+      autoscaleInfo() {                                       // keep it in view, unless it lies so far off that the candles would flatten
+        if (!layers.val || !(lastClose > 0)) return null;
+        const v = [last.low, last.high].filter(x => x > lastClose * 0.6 && x < lastClose * 1.6);
+        return v.length ? { priceRange: { minValue: Math.min(...v, lastClose), maxValue: Math.max(...v, lastClose) } } : null;
+      },
+    };
+  }
+  safeGet(`model_daily?isin=eq.${Q}&variant=eq.guided&select=asof_date,value&order=asof_date.asc&limit=1000`).then(md => {
+    const rows = (md || []).map(r => { const v = r.value || {}, b = v.pb_fair || v.cycle || v.own || v.peers; return b && b.low != null && b.high != null ? { d: r.asof_date, low: +b.low, mid: +b.mid, high: +b.high } : null; }).filter(Boolean);
+    if (!rows.length || !dates.length) return;
+    valueBand = makeValueBand(rows);
+    host.attachPrimitive(valueBand);
+    $('lyrVal').hidden = false; setRange(activeRange);
+    const L = rows[rows.length - 1], p = lastClose, where = p < L.low ? 'below' : p > L.high ? 'above' : 'inside', dp = p < 10 ? 2 : 0;
+    const seen = tape.filter(r => r.trade_date >= rows[0].d), inR = seen.filter(r => { let q = null; for (const x of rows) if (x.d <= r.trade_date) q = x; return q && r.adj_close >= q.low && r.adj_close <= q.high; }).length;
+    const day = s => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    $('valLine').innerHTML = `The price is <b>${where}</b> the range our model gives, ${fmtNum(L.low, dp)}–${fmtNum(L.high, dp)}, and ${Math.abs((L.mid / p - 1) * 100).toFixed(0)} % ${L.mid >= p ? 'below' : 'above'} its middle.` +
+      (seen.length > 1 ? ` Since the record began on ${day(rows[0].d)} it has closed inside on ${inR} of ${seen.length} sessions.` : '');
+    $('valLine').hidden = false;
+  });
+
   /* ── crosshair: OHLC legend readout + marker hover tooltip ── */
   const baseLegend = `<b>${esc(ticker)}</b> · ${bars.length ? 'tape candles' : 'adjusted closes'} · ${ccy}`;
   legend.innerHTML = baseLegend;
@@ -1818,13 +1945,16 @@ function nearestIdx(labels, dateStr) {
       ts.setVisibleRange({ from: dates[i], to: end });
     } else if (!days || days === 'rep' || dates.length <= days) ts.fitContent();
     else ts.setVisibleRange({ from: dates[dates.length - days], to: end });
+    // room to the right of the last price for our value range
+    if (valueBand && days !== 'rep') { const lr = ts.getVisibleLogicalRange(); if (lr) ts.setVisibleLogicalRange({ from: lr.from, to: lr.to + Math.max(10, (lr.to - lr.from) * 0.13) }); }
   }
-  [['lyrSig', 'sig'], ['lyrEvt', 'evt'], ['lyrIns', 'ins'], ['lyrDark', 'dark'], ['lyrRep', 'rep']].forEach(([id, key]) => {
+  [['lyrVal', 'val'], ['lyrSig', 'sig'], ['lyrEvt', 'evt'], ['lyrIns', 'ins'], ['lyrDark', 'dark'], ['lyrRep', 'rep']].forEach(([id, key]) => {
     const el = $(id); if (!el) return;
     el.addEventListener('click', () => {
       layers[key] = !layers[key];
       el.classList.toggle('on', layers[key]);
       el.setAttribute('aria-pressed', String(layers[key]));
+      if (key === 'val') { if (valueBand) valueBand.redraw(); return; }
       if (key === 'rep') applyBands(); else applyMarkers();
       ribbon.setEvents(evtList());
     });
@@ -2985,7 +3115,7 @@ function buildLikert(rt) {
   let lastSeen = asOf || null;
   setInterval(async () => {
     if (!openOslo()) return;
-    const rows = await safeGet(`latest_price?isin=eq.${Q}`);
+    const rows = await INTEL.safeGet(`latest_price?isin=eq.${Q}`);
     const r = rows && rows[0];
     if (!r || r.price == null || r.as_of === lastSeen) return;
     lastSeen = r.as_of;

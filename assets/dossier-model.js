@@ -16,7 +16,7 @@
    Reads api.model_latest, model_daily, model_grade, nowcast_grade, company_actuals, report_calendar, latest_price. */
 (function () {
   'use strict';
-  const { safeGet } = window.INTEL;
+  const { once: safeGet } = window.INTEL;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => s == null ? '' : String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const QN = { Q1: 1, Q2: 2, Q3: 3, Q4: 4 };
