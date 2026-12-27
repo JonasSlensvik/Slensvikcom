@@ -50,6 +50,11 @@
   let MODELS = null;
   const models = () => MODELS || (MODELS = get('model_latest?variant=eq.guided&select=ticker,variant,asof_date,years').then((r) => r || []));
 
+  // what the watch says right now (api.world_cases, ENEXT docs/watch.md): the engine's own sentence
+  let CASES = null;
+  const cases = () => CASES || (CASES = get('world_cases?select=ticker,kind,seen,facts,at,updated_at&order=rank.desc').then((r) => r || []));
+  const caseLine = (kind, has) => async (ctx) => { const c = (await cases()).find((x) => x.kind === kind && (!ctx || x.ticker === ctx.ticker) && (!has || has.test(x.seen))); return c ? { v: esc((c.facts || {}).short || c.seen), d: c.at || c.updated_at } : null; };
+
   // "EPS 6.84 against 6.72": a company's next frozen quarter from its nowcast card
   const nowcast = (variant) => async (ctx) => {
     if (!ctx) return null;
@@ -209,11 +214,15 @@
           lead: 'The rate on the days not booked yet', status: 'in sample',
           test: 'Scales the unbooked share in the Q4 nowcast (T-40)', href: 'world.html#commodities',
           read: series('sh.bwet', (r) => `${nf(r.last, 0)} <small>${sgn(r.chg_1m)} in a month</small>`) },
+        { name: 'Oil exports from the Atlantic side', src: 'Tonnes by tanker out of 33 ports in the US, Brazil, Guyana and West Africa (IMF PortWatch, World port.oil_atlantic)', only: ['FRO', 'OET', 'HAFNI', 'CMBTO'],
+          lead: 'Long voyages tie up ships: tanker shares over the next four weeks', status: 'in sample', test: 'On trial: +3.9 % between strong and weak months since 2019 (t 2.0), one of fifteen tried; read 16 March 2027 (T-120)', href: 'world.html', read: caseLine('lead') },
+        { name: 'Car exports from Asia', src: 'Tonnes by car carrier out of 18 ports in Japan, Korea and China (IMF PortWatch, World port.cars_asia)', only: ['WAWI', 'HAUTO'],
+          lead: 'Fuller ships: car-carrier shares over the next four weeks', status: 'in sample', test: 'On trial: +6.0 % between strong and weak months since 2019 (t 1.8); read 16 March 2027 (T-120)', href: 'world.html', read: caseLine('lead') },
         { name: 'Company models', src: 'Fleet × days × rate, quarter by quarter to the end of next year (api.model_latest)', page: true,
           lead: 'Next year’s EPS against consensus, and a value at average rates', status: 'live', test: 'First graded on the Q4 reports in February (T-87, T-92)',
           href: 'radar.html#models', read: modelLine(['FRO', 'OET', 'HAFNI']) },
-        { name: 'Ships in Norwegian waters', src: 'Kystverket’s AIS, cargo ships and tankers in the last 90 minutes (api.ships_now)', page: true,
-          lead: 'Port calls and loadings at company sites', status: 'untested',
+        { name: 'Ships in Norwegian waters', src: 'Kystverket’s AIS; each ship tied to its listed owner, each stay logged with how deep it lay coming and going (api.ship_watch, api.ship_calls)', page: true,
+          lead: 'Port calls, and whether a ship loaded or emptied', status: 'untested',
           test: 'Sampled since 16 Dec 2026', href: 'world.html#companies',
           read: async () => { const n = await count('ships_now'); return n == null ? null : { v: `${nf(n)} ships now`, d: new Date().toISOString() }; } },
       ] },
@@ -241,6 +250,10 @@
             const r = await get(`report_texts?isin=${ctx ? 'eq.' + enc(ctx.isin) : 'in.(NO0010310956,NO0003054108)'}&doc_kind=eq.update&select=published_at,title&order=published_at.desc&limit=1`);
             return r && r[0] ? { v: esc(r[0].title), d: r[0].published_at } : null;
           } },
+        { name: 'The price against last year’s season', src: 'SSB’s weekly export price, four weeks against the same weeks last year (World nor.salmon)', only: ['MOWI', 'SALM', 'LSG', 'GSF', 'BAKKA', 'AUSS'],
+          lead: 'Salmon shares over the next four weeks', status: 'in sample', test: 'On trial: +2.9 % since 2011 (t 2.4), mostly before 2018; read 16 March 2027 (T-120)', href: 'world.html', read: caseLine('lead') },
+        { name: 'Well-boats at the farms', src: 'Kystverket’s AIS: the boats that fetch the fish, farm by farm (api.ship_calls)', only: ['MOWI', 'SALM', 'LSG', 'GSF'],
+          lead: 'The harvest, weeks before the trading update', status: 'untested', test: 'Counted since 27 Dec 2026; a quarter is needed first (T-121)', href: 'world.html', read: caseLine('harvest') },
         { name: 'Company models', src: 'Volume by region, price, contract share, cost per kilo (api.model_latest)', page: true,
           lead: 'Next year’s EPS against consensus', status: 'live', test: 'First graded on the Q4 reports in February (T-86)',
           href: 'radar.html#models', read: modelLine(['SALM', 'MOWI']) },
@@ -277,6 +290,14 @@
         { name: 'TTF gas', src: 'The Dutch front month, €/MWh (World cmd.ttf)', lead: 'The gas price in the models', status: 'live', only: PETRO,
           test: 'Same models, same reports (T-89)', href: 'world.html#commodities',
           read: series('cmd.ttf', (r) => `€${nf(r.last, 2)} <small>${sgn(r.chg_1m)} in a month</small>`) },
+        { name: 'Plant outages', src: 'Nord Pool’s open outage messages for Kollsnes, Nyhamna, Kårstø, Troll A and Johan Sverdrup (api.plant_outages)', only: ['EQNR'],
+          lead: 'Gas held back, minutes after it happens', status: 'in sample', test: '333 unplanned stops since 2013, half over within seven hours: worth øre a share (docs/watch.md)', href: 'world.html', read: caseLine('outage') },
+        { name: 'Exploration wells', src: 'Sodir’s wells and licences, and the rig’s own signal (api.wells)', only: PETRO,
+          lead: 'A rig that leaves its well: the result is days away', status: 'in sample', test: '791 owner-wells since 2010: neither a find nor a dry hole moved the shares beyond chance', href: 'world.html', read: caseLine('well') },
+        { name: 'Tyra’s gas, every day', src: 'Energinet’s flow from the field into Denmark (World gas.dk.tyra)', only: ['BNOR'],
+          lead: 'What BlueNord has to sell, before its report', status: 'in sample', test: 'No lead on the share in 102 weeks; it gives the volume', href: 'world.html', read: caseLine('gas') },
+        { name: 'Flares in Kurdistan', src: 'Heat NASA’s satellites see at Peshkabir every night (api.site_heat)', only: ['DNO'],
+          lead: 'A field that stops goes dark', status: 'untested', test: 'Counted since 20 Dec 2026', href: 'world.html', read: caseLine('heat') },
         { name: 'Company models', src: 'Production, prices, cost per barrel, tax (api.model_latest)', page: true,
           lead: 'Next year’s EPS and dividend against consensus', status: 'live', test: 'First graded on the Q4 reports in February (T-89)',
           href: 'radar.html#models', read: modelLine(['EQNR', 'AKRBP', 'VAR', 'OKEA']) },
@@ -310,6 +331,10 @@
           lead: 'The smelters’ raw material', status: 'in sample',
           test: 'The level is right (1.8–2.2 tonnes per tonne of metal), the timing too lumpy to lead (T-66)', note: 'T-66-alumina-flows-vs-hydro.md',
           href: 'world.html#companies', read: series('tr.no.alumina_imp_br', (r) => `${nf(r.last)} thousand tonnes`) },
+        { name: 'Smelter outages', src: 'Nord Pool’s open outage messages for Hydro’s five Norwegian smelters (api.plant_outages)', only: ['NHY'],
+          lead: 'A pot line that stands for four hours can freeze', status: 'in sample', test: '158 unplanned stops since 2013, most under an hour; a whole line out for four hours four times', href: 'world.html', read: caseLine('outage') },
+        { name: 'Rain at Alunorte', src: 'Open-Meteo’s forecast for Barcarena, ten days (api.site_rain)', only: ['NHY'],
+          lead: 'Over 200 mm in half a day halved the refinery for a year in 2018', status: 'untested', test: 'One event in eight years', href: 'world.html', read: caseLine('rain') },
         { name: 'Ships at the smelters', src: 'Kystverket’s AIS at Hydro’s quays (api.asset_ship_calls)',
           lead: 'Cargo calls before the monthly trade data', status: 'untested', test: 'Sampled since 16 Dec 2026',
           href: 'world.html#companies',

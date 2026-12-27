@@ -33,6 +33,11 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   blue, never "cheap" or "buy"), **around it** (facts, no verdict). `Reading.strip / tone / mini / season`. **Any page that says something about a company takes it from
   here; a new measurement becomes part of an answer or a fact, never another verdict.** "This season" = `Reading.season` everywhere. Off every page since then: the long
   and short calls (conviction v4), v1 positioning, dark "accumulation / distribution", "worth" and "our value" (now *price tags to compare with*).
+- **Out in the world** (`assets/watch.js`, 2026-12-28; ENEXT docs/watch.md; Jonas: "less of an input required from me"). `api.world_cases` holds the engine's sentences (seen, means,
+  worth, record); the pages only draw them. `Watch.tour` = the World page's first screen (cards beside the globe, which flies to each case until someone takes the wheel;
+  `GLOBE.point` ties the line to the place; `SPOT` gives prices a place; `?static=1` stands still), `Watch.board` = company by company, `Watch.company` = the dossier's *Out in the
+  World* (`#secPhys`, first in *Around it*, beside the site map), `Watch.month` = what the past month's prices did to a set of profits. **Sliders come second everywhere**: the
+  dossier's model and the portfolio open with the past month, "Try your own" is folded. Companies hit by the same thing share a card. Facts, never a verdict.
 - `radar.html (formerly markedsradar.html)` — what the next reports are likely to bring, rebuilt around the reading 2026-12-28. Order: **Horizon** (orbital hero:
   ring = days to the report, size = an ordinary report day, colour = our forecast, small red dots = warning signs) → **The season** (`assets/radar-season.js`: every filed date to
   the season's end as a skyline, same colours; a row a day on phones; the five-week board folded under it) → **Five weeks ahead** (`api.report_radar` rows on a shared
@@ -197,7 +202,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   and the Norway lens's salmon panel carries SalMar's EBIT/kg nowcast (`renderSalmonCard`, `api.nowcast_latest`, ENEXT T-54). The
   Norway lens ends with **Gas to Europe** (2026-12-27, T-91, `renderGas` / `drawGasMap`: the pipelines at the last gas day's flow on a
   North Sea map, the daily total with drops over 15 %, the landing points; `gas.no.*`, `api.world_gas_no_month`, `world_gas_flow_drops`).
-  **Companies in the physical world** (section `#companies`, `renderCompanies`, 2026-12-16): the asset register
+  **What the company board builds on** (folded in `#companies` under `#under`, `renderCompanies`, 2026-12-16; loads when opened): the asset register
   (`api.company_assets`, grouped by company, Norwegian sites first; a click focuses the globe) with disasters in reach
   (`api.asset_hazards`), Hydro's alumina into Norway (World series `tr.*`), and airlines today from Avinor (`api.airline_day`;
   the Norwegian group = DY + D8 + WF, Norse = N0). The globe's **Companies** layer draws the same assets as small squares in the
