@@ -53,7 +53,7 @@
     { href: 'dossier.html',     label: 'Dossier',     glyph: '◈', group: 'Oslo stocks', top: true, note: 'One company: its next report, model, price, peers and news' },
     { href: 'portfolio.html',   label: 'Portfolio',   glyph: '▤', group: 'Oslo stocks', top: true, note: 'Your holdings live, their risk and every dividend' },
     { href: 'dark.html',        label: 'Dark pool',   glyph: '◍', group: 'Oslo stocks', note: 'Every off-book print of the last 90 days' },
-    { href: 'galton.html',      label: 'Galton',      glyph: '◆', group: 'Oslo stocks', note: 'A weekly long-short book, live since May' },
+    { href: 'galton.html',      label: 'Galton',      glyph: '◆', group: 'Oslo stocks', note: 'A weekly long-short book, live since June' },
     { href: 'world.html',       label: 'World',       glyph: '⊕', group: 'World and rates', top: true, note: 'Markets, central banks, conflict, shipping and Norway, on a globe' },
     { href: 'banks.html',       label: 'Banks',       glyph: '◧', group: 'World and rates', top: true, note: 'Every Nordic bank: results, capital, models and prices' },
     { href: 'playbooks.html',   label: 'Playbooks',   glyph: '☷', group: 'World and rates', note: 'What can be seen in each industry before the companies report' },
@@ -100,8 +100,37 @@
     if (!ONCE.has(path)) ONCE.set(path, safeGet(path).then((r) => { if (r == null) ONCE.delete(path); return r; }));
     return ONCE.get(path);
   }
-  // every listed stock, one row each (ENEXT sql/stock_overview.sql). Always all rows and columns: a filter on the view is slower.
-  const overview = () => once('stock_overview?select=*');
+  // every listed stock, one row each: ENEXT's ready-made copy (sql/stock_overview_now.sql, refreshed every 15 min, ~0.1 s),
+  // else the live view it is made from (~2 s; always all rows, a filter on it is slower).
+  // Kept for the tab's session for 15 minutes: the prices in it change once a day, and going from page to page is then instant.
+  const OV_KEY = 'intel_overview_v1';
+  let ov = null;
+  function overview() {
+    if (ov) return ov;
+    try { const c = JSON.parse(sessionStorage.getItem(OV_KEY) || 'null'); if (c && Date.now() - c.t < 9e5 && c.rows.length > 20) return (ov = Promise.resolve(c.rows)); } catch (e) { /* storage blocked */ }
+    ov = safeGet('stock_overview_now?select=*').then((rows) => rows && rows.length > 20 ? rows : safeGet('stock_overview?select=*')).then((rows) => {
+      if (!rows) { ov = null; return rows; }
+      try { sessionStorage.setItem(OV_KEY, JSON.stringify({ t: Date.now(), rows })); } catch (e) { /* full or blocked */ }
+      return rows;
+    });
+    return ov;
+  }
+
+  /* The exchange shouts company names and cuts them at 18 characters. NAMES has the cut ones in full, by ticker. */
+  const NAMES = { GJF: 'Gjensidige', WAWI: 'Wallenius Wilhelmsen', PROT: 'Protector Forsikring', NOD: 'Nordic Semiconductor', OET: 'Okeanis Eco Tankers', WWI: 'Wilh. Wilhelmsen A', WWIB: 'Wilh. Wilhelmsen B',
+    SWON: 'SoftwareOne', NONG: 'SpareBank 1 Nord-Norge', PUBLI: 'Public Property Invest', NAS: 'Norwegian', MPCC: 'MPC Container Ships', AFK: 'Arendals Fossekompani', COSH: 'Constellation Oil Services', PLSV: 'Paratus Energy Services',
+    KCC: 'Klaveness Combination Carriers', RING: 'SpareBank 1 Ringerike Hadeland', LINK: 'Link Mobility', CLOUD: 'Cloudberry Clean Energy', GKP: 'Gulf Keystone Petroleum', OUTLT: 'Outlet Group', HELG: 'SpareBank 1 Helgeland',
+    SNM: 'ShaMaran Petroleum', ENH: 'SED Energy', ANDF: 'Andfjord Salmon', IWS: 'Integrated Wind Solutions', ENVIP: 'Envipco', NOAP: 'Nordic Aqua Partners', DFENS: 'Fjord Defence', KOA: 'Kongsberg Automotive', MDATA: 'Magnora Data Center',
+    XPLRA: 'Xplora Technologies', AZT: 'ArcticZymes Technologies', ROMER: 'Romerike Sparebank', NYKD: 'Nykode Therapeutics', VVL: 'Voss Veksel- og Landmandsbank', AFISH: 'Arctic Fish', WEST: 'Western Bulk Chartering', JIN: 'Jinhui Shipping',
+    GENT: 'Gentian Diagnostics', KING: 'The Kingfish Company', SB68: 'Sparebank 68° Nord', GEOS: 'Golden Energy Offshore', NTG: 'Nordic Technology Group', CAPSL: 'Capsol Technologies', BCS: 'Bergen Carbon Solutions', ELABS: 'Elliptic Laboratories',
+    HUDL: 'Huddlestock Fintech', FFSB: 'Flekkefjord Sparebank', NBX: 'Norwegian Block Exchange', AIX: 'Ayfie International', HSPG: 'Høland og Setskog Sparebank', ABTEC: 'Aqua Bio Technology', MPCES: 'MPC Energy Solutions', EMGS: 'Electromagnetic Geoservices',
+    IOX: 'Interoil Exploration and Production', SB1NO: 'SpareBank 1 Sør-Norge', MING: 'SpareBank 1 SMN', SPOL: 'SpareBank 1 Østlandet', SOAG: 'SpareBank 1 Østfold Akershus', SNOR: 'SpareBank 1 Nordmøre', DNB: 'DNB', BALT: 'Baltic Sea Properties' };
+  const CAPS = /^(ABG|AF|BW|CMB|DNB|DNO|DOF|LPG|MPC|SED|ADS|SMN|TGS|AKVA|SATS|KID|ASA|AS|SE|PLC|II|B2|S\.D\.|ETC)$/i;
+  function niceName(name, ticker) {
+    if (ticker && NAMES[ticker]) return NAMES[ticker];
+    const s = String(name || '').trim(); if (!s || s !== s.toUpperCase()) return s;      // already written properly
+    return s.replace(/ (ASA|LTD\.?|LIMITED|PLC)$/i, '').split(' ').map((w) => CAPS.test(w) ? w : w.toLowerCase().replace(/(^|[-.(/])([a-zæøåäöüé])/g, (m, a, b) => a + b.toUpperCase())).join(' ');
+  }
 
   /* ── formatters (nb-NO conventions, em-dash for missing) ── */
   const fmtNum = (v, dp = 2) =>
@@ -792,7 +821,7 @@
 
   // injectNav is exposed so pages that render their shell via JS (fastrente)
   // can re-run nav injection after the [data-intel-nav] mount appears.
-  window.INTEL = { API, PAGES, safeGet, once, overview, recent, fmtNum, fmtPct, fmtNOK, fmtCompact, dossierHref, selskapHref,
+  window.INTEL = { API, PAGES, safeGet, once, overview, niceName, recent, fmtNum, fmtPct, fmtNOK, fmtCompact, dossierHref, selskapHref,
                    tkLink, chartDefaults, injectNav, liveNumber, openPalette,
                    toggleDensity, mood,
                    analystRead, finHealth, healthBand,

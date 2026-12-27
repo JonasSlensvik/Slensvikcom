@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
-<link rel="stylesheet" href="assets/intel.css?v=20261227a">
-<script src="assets/intel.js?v=20261227a"></script>
+<link rel="stylesheet" href="assets/intel.css?v=20261227b">
+<script src="assets/intel.js?v=20261227c"></script>
 <script src="assets/dossier-report.js?v=20261227c"></script>
 <script src="assets/dossier-model.js?v=20261227f"></script>
 <script src="assets/dossier-peers.js?v=20261227a"></script>
@@ -1033,7 +1033,7 @@ const Q = encodeURIComponent(ISIN);
 /* the name and the price come first: three quick requests, shown as soon as they land (the rest waits for twenty more) */
 Promise.all([safeGet(`ticker_intel?isin=eq.${Q}`), safeGet(`latest_price?isin=eq.${Q}`), safeGet(`instruments?isin=eq.${Q}`)]).then(([a, b, c]) => {
   const t = (a && a[0]) || {}, l = (b && b[0]) || {}, i = (c && c[0]) || {}, p = t.price != null ? t.price : l.price, ch = t.return_1d_pct != null ? t.return_1d_pct : l.day_change_pct;
-  if (t.issuer || i.name) $('hName').textContent = t.issuer || i.name;
+  if (t.issuer || i.name) $('hName').textContent = INTEL.niceName(t.issuer || i.name, t.ticker || i.ticker);
   $('hTicker').textContent = t.ticker || i.ticker || '—'; $('hVenue').textContent = t.venue || i.market || '—'; $('hCcy').textContent = t.currency || i.currency || 'NOK'; $('hIsin').textContent = ISIN;
   if (p != null) $('hPrice').textContent = fmtNum(p, p < 10 ? 3 : 2);
   if (ch != null) { $('hChg').textContent = `${fmtPct(ch)} · 1D`; $('hChg').className = 'hp-chg ' + (ch > 0 ? 'up' : ch < 0 ? 'down' : ''); }
@@ -1213,7 +1213,7 @@ if (instrAll && instrAll.length) {
 }
 
 /* ══ HERO + KPI strip (ticker_intel preferred, graceful fallback) ══ */
-const name   = (ti && ti.issuer)  || (ins && ins.name)   || ISIN;
+const name   = INTEL.niceName((ti && ti.issuer) || (ins && ins.name) || ISIN, (ti && ti.ticker) || (ins && ins.ticker));
 const ticker = (ti && ti.ticker)  || (ins && ins.ticker) || '—';
 const venue  = (ti && ti.venue)   || (ins && ins.market) || '—';
 const ccy    = (ti && ti.currency)|| (ins && ins.currency) || 'NOK';
