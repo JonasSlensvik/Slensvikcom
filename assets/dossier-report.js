@@ -618,7 +618,7 @@
       g(`price_excess?isin=eq.${Q}&trade_date=gte.2023-11-01&select=trade_date,xret&order=trade_date.asc`),
       g(`dark_flow_summary?isin=eq.${Q}&trade_date=gte.${since}&select=trade_date,dark_side_bias,dark_impact_bps,dark_evidence&order=trade_date.asc`),
       g(`short_interest?isin=eq.${Q}&position_date=gte.${iso(day(todayIso) - 400)}&select=position_date,short_pct&order=position_date.asc`),
-      g(`insider_trades?isin=eq.${Q}&trade_date=gte.${since}&side=in.(BUY,SELL)&select=trade_date,person_name,person_role,side,value,currency,raw_excerpt&order=trade_date.asc`),
+      g(`insider_trades_clean?isin=eq.${Q}&trade_date=gte.${since}&side=in.(BUY,SELL)&select=trade_date,person_name,person_role,side,value,currency,raw_excerpt&order=trade_date.asc`),
     ]);
     const last = cons.length ? cons[0].snapshot_date : null;
     // the wires repeat themselves: one broker action comes as two or three headlines (Norwegian and English, often a

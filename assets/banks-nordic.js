@@ -21,7 +21,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const get = BK.get;                               // shared cache: the other bank scripts read the same tables
   const ok = (v) => v != null && v !== '' && isFinite(v);
-  const nb = (v, dp = 0) => !ok(v) ? '—' : (+v).toLocaleString('nb-NO', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const nb = (v, dp = 0) => !ok(v) ? '—' : (+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const pct = (v, dp = 1) => !ok(v) ? '—' : nb(v * 100, dp) + ' %';               // ratios arrive as decimals
   const eur = (v, dp) => !ok(v) ? '—' : Math.abs(v) >= 1e12 ? 'EUR ' + nb(v / 1e12, dp ?? 2) + ' tn'
     : 'EUR ' + nb(v / 1e9, dp ?? (Math.abs(v) < 1e10 ? 1 : 0)) + ' bn';

@@ -9,10 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
-<script src="assets/intel.js?v=20261227d"></script>
-<script src="assets/radar-models.js?v=20261227c" defer></script>
+<script src="assets/intel.js?v=20261227f"></script>
+<script src="assets/radar-models.js?v=20261227d" defer></script>
 <script src="assets/radar-season.js?v=20261227c" defer></script>
-<script src="assets/since-report.js?v=20261227d" defer></script>
+<script src="assets/since-report.js?v=20261227e" defer></script>
 <script src="assets/dossier-assume.js?v=20261227d" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
 <style>
@@ -2555,7 +2555,7 @@ async function loadMarket() {
     const p = pulseRows && pulseRows[0];
     if (!p) { document.getElementById('miHeadline').textContent = 'No market data yet.'; return; }
 
-    document.getElementById('miCount').textContent = `${p.total_names} NAMES · ${Number(p.total_trades).toLocaleString('nb-NO')} TRADES`;
+    document.getElementById('miCount').textContent = `${p.total_names} NAMES · ${Number(p.total_trades).toLocaleString('en-GB')} TRADES`;
 
     const up = +p.advancers > +p.decliners;   // verdict = heads vs heads, not share of total
     const tch = +p.turnover_chg_pct;
@@ -3343,7 +3343,7 @@ async function openReport(isin) {
   const [px, si, ins, rec, cons, acts, past, ohlcv, nc, ncAttr, ncHist, md] = await Promise.all([
     q(['daily_close_adj', `isin=eq.${isin}&trade_date=gte.${since}&select=trade_date,close,adj_close&order=trade_date.asc`]),
     q(['short_interest', `isin=eq.${isin}&position_date=gte.${erIso(erAsof - 150)}&select=position_date,short_pct&order=position_date.asc`]),
-    q(['insider_trades', `isin=eq.${isin}&side=in.(BUY,SELL)&trade_date=gte.${erIso(erAsof - 130)}&select=trade_date,person_name,person_role,side,value,currency,raw_excerpt&order=trade_date.desc&limit=30`]),
+    q(['insider_trades_clean', `isin=eq.${isin}&side=in.(BUY,SELL)&trade_date=gte.${erIso(erAsof - 130)}&select=trade_date,person_name,person_role,side,value,currency,raw_excerpt&order=trade_date.desc&limit=30`]),
     q(['analyst_rec_latest', `isin=eq.${isin}`]),
     q(['analyst_consensus', `isin=eq.${isin}`]),
     q(['analyst_actions', `isin=eq.${isin}&order=grade_date.desc&limit=5`]),

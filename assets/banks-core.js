@@ -18,7 +18,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ok = (v) => v != null && v !== '' && isFinite(v);
-  const nb = (v, dp = 0) => !ok(v) ? '—' : (+v).toLocaleString('nb-NO', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const nb = (v, dp = 0) => !ok(v) ? '—' : (+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const pct = (v, dp = 1) => !ok(v) ? '—' : nb(v * 100, dp) + ' %';                    // fractions in, percent out
   const pp = (v, dp = 1) => !ok(v) ? '—' : (v >= 0 ? '+' : '−') + nb(Math.abs(v) * 100, dp) + ' pp';
   const sp = (v, dp = 1) => !ok(v) ? '—' : (v >= 0 ? '+' : '−') + nb(Math.abs(v) * 100, dp) + ' %';

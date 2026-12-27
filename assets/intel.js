@@ -8,7 +8,7 @@
      INTEL.API                  'https://api.slensvik.com'
      INTEL.safeGet(path)        fetch `${API}/${path}` → parsed JSON, or null
                                 on any network/HTTP error (never throws)
-     INTEL.fmtNum(v, dp=2)      nb-NO grouped number, '—' for null/NaN
+     INTEL.fmtNum(v, dp=2)      1,234.50, the site is in English, '—' for null/NaN
      INTEL.fmtPct(v, dp=2)      signed percent '+1.23%' / '−0.45%', '—' null
      INTEL.fmtNOK(v, dp=0)      'NOK 12 345', '—' for null
      INTEL.fmtCompact(v)        1 234 → '1.2k', 3 400 000 → '3.4M'
@@ -124,17 +124,17 @@
     GENT: 'Gentian Diagnostics', KING: 'The Kingfish Company', SB68: 'Sparebank 68° Nord', GEOS: 'Golden Energy Offshore', NTG: 'Nordic Technology Group', CAPSL: 'Capsol Technologies', BCS: 'Bergen Carbon Solutions', ELABS: 'Elliptic Laboratories',
     HUDL: 'Huddlestock Fintech', FFSB: 'Flekkefjord Sparebank', NBX: 'Norwegian Block Exchange', AIX: 'Ayfie International', HSPG: 'Høland og Setskog Sparebank', ABTEC: 'Aqua Bio Technology', MPCES: 'MPC Energy Solutions', EMGS: 'Electromagnetic Geoservices',
     IOX: 'Interoil Exploration and Production', SB1NO: 'SpareBank 1 Sør-Norge', MING: 'SpareBank 1 SMN', SPOL: 'SpareBank 1 Østlandet', SOAG: 'SpareBank 1 Østfold Akershus', SNOR: 'SpareBank 1 Nordmøre', DNB: 'DNB', BALT: 'Baltic Sea Properties' };
-  const CAPS = /^(ABG|AF|BW|CMB|DNB|DNO|DOF|LPG|MPC|SED|ADS|SMN|TGS|AKVA|SATS|KID|ASA|AS|SE|PLC|II|B2|S\.D\.|ETC)$/i;
+  const CAPS = /^(ABG|AF|BP|BW|CMB|DNB|DNO|DOF|LPG|MPC|SED|ADS|SMN|TGS|AKVA|SATS|KID|ASA|AS|SE|PLC|II|B2|S\.D\.|ETC)$/i;
   function niceName(name, ticker) {
     if (ticker && NAMES[ticker]) return NAMES[ticker];
     const s = String(name || '').trim(); if (!s || s !== s.toUpperCase()) return s;      // already written properly
     return s.replace(/ (ASA|LTD\.?|LIMITED|PLC)$/i, '').split(' ').map((w) => CAPS.test(w) ? w : w.toLowerCase().replace(/(^|[-.(/])([a-zæøåäöüé])/g, (m, a, b) => a + b.toUpperCase())).join(' ');
   }
 
-  /* ── formatters (nb-NO conventions, em-dash for missing) ── */
+  /* ── formatters (1,234.50 since 2026-12-27: half the site already wrote it so; em-dash for missing) ── */
   const fmtNum = (v, dp = 2) =>
     (v == null || isNaN(v)) ? '—'
-      : (+v).toLocaleString('nb-NO', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+      : (+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 
   const fmtPct = (v, dp = 2) =>
     (v == null || isNaN(v)) ? '—'
@@ -192,8 +192,8 @@
   /* ── living numbers: odometer roll + direction afterglow ──────────────── */
   function lnVal(s) {
     const m = String(s).replace(/−/g, '-').replace(/[\s  ]/g, '')
-      .match(/-?\d+(?:[.,]\d+)?/);
-    return m ? parseFloat(m[0].replace(',', '.')) : NaN;
+      .replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+    return m ? parseFloat(m[0]) : NaN;
   }
   function liveNumber(el, next) {
     if (!el) return;
@@ -820,7 +820,15 @@
 
   // injectNav is exposed so pages that render their shell via JS (fastrente)
   // can re-run nav injection after the [data-intel-nav] mount appears.
-  window.INTEL = { API, PAGES, safeGet, once, overview, niceName, recent, fmtNum, fmtPct, fmtNOK, fmtCompact, dossierHref, selskapHref,
+  // What a move in one driver does to a year's EPS in a company model (api.model_latest): s = a fraction of its price, or points for a
+  // rate. Each quarter carries its own level: today's, or the model's path for tankers and for a season (as levelIn in dossier-model.js).
+  function driverEps(m, d, fy, s) {
+    const ok = (v) => v != null && isFinite(+v), slope = +((m.below || {}).eps_per_mnok) || 0, pp = d.unit === '%', tk = (m.meta || {}).template === 'tankers'; let e = 0;
+    for (const p of ['Q1', 'Q2', 'Q3', 'Q4']) { const l = `${p} ${fy}`, k = (d.known || {})[l], path = (d.path || {})[l]; if (k == null) continue; e += s * (pp ? 1 : ok(path) && (tk || +k < 0.05) ? +path : +d.latest || 0) * (1 - +k) * (+d.sens || 0); }
+    return e * slope;
+  }
+
+  window.INTEL = { API, PAGES, driverEps, safeGet, once, overview, niceName, recent, fmtNum, fmtPct, fmtNOK, fmtCompact, dossierHref, selskapHref,
                    tkLink, chartDefaults, injectNav, liveNumber, openPalette,
                    toggleDensity, mood,
                    analystRead, finHealth, healthBand,

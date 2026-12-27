@@ -11,13 +11,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
-<script src="assets/intel.js?v=20261227d"></script>
-<script src="assets/dossier-report.js?v=20261227c"></script>
+<script src="assets/intel.js?v=20261227f"></script>
+<script src="assets/dossier-report.js?v=20261227e"></script>
 <script src="assets/dossier-model.js?v=20261227i"></script>
 <script src="assets/dossier-peers.js?v=20261227a"></script>
 <script src="assets/dossier-assume.js?v=20261227d"></script>
 <script src="assets/dossier-meet.js?v=20261227d"></script>
-<script src="assets/since-report.js?v=20261227d"></script>
+<script src="assets/since-report.js?v=20261227e"></script>
 <script src="assets/playbooks.js?v=20261227a"></script>
 <style>
   /* Design tokens live in assets/intel.css (shared design system). */
@@ -1097,7 +1097,7 @@ const [
   safeGet(`short_interest_holders?isin=eq.${Q}&order=position_date.desc,short_pct.desc&limit=40`),
   safeGet(`corporate_events?isin=eq.${Q}&order=event_date.desc&limit=40`),
   safeGet(`signal_event_proximity?isin=eq.${Q}&order=trade_date.desc&limit=80`),
-  safeGet(`insider_trades?isin=eq.${Q}&order=trade_date.desc.nullslast&limit=30`),  // NEW (may 404)
+  safeGet(`insider_trades_clean?isin=eq.${Q}&order=trade_date.desc.nullslast&limit=30`),  // NEW (may 404)
   safeGet(`insider_intel?isin=eq.${Q}`),                                            // NEW (may 404)
   safeGet('instruments?select=isin,ticker,name&order=ticker.asc&limit=600'),
   safeGet(`analyst_consensus?isin=eq.${Q}`),                                       // NEW (may 404)

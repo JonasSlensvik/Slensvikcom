@@ -23,8 +23,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   backdrop-filter would trap a fixed child). A new page = one line in `PAGES`. ⌘K opens on the companies looked at last
   (`INTEL.recent`). `intel.css` carries a `?v=` like the scripts: bump both together on every page.
 - **Shared helpers in intel.js:** `INTEL.once(path)` (one request per path and page load; use it in every section), `INTEL.overview()`
-  (every stock, from ENEXT's ready-made `api.stock_overview_now`, kept 15 min for the session), `INTEL.niceName(name, ticker)` (the
-  exchange shouts names and cuts them at 18 characters; `NAMES` has the cut ones in full). Anything live must use `safeGet`.
+  (every stock, from ENEXT's ready-made `api.stock_overview_now`, kept 15 min for the session), `INTEL.driverEps(model, driver, year,
+  shift)` (what a price does to a model's EPS: radar and portfolio share it; `levelIn` in dossier-model.js is the same rule), `INTEL.niceName(name, ticker)` (the
+  exchange shouts names and cuts them at 18 characters; `NAMES` has the cut ones in full). Anything live must use `safeGet`. **Numbers are written 1,234.5 on every English page** since 2026-12-27 (`en-GB`; fastrente.html is in Norwegian and keeps its own).
 - `404.html` — GitHub Pages serves it for any missing address (`<base href="/">` keeps its links right at any depth).
 - `radar.html (formerly markedsradar.html)` — the radar's purpose is informed positioning ahead of company reports
   (Jonas, 2026-09-29); since 2026-11-19 (v2) its score is **earnings risk**: `risk_points` 0–3 (weak momentum, a bad last
@@ -80,14 +81,30 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   the whole tape and the page never loaded (found 2026-12-27). `order=id` walked every trade, and an exact count cost ~5 s.
   This relies on PostgREST having no `db-max-rows`. First load is ~5 s, mostly the WASM download.
   Headless screenshots need real time (DuckDB runs in a Worker), not `--virtual-time-budget`.
-- `portfolio.html` — personal portfolio tracker; 5D chart merges `api.intraday_live` for
-  minute-level live resolution during Oslo market hours. World-style shell (sticky scrollspy rail,
-  holdings ticker strip, header pills, deck HUD). **Income** section reads `api.dividends` for every ISIN
-  ever transacted + `api.dividend_calendar`: income = NOK/share × shares held before the ex-date over the
-  whole history (sold positions keep what they paid); paid / pending / announced / projected; cash
-  calendar, runway, profile, ledger, market ex-dates. Ex-date events elsewhere on the page (desk chips,
-  tape ribbons, deck moons) are synthesized from the same rows (`syncDividendEvents`). Backend runbook:
-  `../ENEXT/docs/dividends.md`.
+- `portfolio.html` + `assets/portfolio-ledger.js` + `assets/portfolio-book.js` — personal portfolio tracker, reworked 2026-12-27 (ENEXT
+  T-105). World-style shell (sticky scrollspy rail, holdings strip, deck HUD); 5D merges `api.intraday_live` for the live session.
+  - **`?sample=1` = a sample portfolio** (the door's first button): a rule's ten largest companies, held in memory. While it is open
+    every `portfolio_*` request is answered from `sample`, and nothing is sent or saved. **Use it for all QA; never type a real
+    portfolio name into a script.** To test the logged-in path, stub `window.fetch` for `/portfolio_/` in the page.
+  - **Every result comes from the ledger** (`PL.build` in portfolio-ledger.js, no DOM, tested: `jsc assets/portfolio-ledger.js
+    test/portfolio-ledger-test.js`): shares held at each close with positions sold since, purchases, sales and dividends on the
+    ex-date. The return is time-weighted (yesterday's shares first, the day's purchases after), so a deposit is never a gain and a sale
+    never a fall. `record()` feeds the hero, the KPI strip and "Your record"; the tape's "%", drawdown and OSEBX line, the contribution
+    chart and the months read the same ledger. Before this the curve left out everything sold, and "%" counted deposits. Trades older
+    than our closes (15 May 2026): kroner count from the purchase, the percentage from the first close (`opening`).
+  - **OSEBX** = World's `eq.osebx`, dividends in it. In "%" its own return; in NOK the same money in it on the same days (`PL.against`).
+  - **What the site knows about the holdings** (portfolio-book.js, deferred; reads the page's globals): **The Reports Ahead** (the
+    radar's expected move for every company, `stock_overview_now.next_move`, × the holding; the last twelve report days as dots),
+    **What Your Profits Ride On** (shares × the analysts' EPS; sliders through our models with `INTEL.driverEps`), **Since They Last
+    Reported** (`api.report_evidence`, no total until it is graded in March 2027), the facts on each card, "What stands out"
+    (`Book.notes`) and the treemap's sectors. The card's "Price assumes" is the dossier's arithmetic.
+  - Gone with it: the attention score, the signal chips ("LARGE NOTIONAL" on every card), Market Intelligence, the sector ring, drift
+    against equal weights, and six requests.
+  - **Income** reads `api.dividends` for every ISIN ever transacted + `api.dividend_calendar`: income = NOK/share × shares held
+    before the ex-date over the whole history (sold positions keep what they paid); paid / pending / announced / projected; cash
+    calendar, runway, profile, ledger, market ex-dates. Ex-date events elsewhere on the page (tape ribbons, deck moons) are
+    synthesized from the same rows (`syncDividendEvents`). Backend runbook: `../ENEXT/docs/dividends.md`.
+  - No login by design (ENEXT memory / T-108 proposes a passcode): the door says a portfolio is public.
 - `dossier.html` + `assets/dossier-report.js` — one company, rebuilt around its next report on 2026-10-19 (a superset of
   the radar's report drawer). Order: hero + KPIs → **The Report Ahead** (countdown ring, the earnings-risk box (radar v2,
   replaced the positioning dial on 2026-11-19), tiles, "Why ▼n?", the nowcast with daily record / "priced in?" / segments
@@ -99,7 +116,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   strips, **scenarios** (T-98, 2026-12-27, `buildScenarios`: named moves defined by data, with next year's EPS and value for each, a
   click applies one; priced goods, tankers and banks have their own sets), what-if sliders on the three drivers with the biggest
   1σ EBITDA swing (recomputed in the page: Δ × the level that quarter carries (`levelIn`: today's, or the model's own path for
-  tankers and salmon) × (1 − known share) × sens × `below.eps_per_mnok`; radar-models.js `sensFY` is the same rule, keep them in step; `paint()` once per variant, `update()` on every move so the slider keeps
+  tankers and salmon) × (1 − known share) × sens × `below.eps_per_mnok`; `INTEL.driverEps` is the same rule, keep them in step; `paint()` once per variant, `update()` on every move so the slider keeps
   the drag), segments by quarter with each quarter's bridge (top 8, the rest folded), every driver's path, below EBITDA and
   net debt, the model's record and the nowcast's live one; variant switch from `meta.variants`) → the **price tape** →
   **Against its Peers** (`assets/dossier-peers.js`, 2026-12-22, T-83; every stock with a Yahoo profile: `api.stock_overview`,
@@ -535,6 +552,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   record/pay dates, `pay_date_est`, `status`, `sources`, `confirmed`), `api.dividend_calendar` (−14…+120 days,
   ticker, price, event yield), `api.dividend_profile` (TTM, frequency, growth, next), `api.dividend_announcements`.
 - `api.intraday_live` — 15-min delayed live ticks (`isin, ts, price`), today's session.
+- `api.insider_trades_clean` — insider trades, each once (many are filed in Norwegian and English), `programme` = a staff programme;
+  read this, not `insider_trades` (ENEXT `sql/insider_trades_clean.sql`, 2026-12-27).
 - `api.conviction` — radar book, conviction v4 since 2026-09-29 (`model`, `score`, `ev_dark` / `ev_insider` /
   `ev_short`, `agreement`, `families`; v3's `pts_*` are NULL). "Why N?" breakdowns go through
   `INTEL.convictionBreakdown` (mirrored in ENEXT `conviction_alerts.py`) — keep the two identical.

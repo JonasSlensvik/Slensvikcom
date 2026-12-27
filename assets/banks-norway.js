@@ -113,7 +113,7 @@
   }
   const CLR = { hot: 'var(--hot)', warm: 'var(--warm)', flat: 'var(--flat)', cool: 'var(--cool)', na: 'var(--text4)' };
   const sgn = (v, dp = 0) => v == null || isNaN(v) ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dp) + '%';
-  const fmtN = (v, dp = 0) => v == null || isNaN(v) ? '—' : (+v).toLocaleString('nb-NO', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const fmtN = (v, dp = 0) => v == null || isNaN(v) ? '—' : (+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const monthName = (k) => k ? new Date(kToT(k)).toLocaleString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—';
 
   // ── tiny SVG charts ─────────────────────────────────────────────────────

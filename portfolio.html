@@ -11,7 +11,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
-<script src="assets/intel.js?v=20261227d"></script>
+<script src="assets/portfolio-ledger.js?v=20261227a"></script>
+<script src="assets/dossier-assume.js?v=20261227d" defer></script>
+<script src="assets/portfolio-book.js?v=20261227c" defer></script>
+<script src="assets/intel.js?v=20261227f"></script>
 <style>
 /* Canonical tokens live in assets/intel.css. Legacy aliases for ported blocks. */
 :root {
@@ -61,6 +64,14 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); font
 .btn-secondary { flex: 1; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: 6px; padding: 11px; font-family: var(--mono); font-size: 12px; letter-spacing: 1px; cursor: pointer; }
 .btn-secondary:hover { border-color: var(--ice); color: var(--ice); }
 .auth-note { font-size: 11px; color: var(--text-dim); margin-top: 20px; line-height: 1.6; }
+.auth-pitch { font-size: 14px; line-height: 1.6; color: var(--text); margin: -14px 0 22px; }
+.auth-sample { width: 100%; padding: 13px 16px; font-size: 13px; }
+.auth-or { display: flex; align-items: center; gap: 12px; margin: 22px 0 18px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.sample-bar { display: none; margin: 0 0 14px; padding: 12px 16px; border: 1px solid rgba(245,166,35,.4); border-radius: 8px; background: rgba(245,166,35,.07);
+  font-size: 13.5px; line-height: 1.55; color: var(--text); }
+.is-sample .sample-bar { display: block; } .sample-bar b { color: var(--amber); }
+.sample-bar button { background: none; border: 0; padding: 0 0 0 6px; color: var(--ice); font: inherit; cursor: pointer; } .sample-bar button:hover { text-decoration: underline; }
 .auth-error { color: var(--red); font-family: var(--mono); font-size: 11px; margin-top: 12px; min-height: 16px; }
 
 /* ── Header (World shell) ────────────────────────────────────────────────── */
@@ -167,6 +178,7 @@ a.meta-pill:hover { color: var(--text1); border-color: var(--border3); }
 }
 .deck-stats { font-family: var(--mono); font-size: 12.5px; margin-top: 8px; font-variant-numeric: tabular-nums; }
 .deck-stats .up { color: var(--green); } .deck-stats .dn { color: var(--red); }
+.deck-all { color: var(--text2); line-height: 1.6; } .deck-idx { color: var(--text3); }
 .deck-sep { color: var(--text4); margin: 0 8px; }
 #deckRibbon { display: block; margin: 10px auto 0; opacity: .95; }
 .deck-sub { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--text4); margin-top: 8px; }
@@ -220,14 +232,11 @@ a.meta-pill:hover { color: var(--text1); border-color: var(--border3); }
   .header-meta { gap: 6px; }
   .meta-pill, .user-pill, .hbtn { font-size: 9px; padding: 5px 9px; }
   #pillLive { display: none; }
-  .deck { height: 340px; }
-  .deck-copy { max-width: 70%; }
-  .deck-title { display: none; }
-  .hero-chip { margin-top: 6px; padding: 5px 8px; gap: 7px; }
-  .hero-chip .lab { display: none; }
-  .deck-hint { display: none; }
-  .deck-center { max-width: 230px; }
-  .deck-stats { font-size: 10.5px; }
+  .deck { height: auto; padding: 226px 14px 50px; }
+  #deckCanvas { inset: 0 0 auto 0; height: 226px; }
+  .deck-copy, .deck-hint { display: none; }
+  .deck-center { position: static; transform: none; max-width: none; }
+  .deck-stats { font-size: 12px; }
   .deck-stats .deck-sep { margin: 0 5px; }
   #deckRibbon { display: none; }   /* the core stays airy on small screens */
   .deck-sub { font-size: 8px; letter-spacing: .1em; }
@@ -242,9 +251,9 @@ a.meta-pill:hover { color: var(--text1); border-color: var(--border3); }
 
 /* ── Risk strip (ported) ─────────────────────────────────────────────────── */
 .dd-head { font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin: 14px 0 4px; }
-.risk-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 24px; }
-@media (max-width: 900px) { .risk-strip { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 520px) { .risk-strip { grid-template-columns: repeat(2, 1fr); } }
+.risk-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+.risk-grp h4 { font-family: var(--sans); font-size: 14px; font-weight: 600; color: var(--text2); margin: 0 0 9px; } .risk-grp > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 900px) { .risk-strip { grid-template-columns: 1fr; gap: 18px; } }
 .risk-card { background: rgba(13,20,32,0.92); border: 1px solid var(--border); border-radius: 7px; padding: 12px 14px; }
 .risk-label { font-family: var(--mono); font-size: 8.5px; color: var(--text-dim); letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 6px; }
 .risk-value { font-family: var(--mono); font-size: 17px; font-weight: 600; color: var(--text-bright); font-variant-numeric: tabular-nums; }
@@ -254,13 +263,16 @@ a.meta-pill:hover { color: var(--text1); border-color: var(--border3); }
 /* ── Allocation map (treemap) + attribution (ported) ─────────────────────── */
 .alloc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 900px) { .alloc-grid { grid-template-columns: 1fr; } }
-.treemap { position: relative; width: 100%; height: 300px; }
+.treemap { position: relative; width: 100%; height: 340px; margin-top: 10px; }
 .tm-tile {
   position: absolute; border: 1px solid rgba(7,11,18,0.85); border-radius: 3px;
   overflow: hidden; cursor: pointer; transition: filter .15s;
   display: flex; flex-direction: column; justify-content: flex-start;
 }
-.tm-tile:hover { filter: brightness(1.25); }
+.tm-tile:hover { filter: brightness(1.25); } button.tm-tile { display: block; padding: 0; text-align: left; font: inherit; } button.tm-tile span { display: block; } .tm-tile:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; z-index: 2; }
+.no-pos #deskSection, .no-pos #allocSection, .no-pos #riskLabSection { display: none; }
+.no-sig .sig { display: none; } #holdingsBody td { font-family: var(--mono); } #holdingsBody .up { color: var(--green); } #holdingsBody .dn { color: var(--red); }
+.tm-sec { position: absolute; height: 19px; font-family: var(--mono); font-size: 11px; line-height: 19px; color: var(--text2); white-space: nowrap; overflow: hidden; }
 .tm-tk { font-family: var(--mono); font-size: 11px; font-weight: 600; color: #eef6ff; text-shadow: 0 1px 2px rgba(0,0,0,0.65); padding: 4px 6px 0; line-height: 1.1; }
 .tm-pct { font-family: var(--mono); font-size: 9px; color: rgba(238,246,255,0.85); text-shadow: 0 1px 2px rgba(0,0,0,0.65); padding: 0 6px; }
 
@@ -311,18 +323,12 @@ tbody tr:last-child td { border-bottom: none; }
 .section-title .g { color: var(--amber); font-family: var(--mono); font-weight: 400; margin-right: 8px; font-size: 15px; }
 .section-desc { flex: 1 1 360px; font-family: var(--mono); font-size: 11px; color: var(--text3); line-height: 1.6; }
 .section-count { font-family: var(--mono); font-size: 10px; color: var(--text3); letter-spacing: .06em; margin-left: auto; white-space: nowrap; }
-.risk-strip { margin-top: 22px; }
+
 a.kpi-link { text-decoration: none; color: inherit; display: block; }
 a.kpi-link:hover { border-color: rgba(245,166,35,.4); }
 a.kpi-link .kpi-value { color: var(--amber); }
 
 /* ── Intelligence cards (ported) ─────────────────────────────────────────── */
-.intel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 12px; }
-.intel-card { background: rgba(17,25,39,0.92); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; }
-.intel-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.intel-ticker { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--text-bright); }
-.intel-signals { display: flex; flex-wrap: wrap; gap: 6px; }
-
 /* ── Adjusted cost note, live dot & suggestions (ported) ─────────────────── */
 .adj-note { font-family: var(--mono); font-size: 8px; color: var(--green); margin-top: 2px; letter-spacing: .04em; }
 .live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green);
@@ -341,37 +347,6 @@ a.kpi-link .kpi-value { color: var(--amber); }
 .hold-suggest-pos { color: var(--green); border-left-color: var(--green); background: rgba(67,224,151,0.06); }
 
 /* ── Event timeline strip (ported) ───────────────────────────────────────── */
-.evt-timeline {
-  position: relative; height: 38px; margin: 4px 0 14px;
-  border: 1px solid var(--border); border-radius: 4px;
-  background: var(--bg3);
-  font-family: var(--mono); font-size: 9px; color: var(--text-dim);
-}
-.evt-tl-axis {
-  position: absolute; top: 0; bottom: 0; left: 0; right: 0;
-  background: linear-gradient(to right,
-    rgba(245,166,35,0.16) 0%, rgba(245,166,35,0.05) 30%,
-    rgba(245,166,35,0.015) 60%, var(--bg3) 100%);
-}
-.evt-tl-today { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--amber); }
-.evt-tl-marker {
-  position: absolute; top: 4px;
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-  transform: translateX(-50%); cursor: default;
-}
-.evt-tl-glyph { font-size: 13px; line-height: 1; }
-.evt-tl-text  { font-size: 8px; white-space: nowrap; letter-spacing: .06em; }
-.evt-tl-ex     { color: var(--amber); }
-.evt-tl-earn   { color: var(--ice); }
-.evt-tl-warn   { color: var(--red); }
-.evt-tl-res    { color: var(--purple); }
-.evt-tl-agm    { color: var(--text-bright); }
-.evt-tl-axis-ticks {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  display: flex; justify-content: space-between;
-  padding: 0 8px; font-size: 8px; color: var(--text-dim);
-}
-
 /* ── News reel (ported) ──────────────────────────────────────────────────── */
 .newsreel {
   display: flex; align-items: stretch; gap: 0; margin-bottom: 22px;
@@ -751,15 +726,20 @@ input[type=range].wi-slider::-moz-range-thumb {
   <div class="auth-card">
     <div class="auth-logo">SLENS<span>VIK</span></div>
     <div class="auth-sub">Portfolio · Mission Control</div>
-    <div class="auth-label">Your portfolio username</div>
-    <input id="authInput" class="auth-input" type="text" placeholder="e.g. jonas" maxlength="20"
+    <p class="auth-pitch">Your holdings as a living system: value, dividends, risk and what each company reports next, on the
+      exchange's own prices.</p>
+    <button class="btn-primary auth-sample" onclick="openSample()">See a sample portfolio</button>
+    <div class="auth-or"><span>or open your own</span></div>
+    <label class="auth-label" for="authInput">Portfolio name</label>
+    <input id="authInput" class="auth-input" type="text" placeholder="e.g. blue_fjord_72" maxlength="20"
            autocomplete="off" spellcheck="false">
     <div class="auth-buttons">
-      <button class="btn-primary" onclick="loadPortfolio()">Load Portfolio</button>
-      <button class="btn-secondary" onclick="createPortfolio()">Create New</button>
+      <button class="btn-secondary" onclick="loadPortfolio()">Open</button>
+      <button class="btn-secondary" onclick="createPortfolio()">Create new</button>
     </div>
     <div class="auth-error" id="authError"></div>
-    <div class="auth-note">Your username is your access key — choose something you'll remember. Usernames are lowercase letters, numbers and underscores, 3–20 characters.</div>
+    <div class="auth-note">There is no password, so treat a portfolio here as public: don't use your own name, and leave out anything
+      you want kept private. 3–20 lowercase letters, numbers and underscores.</div>
   </div>
 </div>
 
@@ -784,12 +764,15 @@ input[type=range].wi-slider::-moz-range-thumb {
   </header>
 
   <nav class="rail" id="rail" aria-label="Sections">
-    <a href="#deckSection">Deck</a><a href="#tapeSection">Equity</a><a href="#deskSection">Desk</a>
-    <a href="#income">Income</a><a href="#sectorSection">Sectors</a><a href="#allocSection">Allocation</a>
-    <a href="#riskLabSection">Risk lab</a><a href="#riskSection">Drift</a><a href="#intelligenceSection">Intel</a>
-    <a href="#closedTradesSection">Trades</a><a href="#journalSection">Journal</a>
+    <a href="#deckSection">Deck</a><a href="#tapeSection">Result</a><a href="#aheadSection">Reports ahead</a><a href="#deskSection">Holdings</a>
+    <a href="#ridesSection">Profits</a><a href="#sinceSection">Since last report</a><a href="#income">Income</a><a href="#allocSection">Allocation</a>
+    <a href="#riskLabSection">Risk</a><a href="#riskSection">Months</a><a href="#closedTradesSection">Sold</a><a href="#journalSection">Journal</a>
     <span class="rail-asof" id="railAsof"></span>
   </nav>
+
+  <div class="sample-bar" role="note"><b>Sample portfolio.</b> A rule picked it, not a person, and it is no advice: NOK 100,000 in each of the ten
+    largest companies on the exchange on 16 June 2026, evened out on 14 September. Add or delete trades as you like; nothing is saved.
+    <button type="button" onclick="logout()">Open your own →</button></div>
 
   <div class="hstrip" id="hStrip" aria-label="Holdings ticker"><div class="hstrip-track" id="hStripTrack"></div></div>
 
@@ -804,7 +787,8 @@ input[type=range].wi-slider::-moz-range-thumb {
     <div class="deck-center">
       <div class="deck-label">Portfolio Value</div>
       <div class="deck-value" id="deckValue">—</div>
-      <div class="deck-stats"><span id="deckDay">—</span><span class="deck-sep">·</span><span id="deckTotal">—</span></div>
+      <div class="deck-stats"><span id="deckDay">—</span></div>
+      <div class="deck-stats deck-all"><span id="deckTotal">—</span></div>
       <canvas id="deckRibbon" width="220" height="34"></canvas>
       <div class="deck-sub" id="deckSub">—</div>
     </div>
@@ -832,19 +816,19 @@ input[type=range].wi-slider::-moz-range-thumb {
 
   <!-- KPI strip (intel.css component) -->
   <div class="kpi-strip" id="kpiStrip">
-    <div class="kpi"><div class="kpi-label">Total Value</div><div class="kpi-value" id="kpiValue">—</div><div class="kpi-sub" id="kpiValueSub"></div></div>
-    <div class="kpi"><div class="kpi-label">Cost Basis</div><div class="kpi-value" id="kpiCost">—</div><div class="kpi-sub" id="kpiCostSub"></div></div>
-    <div class="kpi" id="kpiPlCard"><div class="kpi-label">Unrealised P&L</div><div class="kpi-value" id="kpiPL">—</div><div class="kpi-sub" id="kpiPLSub"></div></div>
-    <div class="kpi" id="kpiRealizedCard"><div class="kpi-label">Realised P&L</div><div class="kpi-value" id="kpiRealized">—</div><div class="kpi-sub" id="kpiRealizedSub">all-time, closed trades</div></div>
-    <div class="kpi"><div class="kpi-label">Positions</div><div class="kpi-value" id="kpiCount">—</div><div class="kpi-sub" id="kpiCountSub"></div></div>
-    <a class="kpi kpi-link" href="#income"><div class="kpi-label">Dividends · fwd 12m</div><div class="kpi-value" id="kpiYoc">—</div><div class="kpi-sub" id="kpiYocSub">—</div></a>
+    <div class="kpi"><div class="kpi-label">Value</div><div class="kpi-value" id="kpiValue">—</div><div class="kpi-sub" id="kpiValueSub"></div></div>
+    <div class="kpi" id="kpiResCard" title="Everything the portfolio has earned: unrealised, realised and dividends. The percentage is time-weighted: money put in or taken out doesn't count as a gain or a loss."><div class="kpi-label">Result, all in</div><div class="kpi-value" id="kpiRes">—</div><div class="kpi-sub" id="kpiResSub"></div></div>
+    <div class="kpi" id="kpiPlCard"><div class="kpi-label">Unrealised</div><div class="kpi-value" id="kpiPL">—</div><div class="kpi-sub" id="kpiPLSub"></div></div>
+    <div class="kpi" id="kpiRealizedCard"><div class="kpi-label">Realised</div><div class="kpi-value" id="kpiRealized">—</div><div class="kpi-sub" id="kpiRealizedSub">from sales</div></div>
+    <a class="kpi kpi-link" href="#income"><div class="kpi-label">Dividends earned</div><div class="kpi-value" id="kpiDiv">—</div><div class="kpi-sub" id="kpiDivSub">—</div></a>
+    <a class="kpi kpi-link" href="#income"><div class="kpi-label">Dividends, next 12 months</div><div class="kpi-value" id="kpiYoc">—</div><div class="kpi-sub" id="kpiYocSub">—</div></a>
   </div>
 
   <!-- ═══ EQUITY TAPE ═══ -->
   <div class="panel" style="margin-bottom:20px" id="tapeSection">
     <div class="chart-controls">
       <div>
-        <div class="panel-title" style="margin-bottom:6px"><span class="glyph">▤</span>Equity Tape <span class="panel-meta" id="pcMeta"></span></div>
+        <div class="panel-title" style="margin-bottom:6px"><span class="glyph">▤</span>Your result over time <span class="panel-meta" id="pcMeta"></span></div>
         <div id="chartViewToggles" class="view-toggles"></div>
       </div>
       <div class="period-toggle">
@@ -859,11 +843,10 @@ input[type=range].wi-slider::-moz-range-thumb {
         <button id="btnP_1Y"               onclick="setPeriod('1Y')">1Y</button>
         <button id="btnP_ALL"              onclick="setPeriod('ALL')">ALL</button>
         <span class="ctl-dot">·</span>
-        <button id="btnCostBasis" onclick="toggleCostBasis()" style="opacity:0.6">COST</button>
-        <button id="btnBenchmark" onclick="toggleBenchmark()" style="opacity:0.6">VS MARKET</button>
+        <button id="btnCostBasis" onclick="toggleCostBasis()" style="opacity:0.6">WHAT YOU PAID</button>
+        <button id="btnBenchmark" onclick="toggleBenchmark()" title="The exchange's benchmark index, dividends in it. In kroner: the same money put into it on the same days">VS OSEBX</button>
       </div>
     </div>
-    <div class="evt-timeline" id="evtTimeline"></div>
     <div id="tapeBox">
       <div class="lwc-legend" id="tapeLegend"></div>
       <div class="lwc-tip" id="tapeTip"></div>
@@ -896,16 +879,29 @@ input[type=range].wi-slider::-moz-range-thumb {
     </div>
   </div>
 
+  <!-- ═══ THE REPORTS AHEAD, in kroner (assets/portfolio-book.js) ═══ -->
+  <div class="section" id="aheadSection" hidden>
+    <div class="section-head">
+      <div class="section-title"><span class="g">▥</span>The Reports Ahead</div>
+      <div class="section-desc">What each company's next report could be worth to you, up or down</div>
+    </div>
+    <div class="panel" style="padding:20px 22px">
+      <p class="bk-say" id="aheadSay"></p>
+      <div class="bk-plot" id="aheadBox"></div>
+      <div class="bk-key"><span><i style="width:12px;height:12px;background:linear-gradient(#43e097aa,#43e09722 50%,#f0606022 50%,#f06060aa)"></i>an ordinary report day; half of all reports move the share more</span><span><i style="width:7px;height:7px;border-radius:50%;background:rgba(232,238,247,.62)"></i>its last twelve report days, on what you hold now</span><span><i style="width:9px;height:9px;border-radius:50%;background:#f5a623"></i>the latest one</span></div>
+    </div>
+  </div>
+
   <!-- ═══ ACTION DESK ═══ -->
   <div class="section" id="deskSection">
     <div class="section-head">
-      <div class="section-title"><span class="g">⚑</span>Action Desk</div>
-      <div class="section-desc">Holdings ranked by what needs your attention right now</div>
+      <div class="section-title"><span class="g">⚑</span>Holdings</div>
+      <div class="section-desc">Each company's next report, what its price assumes, and what has changed</div>
       <div class="desk-tabs" style="margin-left:auto">
         <span style="font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:var(--text4)">SORT</span>
-        <button class="desk-tab on" id="dkSort_attention" onclick="setDeskSort('attention')">ATTENTION</button>
+        <button class="desk-tab on" id="dkSort_report" onclick="setDeskSort('report')">NEXT REPORT</button>
         <button class="desk-tab" id="dkSort_value" onclick="setDeskSort('value')">VALUE</button>
-        <button class="desk-tab" id="dkSort_pl" onclick="setDeskSort('pl')">P&amp;L</button>
+        <button class="desk-tab" id="dkSort_pl" onclick="setDeskSort('pl')">GAIN</button>
         <span class="ctl-dot">·</span>
         <button class="desk-tab on-ice" id="dkView_cards" onclick="setDeskView('cards')">CARDS</button>
         <button class="desk-tab" id="dkView_table" onclick="setDeskView('table')">TABLE</button>
@@ -914,7 +910,7 @@ input[type=range].wi-slider::-moz-range-thumb {
     <div class="desk-grid" id="deskGridWrap">
       <div class="dk-cards" id="deskCards"><div class="loader">LOADING …</div></div>
       <aside class="panel dk-notes">
-        <div class="panel-head"><div class="panel-title"><span class="glyph">✎</span>Desk Notes</div><div class="panel-meta" id="deskNotesMeta"></div></div>
+        <div class="panel-head"><div class="panel-title"><span class="glyph">✎</span>What stands out</div></div>
         <div id="deskNotes"><div class="note-empty">Loading …</div></div>
       </aside>
     </div>
@@ -922,18 +918,33 @@ input[type=range].wi-slider::-moz-range-thumb {
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>TICKER</th><th class="r">QTY</th><th class="r">AVG COST</th>
-            <th class="r">PRICE</th><th>TREND</th><th class="r">VALUE</th><th class="r">P&L%</th>
-            <th>DARK</th><th>CONVICTION</th><th>ANALYST</th><th>HEALTH</th><th>NEXT EVENT</th>
+            <th>COMPANY</th><th class="r">SHARES</th><th class="r">PAID</th><th class="r">NOW</th><th class="r">LAST SESSION</th><th>60 SESSIONS</th>
+            <th class="r">VALUE</th><th class="r">WEIGHT</th><th class="r">GAIN</th><th class="r">DIVIDENDS</th><th class="r">NEXT REPORT</th>
+            <th class="r" title="An ordinary report day on what you hold">AT STAKE</th><th class="r" title="Price over the analysts' EPS for next year">P/E</th>
+            <th class="r" title="The analysts' mean target against the price">TARGET</th>
           </tr></thead>
-          <tbody id="holdingsBody"><tr><td colspan="12" class="loader">LOADING …</td></tr></tbody>
+          <tbody id="holdingsBody"><tr><td colspan="14" class="loader">LOADING …</td></tr></tbody>
         </table>
       </div>
     </div>
   </div>
 
-  <!-- Risk metrics strip (ported) -->
-  <div class="risk-strip" id="riskStrip"></div>
+  <!-- ═══ WHAT YOUR PROFITS RIDE ON, and SINCE THEY LAST REPORTED (assets/portfolio-book.js) ═══ -->
+  <div class="section" id="ridesSection" hidden>
+    <div class="section-head">
+      <div class="section-title"><span class="g">⟡</span>What Your Profits Ride On</div>
+      <div class="section-desc">Your share of what the companies earn, and what oil, gas, metals, fish and interest rates do to it. Pull a slider</div>
+    </div>
+    <div class="panel" style="padding:22px 24px"><div class="bk-rides" id="ridesBox"></div></div>
+  </div>
+  <div class="section" id="sinceSection" hidden>
+    <div class="section-head">
+      <div class="section-title"><span class="g">△</span>Since They Last Reported</div>
+      <div class="section-desc">What has moved around each company since its last report</div>
+      <div class="section-count" id="sinceAsof"></div>
+    </div>
+    <div class="panel" style="padding:16px 18px"><div id="sinceBox"></div><p class="bk-note" id="sinceNote"></p></div>
+  </div>
 
   <!-- ═══ INCOME — dividends from api.dividends (reconciled NewsWeb filings + Yahoo) ═══ -->
   <div class="section" id="income">
@@ -976,36 +987,21 @@ input[type=range].wi-slider::-moz-range-thumb {
     </div>
   </div>
 
-  <!-- Sector concentration ring (ported) -->
-  <div class="section" id="sectorSection">
-    <div class="section-head">
-      <div class="section-title"><span class="g">⬢</span>Sector Concentration</div>
-      <div class="section-desc">Portfolio weight by sector — quick risk-awareness view</div>
-      <div class="section-count" id="sectorCount">—</div>
-    </div>
-    <div class="panel" style="padding:18px 20px">
-      <div class="sector-row">
-        <div class="sector-chart-wrap"><canvas id="sectorRing"></canvas></div>
-        <div class="sector-legend" id="sectorLegend"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- Allocation map + contribution attribution (ported) -->
   <div class="section" id="allocSection">
     <div class="section-head">
       <div class="section-title"><span class="g">⬗</span>Allocation &amp; Attribution</div>
-      <div class="section-desc">Position sizing by value, and who drove the period's P&amp;L</div>
+      <div class="section-desc">Where the money is, by sector and company, and who made the period's result</div>
       <div class="section-count" id="allocPeriodLabel">—</div>
     </div>
     <div class="alloc-grid">
       <div class="panel">
-        <div class="panel-title">Allocation Map · size = value, color = day move</div>
+        <div class="panel-title">Where it is · size = value, colour = the last session</div>
         <div class="treemap" id="treemap"><div class="empty-state">Loading …</div></div>
       </div>
       <div class="panel">
-        <div class="panel-title">Contribution to Period P&amp;L</div>
-        <div style="height:300px"><canvas id="waterfallChart"></canvas></div>
+        <div class="panel-title">Who made the result · price, dividends and sales</div>
+        <div style="height:350px"><canvas id="waterfallChart"></canvas></div>
       </div>
     </div>
   </div>
@@ -1013,14 +1009,15 @@ input[type=range].wi-slider::-moz-range-thumb {
   <!-- ═══ RISK LAB — correlation web + what-if bench ═══ -->
   <div class="section" id="riskLabSection">
     <div class="section-head">
-      <div class="section-title"><span class="g">◉</span>Risk Lab</div>
-      <div class="section-desc">How your names move together — and what the book looks like if you resize them</div>
+      <div class="section-title"><span class="g">◉</span>Risk</div>
+      <div class="section-desc">Your record so far, the risk in what you hold now, how the companies move together, and what other weights would have done</div>
       <div class="desk-tabs" style="margin-left:auto">
         <button class="desk-tab on-ice" id="corrV_graph" onclick="setCorrView('graph')">WEB</button>
         <button class="desk-tab" id="corrV_matrix" onclick="setCorrView('matrix')">MATRIX</button>
       </div>
       <div class="section-count" id="corrCount">—</div>
     </div>
+    <div class="risk-strip" id="riskStrip"></div>
     <div class="alloc-grid">
       <div class="panel">
         <div class="panel-title">Correlation Web · node = weight · link = co-movement</div>
@@ -1045,32 +1042,12 @@ input[type=range].wi-slider::-moz-range-thumb {
     </div>
   </div>
 
-  <!-- Rebalancing & seasonality (ported) -->
   <div class="section" id="riskSection">
     <div class="section-head">
-      <div class="section-title"><span class="g">◷</span>Rebalancing &amp; Seasonality</div>
-      <div class="section-desc">How far weights have drifted from target, and the monthly return record</div>
+      <div class="section-title"><span class="g">◷</span>Month by Month</div>
+      <div class="section-desc">Your return beside the exchange's index, deposits and withdrawals left out</div>
     </div>
-    <div class="alloc-grid">
-      <div class="panel">
-        <div class="panel-title">Weight Drift · current vs equal-weight target</div>
-        <div id="rebalDrift"><div class="empty-state">Loading …</div></div>
-      </div>
-      <div class="panel">
-        <div class="panel-title">Monthly Returns · portfolio %</div>
-        <div id="monthlyHeatmap"><div class="empty-state">Loading …</div></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Market intelligence (ported) -->
-  <div class="section" id="intelligenceSection">
-    <div class="section-head">
-      <div class="section-title"><span class="g">╳</span>Market Intelligence</div>
-      <div class="section-desc">Dark flow, signals and catalyst alerts for your holdings</div>
-      <div class="section-count" id="intelCount">—</div>
-    </div>
-    <div class="intel-grid" id="intelGrid"><div class="loader">Loading …</div></div>
+    <div class="panel" style="padding:18px 20px"><div id="monthlyHeatmap"><div class="empty-state">Loading …</div></div></div>
   </div>
 
   <!-- Closed trades — realized P&L per exit, linked back to the radar signal
@@ -1079,8 +1056,8 @@ input[type=range].wi-slider::-moz-range-thumb {
        partially closes and stops showing up as a holding. -->
   <div class="section" id="closedTradesSection">
     <div class="section-head">
-      <div class="section-title"><span class="g">◆</span>Closed Trades</div>
-      <div class="section-desc">Realized P&L per exit — what a closed position actually earned</div>
+      <div class="section-title"><span class="g">◆</span>Sold</div>
+      <div class="section-desc">What each sale brought in against what the shares cost on average</div>
       <div class="section-count" id="closedTradesCount">—</div>
     </div>
     <div class="panel" id="closedTradesWrap">
@@ -1089,7 +1066,7 @@ input[type=range].wi-slider::-moz-range-thumb {
           <thead><tr>
             <th>TICKER</th><th>EXIT DATE</th><th class="r">QTY</th>
             <th class="r">AVG COST</th><th class="r">EXIT PRICE</th>
-            <th class="r">REALIZED P&L</th><th class="r">P&L%</th><th>RADAR SIGNAL</th>
+            <th class="r">GAIN</th><th class="r">%</th><th class="sig">RADAR SIGNAL</th>
           </tr></thead>
           <tbody id="closedTradesBody"><tr><td colspan="8" class="loader">LOADING …</td></tr></tbody>
         </table>
@@ -1172,7 +1149,29 @@ const API_URL = 'https://api.slensvik.com';
    options below still override where they need to. */
 INTEL.chartDefaults();
 
-const GET = (table, params = '') =>
+/* ── The sample portfolio (2026-12-27) ─────────────────────────────────────
+   Lets anyone see what the page does, and lets us test it, without a name and without touching the database: while it is open
+   every portfolio_* request is answered from `sample` in memory, so trades added or deleted live until the tab closes and
+   nothing is sent. `?sample=1` opens it. A rule picks the companies, not a person: NOK 100,000 in each of the exchange's ten
+   largest companies at the 16 June 2026 close, evened out among 14 September's ten largest (Mowi out, Aker in).
+   [isin, shares (− = sold), price, 0 = 16 June | 1 = 14 September] */
+const SAMPLE_USER = 'Sample portfolio';        // a space can't be in a real name, so it can never meet one
+const SAMPLE_TRADES = [
+  ["NO0010096985",308,323.8,0], ["NO0010161896",345,289.2,0], ["NO0013536151",342,292.3,0], ["NO0010063308",668,149.5,0], ["NO0005052605",970,103.0,0],
+  ["NO0010345853",314,318.1,0], ["NO0010582521",379,263.8,0], ["NO0011202772",2321,43.08,0], ["NO0010208051",219,456.3,0], ["NO0003054108",511,195.6,0],
+  ["NO0003054108",-511,204.0,1], ["NO0010096985",-56,423.8,1], ["NO0010161896",-3,312.7,1], ["NO0013536151",8,304.9,1], ["NO0010345853",-24,368.5,1],
+  ["NO0010063308",119,135.8,1], ["NO0005052605",272,86.08,1], ["NO0011202772",-367,54.74,1], ["NO0010582521",7,277.0,1], ["NO0010208051",13,460.9,1],
+  ["NO0010234552",71,1494.0,1],
+];
+let sample = null;
+const isSample = table => sample && table.startsWith('portfolio_');
+function sampleRows() {
+  return SAMPLE_TRADES.map(([isin, q, price, k], i) => ({ id: i + 1, username: SAMPLE_USER, isin, venue: 'XOSL',
+    transaction_type: q > 0 ? 'BUY' : 'SELL', quantity: Math.abs(q), price,
+    transaction_time: k ? '2026-09-14T14:25:00Z' : '2026-06-16T14:25:00Z', notes: k ? 'Evened out' : null, signal_entry_date: null, signal_side: null }));
+}
+
+const GET = (table, params = '') => isSample(table) ? Promise.resolve(sample.map(t => ({ ...t }))) :
   fetch(`${API_URL}/${table}?${params}`, { headers: { Accept: 'application/json' } })
     .then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.json(); });
 
@@ -1187,16 +1186,20 @@ const GET_ALL = async (table, params, pageSize = 1000) => {
   return rows;
 };
 
-const POST = (table, body) =>
-  fetch(`${API_URL}/${table}`, {
+const POST = (table, body) => {
+  if (isSample(table)) { const row = { id: Math.max(0, ...sample.map(t => t.id)) + 1, ...body }; sample.push(row); return Promise.resolve([row]); }
+  return fetch(`${API_URL}/${table}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
     body: JSON.stringify(body),
   }).then(r => { if (!r.ok) return r.json().then(e => { throw new Error(e.message || r.status); }); return r.json(); });
+};
 
-const DELETE = (table, params) =>
-  fetch(`${API_URL}/${table}?${params}`, { method: 'DELETE' })
+const DELETE = (table, params) => {
+  if (isSample(table)) { sample = sample.filter(t => `id=eq.${t.id}` !== params); return Promise.resolve(); }
+  return fetch(`${API_URL}/${table}?${params}`, { method: 'DELETE' })
     .then(r => { if (!r.ok) throw new Error(r.status); });
+};
 
 // ── State ─────────────────────────────────────────────────────────────────
 let currentUser = null;
@@ -1204,7 +1207,7 @@ let allTransactions = [];
 let positions = new Map();   // isin → { netQty, avgCost, totalCost, venue, lots[], realizedPnl }
 let closedTrades = [];       // realized-PnL ledger: one entry per SELL, oldest→newest
 let linkedSignals = {};      // "isin|entry_date|side" → api.conviction_entries row
-let marketData = {};         // isin → { latestPrice, darkBias, darkPct, signals, events, intel }
+let marketData = {};         // isin → { latestPrice, prevClose, darkPct, events, pastDivs, … }
 let priceHistory = {};       // isin → [{ trade_date, modal_price }]
 let intradayData = {};       // isin → [{ dt, price }]
 let liveTimer = null;        // market-hours auto-refresh interval
@@ -1215,11 +1218,39 @@ let chartPeriod = '3M';
 let chartView = 'portfolio';
 let chartMode = 'value';        // 'value' | 'pct' | 'stacked'
 let showCostBasis = false;      // off by default — see request
-let showBenchmark = false;      // overlay cap-weighted market index, rebased
-let marketIndex = [];           // [{ trade_date, index_level, ret }] ascending
+let showBenchmark = true;       // OSEBX beside it, dividends in it
+let marketIndex = [];           // [{ trade_date, index_level, ret }] ascending: our own cap-weighted index, for beta
+let osebx = {};                 // date → the exchange's benchmark index, dividends in it: what results are held against
+/* The daily ledger behind every result on the page: what was held at each close (positions sold since included), what was paid in,
+   and the dividends. assets/portfolio-ledger.js; tested by test/portfolio-ledger-test.js. Rebuilt when data or live prices land. */
+let ledger = null, ledgerIdx = null;
+const PL = window.PortfolioLedger;
+const everHeld = () => [...new Set(allTransactions.map(t => t.isin))];
+const osloToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo' }).format(new Date());
+function buildLedger() {
+  const today = osloToday(), closes = {}, now = {}; let live = false;
+  for (const isin of everHeld()) closes[isin] = (priceHistory[isin] || []).map(r => [r.trade_date, +r.modal_price]);
+  for (const isin of positions.keys()) { const md = marketData[isin]; if (md?.latestPrice) { now[isin] = +md.latestPrice; live = live || md.priceFidelity === 'live'; } }
+  ledger = PL.build({
+    tx: allTransactions.map(t => ({ isin: t.isin, date: (t.transaction_time || '').slice(0, 10), price: parseFloat(t.price),
+      qty: (t.transaction_type === 'BUY' ? 1 : -1) * parseFloat(t.quantity) })),
+    closes, now, nowDate: live && marketIsOpenOslo() ? today : null,
+    dividends: divLedger.filter(e => (e.st === 'paid' || e.st === 'pending') && e.ex_date <= today).map(e => ({ isin: e.isin, date: e.ex_date, nok: e.total })),
+  });
+  ledgerIdx = ledger && PL.against(ledger, osebx);
+}
+// the whole record in one object: what the headline, the KPI strip and the risk strip say
+function record() {
+  if (!ledger) return null;
+  const L = ledger, A = ledgerIdx; let e = L.days.length - 1; while (e > 0 && !(L.days[e].v > 0) && !L.days[e].s) e--;      // everything sold: the record ends there, and so does the index beside it
+  let k = e; while (A && k > 0 && L.days[k].d > A.last) k--;      // the index's last day: compare over the same days
+  const idx = A && A.i[k] != null ? A.i[k] - 1 : null;
+  return { gain: PL.gain(L), ret: PL.ret(L), idx, lead: idx == null ? null : PL.ret(L, 0, k) - idx, since: L.start, until: e < L.days.length - 1 || !(L.days[e].v > 0) ? L.days[e].d : null, opening: L.opening, days: e + 1,
+           dd: PL.drawdown(L), best: L.days.reduce((a, b) => b.r > a.r ? b : a), worst: L.days.reduce((a, b) => b.r < a.r ? b : a) };
+}
 let instrumentsMap = {};     // isin → { ticker, name }
 let fullTickerToIsin = {};   // TICKER → isin (from API)
-let deskSort = 'attention';  // 'attention' | 'value' | 'pl'
+let deskSort = 'report';     // 'report' | 'value' | 'pl'
 let deskView = 'cards';      // 'cards' | 'table'
 
 // Period → lookback days (5D uses the intraday path; ALL = full fetched window)
@@ -1237,9 +1268,10 @@ const resolveIsin = q => {
 };
 const ticker = isin => instrumentsMap[isin]?.ticker || (ISIN_MAP[isin] || {}).t || isin.slice(-6);
 
-const fmtNOK = v => v == null ? '—' : 'NOK ' + v.toLocaleString('nb-NO', { maximumFractionDigits: 0 });
-const fmtPct = v => v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
-const fmtNum = (v, dp=2) => v == null ? '—' : v.toLocaleString('nb-NO', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const fmtNOK = v => v == null ? '—' : (v < 0 ? '−' : '') + 'NOK ' + Math.abs(v).toLocaleString('en-GB', { maximumFractionDigits: 0 });
+const fmtPct = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%';
+const fmtDay = iso => iso ? new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—';
+const fmtNum = (v, dp=2) => v == null ? '—' : v.toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 
 /* ── PERF: lazy panel rendering ────────────────────────────────────────────
    Below-the-fold panels (Chart.js + heavy DOM) render on first scroll-into-
@@ -1315,10 +1347,18 @@ function init() {
   scrollSpy();
   loadInstruments();
   const saved = localStorage.getItem('pfUser');
-  if (saved) { currentUser = saved; showDashboard(); }
+  if (new URLSearchParams(location.search).get('sample') === '1') openSample();
+  else if (saved) { currentUser = saved; showDashboard(); }
   const now = new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   document.getElementById('txnTime').value = now.toISOString().slice(0,16);
+}
+
+function openSample() {
+  sample = sampleRows();
+  currentUser = SAMPLE_USER;
+  document.body.classList.add('is-sample');
+  showDashboard();
 }
 
 async function loadPortfolio() {
@@ -1357,6 +1397,10 @@ async function createPortfolio() {
 }
 
 function logout() {
+  if (sample) {            // leaving the sample: back to the door, with a real portfolio's saved name left alone
+    location.href = location.pathname;
+    return;
+  }
   currentUser = null;
   if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
   if (newsTimer) { clearInterval(newsTimer); newsTimer = null; }
@@ -1384,13 +1428,14 @@ function showDashboard() {
    load per user and paint the whole dashboard from it instantly; loadData's
    network refresh then re-renders over it. Derived state (positions,
    dividend income, daily-series memo) is recomputed, never cached. */
-const BOOT_CACHE_V = 2, BOOT_CACHE_TTL = 7 * 864e5;   // v2: + divRows/divMarket
+const BOOT_CACHE_V = 3, BOOT_CACHE_TTL = 7 * 864e5;   // v3: + osebx, closes of positions sold since
 
 function saveBootCache() {
+  if (sample) return;
   try {
     const payload = JSON.stringify({
       v: BOOT_CACHE_V, ts: Date.now(),
-      allTransactions, marketData, priceHistory, marketIndex, divRows, divMarket,
+      allTransactions, marketData, priceHistory, marketIndex, osebx, divRows, divMarket,
     });
     if (payload.length > 2.5e6) return;   // stay well clear of the 5MB quota
     localStorage.setItem('pfBoot:' + currentUser, payload);
@@ -1398,6 +1443,7 @@ function saveBootCache() {
 }
 
 function hydrateFromBootCache() {
+  if (sample) return false;
   try {
     const raw = localStorage.getItem('pfBoot:' + currentUser);
     if (!raw) return false;
@@ -1408,12 +1454,13 @@ function hydrateFromBootCache() {
     marketData      = c.marketData   || {};
     priceHistory    = c.priceHistory || {};
     marketIndex     = c.marketIndex  || [];
+    osebx           = c.osebx        || {};
     divRows         = c.divRows      || [];
     divMarket       = c.divMarket    || [];
     _pdsCache.clear();
     computePositions();
     if (!positions.size) return false;
-    computeDividendLedger();
+    computeDividendLedger(); buildLedger();
     document.getElementById('txnCount').textContent =
       `${allTransactions.length} transactions · syncing…`;
     renderTransactionLog();
@@ -1423,15 +1470,12 @@ function hydrateFromBootCache() {
     renderDeck();
     renderHoldingsView();
     renderTape();
-    renderIntelligence();
     renderHeaderPills();
     renderHoldingStrip();
     lazyRender('risk',     'riskStrip',      renderRiskMetrics);
-    lazyRender('sector',   'sectorSection',  renderSectorRing);
     lazyRender('treemap',  'treemap',        renderTreemap);
     lazyRender('waterfall','waterfallChart', renderWaterfall);
     lazyRender('risklab',  'riskLabSection', renderRiskLab);
-    lazyRender('drift',    'rebalDrift',     renderRebalDrift);
     lazyRender('monthly',  'monthlyHeatmap', renderMonthly);
     lazyRender('income',   'income',         renderIncome);
     return true;
@@ -1439,6 +1483,9 @@ function hydrateFromBootCache() {
 }
 
 // ── Data loading ──────────────────────────────────────────────────────────
+// what the site knows about the companies held (assets/portfolio-book.js, a deferred script): the facts on the cards and three sections
+function loadBook() { if (window.Book) Book.load(); else addEventListener('DOMContentLoaded', () => window.Book && Book.load(), { once: true }); }
+
 async function loadData() {
   try {
     allTransactions = await GET_ALL('portfolio_transactions',
@@ -1454,30 +1501,26 @@ async function loadData() {
     // dividends are fetched for every isin ever held (a sold position keeps what it paid)
     const divP = Promise.all([fetchDividends(), fetchDividendMarket()])
       .catch(e => console.warn('dividends load failed', e));
+    document.body.classList.toggle('no-pos', !isins.length);      // the sections about what you hold now
     if (isins.length === 0) {
-      await divP;
-      computeDividendLedger();
+      await Promise.all([divP, fetchMarketData(isins)]);          // everything sold: the closes behind the record
+      computeDividendLedger(); buildLedger();
       renderIncome();
       renderHeaderPills();
       renderEmptyHoldings();
       renderViewToggles();
       renderDeck();
-      // Still render KPIs even with nothing currently open — a fully-closed
-      // history has real realized P&L to show (this is exactly the case
-      // that used to go dark: "I can't see any implications of that trade").
       renderKPIs();
-      document.getElementById('deskCards').innerHTML = closedTrades.length
-        ? '<div class="empty-state">No open positions — see Closed Trades below for realized P&L.</div>'
-        : '<div class="empty-state">No positions yet — add your first transaction above.</div>';
-      document.getElementById('deskNotes').innerHTML =
-        '<div class="note-empty">The desk opens once you hold something.</div>';
+      renderTape();
+      lazyRender('monthly', 'monthlyHeatmap', renderMonthly);
+      loadBook();
       return;
     }
 
     fetchNews();   // independent of market data — runs in parallel with it
     await fetchMarketData(isins);
     await divP;
-    computeDividendLedger();       // needs prices (projection cap, yields) — and feeds the KPI strip + deck chip
+    computeDividendLedger(); buildLedger();       // needs prices (projection cap, yields) — and feeds the KPI strip + deck chip
     await fetchDeckTicks(isins);   // today's ticks for the deck ribbon
     renderViewToggles();
     renderKPIs();
@@ -1488,19 +1531,17 @@ async function loadData() {
       await fetchIntradayData(isins);
     }
     renderTape();
-    renderIntelligence();
     renderHeaderPills();
     renderHoldingStrip();
     renderTransactionLog();     // re-render now that prices exist (P&L-since-trade)
     // Below-the-fold panels render on first scroll-into-view:
     lazyRender('risk',     'riskStrip',      renderRiskMetrics);
-    lazyRender('sector',   'sectorSection',  renderSectorRing);
     lazyRender('treemap',  'treemap',        renderTreemap);
     lazyRender('waterfall','waterfallChart', renderWaterfall);
     lazyRender('risklab',  'riskLabSection', renderRiskLab);
-    lazyRender('drift',    'rebalDrift',     renderRebalDrift);
     lazyRender('monthly',  'monthlyHeatmap', renderMonthly);
     lazyRender('income',   'income',         renderIncome);
+    loadBook();
     saveBootCache();
     startLiveRefresh();
     startNewsRefresh();
@@ -1512,7 +1553,7 @@ async function loadData() {
       return;
     }
     document.getElementById('holdingsBody').innerHTML =
-      `<tr><td colspan="12" style="color:var(--red);font-family:var(--mono);font-size:11px;padding:16px">Error: ${e.message}</td></tr>`;
+      `<tr><td colspan="14" style="color:var(--red);font-family:var(--mono);font-size:11px;padding:16px">Error: ${e.message}</td></tr>`;
     document.getElementById('deskCards').innerHTML =
       `<div class="empty-state" style="color:var(--red)">Error: ${e.message}</div>`;
   }
@@ -1601,7 +1642,7 @@ async function fetchLinkedSignals() {
 
 function closedTradeRowHtml(t) {
   const tk = ticker(t.isin) || t.isin;
-  const dt = t.exitTime ? new Date(t.exitTime).toLocaleDateString('nb-NO') : '—';
+  const dt = t.exitTime ? fmtDay(t.exitTime.slice(0, 10)) : '—';
   const cls = t.realizedPnl > 0 ? 'up' : t.realizedPnl < 0 ? 'dn' : '';
   const sig = t.signalEntryDate && t.signalSide
     ? linkedSignals[`${t.isin}|${t.signalEntryDate}|${t.signalSide}`]
@@ -1619,7 +1660,7 @@ function closedTradeRowHtml(t) {
     <td class="r">${fmtNum(t.exitPrice)}</td>
     <td class="r ${cls}">${t.realizedPnl >= 0 ? '+' : '−'}${fmtNOK(Math.abs(t.realizedPnl))}</td>
     <td class="r ${cls}">${t.realizedPct != null ? fmtPct(t.realizedPct) : '—'}</td>
-    <td>${sigCell}</td>
+    <td class="sig">${sigCell}</td>
   </tr>`;
 }
 
@@ -1632,7 +1673,8 @@ function renderClosedTrades() {
     return;
   }
   document.getElementById('closedTradesSection').style.display = '';
-  count.textContent = `${closedTrades.length} trade${closedTrades.length === 1 ? '' : 's'}`;
+  count.textContent = `${closedTrades.length} sale${closedTrades.length === 1 ? '' : 's'}`;
+  document.getElementById('closedTradesWrap').classList.toggle('no-sig', !closedTrades.some(t => t.signalEntryDate));
 
   body.innerHTML = [...closedTrades].reverse().map(closedTradeRowHtml).join('');
   fetchLinkedSignals().then(() => {
@@ -1645,32 +1687,25 @@ function renderClosedTrades() {
 }
 
 async function fetchMarketData(isins) {
-  if (!isins.length) return;
-  const isinStr = isins.join(',');
+  if (!everHeld().length) { priceHistory = {}; marketData = {}; _pdsCache.clear(); return; }
+  const isinStr = isins.join(','), held = f => isins.length ? f() : [];
   const today    = new Date().toISOString().slice(0,10);
-  const since90  = new Date(Date.now() - 90 *864e5).toISOString().slice(0,10);
   const sincePx  = new Date(Date.now() - HIST_DAYS*864e5).toISOString().slice(0,10); // deep price history for 1Y/ALL
 
-  const [darkRows, signals, catalysts, upcoming, whales, instruments, conviction, idxRows, livePrices, tickerIntel, analystCons, finRows] = await Promise.all([
-    GET_ALL('dark_flow_summary',
-      `isin=in.(${isinStr})&trade_date=gte.${sincePx}&select=isin,trade_date,modal_price,dark_pct,dark_side_bias,dark_evidence,bias_confirmed,mid_trades,dark_trades_classified,dark_impact_bps&order=isin.asc,trade_date.asc`),
-    GET('smart_signals',
-      `isin=in.(${isinStr})&trade_date=gte.${since90}&order=trade_date.desc&limit=200`),
-    GET('signal_event_proximity',
-      `isin=in.(${isinStr})&event_type=in.(RESULTS,EARNINGS_CALL,WARNING)&event_date=gte.${today}&days_to_event=gte.0&order=days_to_event.asc&limit=60`).catch(()=>[]),
+  const gone = everHeld().filter(i => !positions.has(i));      // sold since: only their closes, so the past stays what it was
+  const [darkRows, upcoming, instruments, idxRows, livePrices, goneRows, bench] = await Promise.all([
+    held(() => GET_ALL('dark_flow_summary',
+      `isin=in.(${isinStr})&trade_date=gte.${sincePx}&select=isin,trade_date,modal_price,dark_pct&order=isin.asc,trade_date.asc`)),
     // ex-dates come from api.dividends (see syncDividendEvents) — the reconciled record, not NewsWeb titles
-    GET('corporate_events',
-      `isin=in.(${isinStr})&event_date=gte.${today}&event_type=in.(RESULTS,EARNINGS_CALL,WARNING,AGM)&order=event_date.asc&limit=80`).catch(()=>[]),
-    GET('whale_alerts',
-      `isin=in.(${isinStr})&trade_date=gte.${since90}&order=trade_date.desc&limit=80`).catch(()=>[]),
-    GET('instruments', `isin=in.(${isinStr})`).catch(()=>[]),
-    GET('conviction',  `isin=in.(${isinStr})`).catch(()=>[]),
+    held(() => GET('corporate_events',
+      `isin=in.(${isinStr})&event_date=gte.${today}&event_type=in.(RESULTS,EARNINGS_CALL,WARNING,AGM)&order=event_date.asc&limit=80`).catch(()=>[])),
+    held(() => GET('instruments', `isin=in.(${isinStr})`).catch(()=>[])),
     GET_ALL('market_index', `trade_date=gte.${sincePx}&order=trade_date.asc&select=trade_date,index_level,ret`).catch(()=>[]),
-    GET('latest_price', `isin=in.(${isinStr})&select=isin,price,fidelity,day_change_pct,prev_close,as_of`).catch(()=>[]),
-    GET('ticker_intel', `isin=in.(${isinStr})`).catch(()=>[]),
-    GET('analyst_consensus', `isin=in.(${isinStr})`).catch(()=>[]),
-    GET('financials_key', `isin=in.(${isinStr})&freq=eq.annual&order=period_end.desc`).catch(()=>[]),
+    held(() => GET('latest_price', `isin=in.(${isinStr})&select=isin,price,fidelity,day_change_pct,prev_close,as_of`).catch(()=>[])),
+    gone.length ? GET_ALL('dark_flow_summary', `isin=in.(${gone.join(',')})&trade_date=gte.${sincePx}&select=isin,trade_date,modal_price&order=isin.asc,trade_date.asc`).catch(()=>[]) : [],
+    GET('rpc/world_history', `ids=%7Beq.osebx%7D&since=${sincePx}`).catch(()=>[]),
   ]);
+  if (bench && bench[0]) osebx = Object.fromEntries(bench[0].dates.map((d, i) => [d, bench[0].vals[i]]));
 
   marketIndex = idxRows || [];
 
@@ -1684,33 +1719,19 @@ async function fetchMarketData(isins) {
   for (const isin of isins) {
     priceHistory[isin] = [];
     marketData[isin] = {
-      latestPrice: null, darkBias: null, darkPct: null,
-      signals: [], catalysts: [], events: [], pastDivs: [], whales: [],
-      conviction: null, intel: null, consensus: null, fin: [],
+      latestPrice: null, darkPct: null,
+      events: [], pastDivs: [],
       priceFidelity: 'eod', dayChangePct: null, priceAsOf: null,
     };
   }
+  for (const r of goneRows) (priceHistory[r.isin] || (priceHistory[r.isin] = [])).push(r);
   for (const r of darkRows) {
-    if (!priceHistory[r.isin]) continue;
+    if (!marketData[r.isin]) continue;
     priceHistory[r.isin].push(r);
     marketData[r.isin].latestPrice = r.modal_price;
-    marketData[r.isin].darkBias    = r.dark_side_bias;
     marketData[r.isin].darkPct     = r.dark_pct;
-    marketData[r.isin].darkEvidence  = r.dark_evidence;
-    marketData[r.isin].darkConfirmed = r.bias_confirmed === true;
-    marketData[r.isin].darkMidTrades = r.mid_trades;
-    marketData[r.isin].darkBlockPrints = r.dark_trades_classified;
-    marketData[r.isin].darkImpactBps   = r.dark_impact_bps;
   }
-  for (const s of signals)   marketData[s.isin]?.signals.push(s);
-  for (const c of catalysts) marketData[c.isin]?.catalysts.push(c);
   for (const e of upcoming)  marketData[e.isin]?.events.push(e);
-  for (const w of whales)    marketData[w.isin]?.whales.push(w);
-  for (const c of conviction) marketData[c.isin] && (marketData[c.isin].conviction = c);
-  for (const t of (tickerIntel || [])) marketData[t.isin] && (marketData[t.isin].intel = t);
-  for (const c of (analystCons || [])) marketData[c.isin] && (marketData[c.isin].consensus = c);
-  for (const f of (finRows || [])) marketData[f.isin]?.fin.push(f);   // already period_end desc
-
   // ── Best-available price: prefer today's live tick over the daily modal ──
   applyLatestPrices(livePrices);
 }
@@ -1915,25 +1936,30 @@ function portfolioDayPnl() {
   return { pnl, prev, pct: prev ? (pnl / prev) * 100 : null, anyLive, asOf };
 }
 
+const upDn = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const signedNOK = v => v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}NOK ${fmtNum(Math.abs(v), 0)}`;
+const sinceWord = R => { const d = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); return d(R.since) + (R.until ? ` to ${d(R.until)}` : '') + (R.opening ? ', when our prices start' : ''); };
+
 function renderKPIs() {
   const t = portfolioTotals();
   INTEL.liveNumber(document.getElementById('kpiValue'), fmtNOK(t.totalValue || null));
-  document.getElementById('kpiValueSub').textContent = `${positions.size} holdings`;
-  document.getElementById('kpiCost').textContent = fmtNOK(t.totalCost);
-  document.getElementById('kpiCostSub').textContent = t.totalDivIncome > 0
-    ? `+ NOK ${fmtNum(t.totalDivIncome, 0)} div income received`
-    : 'avg incl. all lots';
-  INTEL.liveNumber(document.getElementById('kpiPL'), t.totalCost ? fmtNOK(t.priceOnlyPL) : '—');
-  document.getElementById('kpiPLSub').textContent = t.totalRetPct != null
-    ? `${fmtPct(t.priceOnlyPct)} price · ${fmtPct(t.totalRetPct)} total return`
-    : '';
-  document.getElementById('kpiCount').textContent = positions.size;
-  document.getElementById('kpiCountSub').textContent = `${allTransactions.length} transactions`;
+  document.getElementById('kpiValueSub').textContent = `${positions.size} holding${positions.size === 1 ? '' : 's'}`;
+  const R = record(), res = document.getElementById('kpiResCard'), resSub = document.getElementById('kpiResSub');
+  if (R) {
+    INTEL.liveNumber(document.getElementById('kpiRes'), signedNOK(R.gain));
+    resSub.innerHTML = `${R.opening ? 'since you bought · ' : ''}${fmtPct(R.ret * 100)} since ${sinceWord(R)}${R.idx != null ? ` · OSEBX ${fmtPct(R.idx * 100)}` : ''}`;
+    res.className = 'kpi' + (R.gain > 0 ? ' up' : R.gain < 0 ? ' down' : '');
+  }
+  INTEL.liveNumber(document.getElementById('kpiPL'), t.totalCost ? signedNOK(t.priceOnlyPL) : '—');
+  document.getElementById('kpiPLSub').textContent = t.totalCost ? `${fmtPct(t.priceOnlyPct)} on the ${fmtNOK(t.totalCost)} you paid` : '';
+  const earned = divStats ? divStats.paidAll + divStats.pending : 0;
+  document.getElementById('kpiDiv').textContent = earned ? fmtNOK(earned) : '—';
+  document.getElementById('kpiDivSub').textContent = divStats ? (divStats.pending ? `${fmtNOK(divStats.pending)} of it on its way` : `${divStats.nPaid} payment${divStats.nPaid === 1 ? '' : 's'}`) : '';
 
-  INTEL.liveNumber(document.getElementById('kpiRealized'), closedTrades.length ? fmtNOK(t.totalRealizedPnl) : '—');
+  INTEL.liveNumber(document.getElementById('kpiRealized'), closedTrades.length ? signedNOK(t.totalRealizedPnl) : '—');
   document.getElementById('kpiRealizedSub').textContent = closedTrades.length
-    ? `${closedTrades.length} closed trade${closedTrades.length === 1 ? '' : 's'}`
-    : 'all-time, closed trades';
+    ? `${closedTrades.length} sale${closedTrades.length === 1 ? '' : 's'}`
+    : 'nothing sold yet';
   const realizedCard = document.getElementById('kpiRealizedCard');
   realizedCard.className = 'kpi' + (t.totalRealizedPnl > 0 ? ' up' : t.totalRealizedPnl < 0 ? ' down' : '');
 
@@ -1944,7 +1970,7 @@ function renderKPIs() {
   const ds = divStats, yocEl = document.getElementById('kpiYoc'), yocSub = document.getElementById('kpiYocSub');
   if (ds && (ds.fwd > 0 || ds.paidAll > 0 || ds.pending > 0)) {
     INTEL.liveNumber(yocEl, fmtNOK(ds.fwd));
-    yocSub.textContent = (ds.yoc != null ? `${ds.yoc.toFixed(2)}% on cost · ` : '') + `${fmtNOK(ds.paidAll + ds.pending)} earned`;
+    yocSub.textContent = [ds.yld != null ? `${ds.yld.toFixed(1)}% of the value` : '', ds.announced ? `${fmtNOK(ds.announced)} announced` : 'none announced yet'].filter(Boolean).join(' · ');
   } else {
     yocEl.textContent = '—';
     yocSub.textContent = ds ? 'no dividends on file yet' : 'loading dividends …';
@@ -1957,88 +1983,12 @@ const EVT_GLYPH_P = {
   IPO:'▴', PROSPECTUS:'▤', REGULATED:'▣', PRESS_RELEASE:'≡',
 };
 
-function nextEventChip(md) {
-  const today = new Date().toISOString().slice(0,10);
-  const all = [...(md.events || [])]
-    .map(e => ({ ...e, d: (e.event_date||'').slice(0,10) }))
-    .filter(e => e.d >= today)
-    .sort((a,b) => a.d.localeCompare(b.d));
-  if (!all.length) return '—';
-  const e = all[0];
-  const days = Math.max(0, Math.round((new Date(e.d) - new Date(today)) / 86400000));
-  const glyph = EVT_GLYPH_P[e.event_type] || '▣';
-  const color = days <= 5 ? 'var(--red)' : days <= 14 ? 'var(--amber)' : 'var(--text-dim)';
-  return `<span class="badge" style="color:${color};border-color:${color}">${glyph} ${e.event_type} ${days}d</span>`;
-}
-
-function analystCell(md) {
-  const price = md.intel?.price ?? md.latestPrice;
-  const chip = INTEL.analystChip(md.consensus, price);
-  return chip || '<span class="badge badge-dim">◇</span>';
-}
-
-function healthCell(md) {
-  const row = (md.fin || [])[0];
-  const parts = [INTEL.healthChip(row), INTEL.leverageChip(row), INTEL.fcfChip(row)].filter(Boolean);
-  return parts.length
-    ? `<div style="display:flex;flex-wrap:wrap;gap:4px">${parts.join('')}</div>`
-    : '<span class="badge badge-dim">◇</span>';
-}
-
-function biasChip(md) {
-  const bias = (md.darkBias && md.darkBias !== 'NEUTRAL') ? md.darkBias : null;
-  if (!bias) {
-    if (md.darkBias) return '<span class="badge badge-dim" title="dark prints sit at the mid — side-agnostic">◇ AT MID</span>';
-    return '—';
-  }
-  // BLOCK = directional off-mid prints; IMPACT = soft mid-point drift lean (parens)
-  const ev = md.darkEvidence || 'BLOCK';
-  const soft = ev === 'IMPACT';
-  const mark = md.darkConfirmed ? ' ✓' : '';
-  const title = soft
-    ? `mid-point drift lean${md.darkImpactBps != null ? ` (${md.darkImpactBps >= 0 ? '+' : ''}${Number(md.darkImpactBps).toFixed(0)}bps)` : ''} — no off-mid blocks`
-    : `${md.darkBlockPrints || 0} off-mid negotiated prints`;
-  const label = soft ? `(${bias})` : bias;
-  const arrow = bias === 'BUY' ? '▲' : '▼';
-  const cls = bias === 'BUY' ? 'badge-green' : 'badge-red';
-  return `<span class="badge ${cls}" title="${title}">${arrow} ${label}${mark}</span>`;
-}
-
-function convictionCell(md, isLong) {
-  const c = md.conviction;
-  if (!c) return '<span class="badge badge-dim">◇</span>';
-  const aligned = (c.side === 'LONG' && isLong) || (c.side === 'SHORT' && !isLong);
-  const sign = c.side === 'LONG' ? '+' : '−';
-  const cls  = aligned ? 'badge-green' : 'badge-red';
-  const glyph = c.side === 'LONG' ? '▲' : '▼';
-  const tag = aligned ? 'CONFIRM' : 'WARNING';
-  return `<span class="badge ${cls}" title="${(c.signal_types || []).join(', ')}">${glyph} ${sign}${c.conviction} ${tag}</span>`;
-}
-
-function autoSuggestion(md, p) {
-  const c = md.conviction;
-  if (!c) return '';
-  const isLong = p.netQty > 0;
-  const aligned = (c.side === 'LONG' && isLong) || (c.side === 'SHORT' && !isLong);
-  const closeCatalyst = (md.catalysts || []).find(x => (x.days_to_event ?? 99) <= 5);
-  if (!aligned && c.conviction >= 50 && closeCatalyst) {
-    return `<div class="hold-suggest">△ Review — STRONG ${c.side} signal ${closeCatalyst.days_to_event}d before ${closeCatalyst.event_type}</div>`;
-  }
-  if (!aligned && c.conviction >= 60) {
-    return `<div class="hold-suggest">△ Review — STRONG ${c.side} conviction against position</div>`;
-  }
-  if (aligned && c.conviction >= 60 && closeCatalyst) {
-    return `<div class="hold-suggest hold-suggest-pos">▲ Confirmed — ${c.side} signal aligns, ${closeCatalyst.event_type} in ${closeCatalyst.days_to_event}d</div>`;
-  }
-  return '';
-}
-
 // Inline SVG sparkline of recent modal_price (last ~20 sessions).
-function sparkline(isin) {
+function sparkline(isin, W = 72, H = 22, n = 20) {
   const hist = (priceHistory[isin] || []).filter(r => r.modal_price != null);
-  const pts = hist.slice(-20).map(r => +r.modal_price);
+  const pts = hist.slice(-n).map(r => +r.modal_price), buy = positions.get(isin)?.avgCost;
   if (pts.length < 2) return '<span style="color:var(--text-dim);font-size:10px">—</span>';
-  const W = 72, H = 22, pad = 2;
+  const pad = 2, big = W > 100;
   const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
   const x = i => pad + i * (W - 2 * pad) / (pts.length - 1);
   const y = v => H - pad - (v - lo) / span * (H - 2 * pad);
@@ -2046,9 +1996,10 @@ function sparkline(isin) {
   const up = pts[pts.length - 1] >= pts[0];
   const col = up ? 'var(--green)' : 'var(--red)';
   const lx = x(pts.length - 1).toFixed(1), ly = y(pts[pts.length - 1]).toFixed(1);
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="vertical-align:middle;overflow:visible">
-    <path d="${d}" fill="none" stroke="${col}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>
-    <circle cx="${lx}" cy="${ly}" r="1.7" fill="${col}"/>
+  return `<svg ${big ? 'width="100%"' : `width="${W}"`} height="${H}" viewBox="0 0 ${W} ${H}"${big ? ' preserveAspectRatio="none"' : ''} style="vertical-align:middle;overflow:visible">
+    ${big ? `<path d="${d} L${x(pts.length - 1).toFixed(1)} ${H} L${x(0)} ${H}Z" fill="${col}" opacity=".09"/>` : ''}${big && buy > lo && buy < hi ? `<line x1="0" x2="${W}" y1="${y(buy).toFixed(1)}" y2="${y(buy).toFixed(1)}" stroke="rgba(245,166,35,.75)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"><title>what you paid on average</title></line>` : ''}
+    <path d="${d}" vector-effect="non-scaling-stroke" fill="none" stroke="${col}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>
+    ${big ? '' : `<circle cx="${lx}" cy="${ly}" r="1.7" fill="${col}"/>`}
   </svg>`;
 }
 
@@ -2063,42 +2014,32 @@ function liveTag(md) {
 
 function renderHoldings() {
   if (!positions.size) { renderEmptyHoldings(); return; }
+  const total = portfolioTotals().totalValue || 1, cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
   const rows = [...positions.entries()].map(([isin, p]) => {
-    const md = marketData[isin] || {};
-    const price = md.latestPrice;
-    const value = price ? p.netQty * price : null;
-    const pl    = price ? (price - p.avgCost) / p.avgCost * 100 : null;
-    const plColor = pl == null ? '' : pl >= 0 ? 'color:var(--green)' : 'color:var(--red)';
-    const divNote = p.divIncome > 0
-      ? `<div class="adj-note" title="Total dividend income received from this position">+ NOK ${fmtNum(p.divIncome, 0)} div income</div>`
-      : '';
-    const suggest = autoSuggestion(md, p);
-
-    return `<tr onclick="window.open('radar.html','_blank')">
-      <td>
-        <div class="ticker-badge">${INTEL.tkLink(isin, ticker(isin))}</div>
-        <div class="name-small">${p.name || isin.slice(-6)}</div>
-        ${suggest}
-      </td>
-      <td class="r" style="font-family:var(--mono)">${fmtNum(p.netQty, p.netQty % 1 === 0 ? 0 : 2)}</td>
-      <td class="r" style="font-family:var(--mono)">${fmtNum(p.avgCost)}${divNote}</td>
-      <td class="r" style="font-family:var(--mono)">${price ? fmtNum(price) : '—'}${liveTag(md)}</td>
-      <td>${sparkline(isin)}</td>
-      <td class="r" style="font-family:var(--mono)">${fmtNOK(value)}</td>
-      <td class="r" style="font-family:var(--mono);${plColor}">${fmtPct(pl)}</td>
-      <td>${biasChip(md)}</td>
-      <td>${convictionCell(md, p.netQty > 0)}</td>
-      <td>${analystCell(md)}</td>
-      <td>${healthCell(md)}</td>
-      <td>${nextEventChip(md)}</td>
-    </tr>`;
-  }).join('');
-  document.getElementById('holdingsBody').innerHTML = rows;
+    const md = marketData[isin] || {}, price = md.latestPrice, o = window.Book && Book.state.ov.get(isin) || {};
+    return { isin, p, md, price, o, value: price ? p.netQty * price : null, pl: price ? (price / p.avgCost - 1) * 100 : null, day: holdingDayPct(isin) };
+  }).sort((a, b) => deskSort === 'value' ? b.value - a.value : deskSort === 'pl' ? (b.pl ?? -1e9) - (a.pl ?? -1e9) : (a.o.next_report || '9') < (b.o.next_report || '9') ? -1 : 1);
+  document.getElementById('holdingsBody').innerHTML = rows.map(r => `<tr onclick="location.href='dossier.html?isin=${r.isin}'">
+      <td><div class="ticker-badge">${INTEL.tkLink(r.isin, ticker(r.isin))}</div><div class="name-small">${escapeHtml(INTEL.niceName(r.p.name || '', ticker(r.isin)))}</div></td>
+      <td class="r">${fmtNum(r.p.netQty, r.p.netQty % 1 === 0 ? 0 : 2)}</td>
+      <td class="r">${fmtNum(r.p.avgCost)}</td>
+      <td class="r">${r.price ? fmtNum(r.price) : '—'}${liveTag(r.md)}</td>
+      <td class="r ${cls(r.day)}">${fmtPct(r.day)}</td>
+      <td>${sparkline(r.isin, 72, 22, 60)}</td>
+      <td class="r">${fmtNum(r.value, 0)}</td>
+      <td class="r">${r.value ? (r.value / total * 100).toFixed(1) + '%' : '—'}</td>
+      <td class="r ${cls(r.pl)}">${fmtPct(r.pl)}</td>
+      <td class="r">${r.p.divIncome > 0 ? fmtNum(r.p.divIncome, 0) : '—'}</td>
+      <td class="r">${r.o.next_report ? fmtDay(r.o.next_report).replace(/ \d{4}$/, '') : '—'}</td>
+      <td class="r">${r.o.next_move != null && r.value ? '±' + fmtNum(r.o.next_move * r.value, 0) : '—'}</td>
+      <td class="r">${r.o.pe_fwd > 0 ? fmtNum(+r.o.pe_fwd, 1) : '—'}</td>
+      <td class="r">${r.o.target_upside != null && r.o.target_n > 2 ? fmtPct(+r.o.target_upside).replace(/(\.\d)\d%/, '$1%') : '—'}</td>
+    </tr>`).join('');
 }
 
 function renderEmptyHoldings() {
   document.getElementById('holdingsBody').innerHTML =
-    `<tr><td colspan="12" class="empty-state">No positions yet — add your first transaction above.</td></tr>`;
+    `<tr><td colspan="14" class="empty-state">No positions yet — add your first transaction above.</td></tr>`;
 }
 
 // Apply api.latest_price rows onto marketData: prefer today's live tick over
@@ -2909,7 +2850,7 @@ function renderDeck() {
       isin, tk: ticker(isin), value,
       weight: t.totalValue ? value / t.totalValue : 0,
       dayPct: holdingDayPct(isin),
-      darkPct: md.intel?.dark_pct ?? md.darkPct,
+      darkPct: md.darkPct,
       totPct: p.avgCost > 0 ? (price / p.avgCost - 1) * 100 : null,
       divDate: moon ? moon.ex : null,
       divPay: moon ? moon.pay : null,
@@ -2935,13 +2876,15 @@ function renderDeck() {
   INTEL.liveNumber(document.getElementById('deckValue'), fmtNOK(t.totalValue || null));
   const dayEl = document.getElementById('deckDay');
   if (day.prev > 0) {
-    dayEl.innerHTML = `<span class="${day.pnl > 0 ? 'up' : day.pnl < 0 ? 'dn' : ''}">${day.pnl >= 0 ? '+' : '−'}NOK ${fmtNum(Math.abs(day.pnl), 0)} · ${fmtPct(day.pct)} today</span>`;
+    dayEl.innerHTML = `<span class="${day.pnl > 0 ? 'up' : day.pnl < 0 ? 'dn' : ''}">${signedNOK(day.pnl)} · ${fmtPct(day.pct)} ${day.asOf && day.asOf.slice(0, 10) === osloToday() ? 'today' : 'in the last session'}</span>`;
   } else {
     dayEl.innerHTML = `<span style="color:var(--text4)">day P&amp;L — off-session</span>`;
   }
   const totEl = document.getElementById('deckTotal');
-  totEl.innerHTML = t.totalRetPct != null
-    ? `<span class="${t.totalReturn > 0 ? 'up' : t.totalReturn < 0 ? 'dn' : ''}">${fmtPct(t.totalRetPct)} total return</span>`
+  const R = record();
+  totEl.innerHTML = R
+    ? (R.opening ? `<span class="${upDn(R.gain)}">${signedNOK(R.gain)}</span> since you bought<br><span class="${upDn(R.ret)}">${fmtPct(R.ret * 100)}</span> since ${sinceWord(R)}`
+        : `<span class="${upDn(R.gain)}">${signedNOK(R.gain)} · ${fmtPct(R.ret * 100)}</span> since ${sinceWord(R)}`) + (R.idx != null ? `<br><span class="deck-idx">the exchange's index ${fmtPct(R.idx * 100)}</span>` : '')
     : '<span style="color:var(--text4)">—</span>';
 
   // the core catches the book's mood (only when a day basis exists)
@@ -2960,7 +2903,8 @@ function renderDeck() {
     sub.textContent = `${rows.length} holdings · last close`;
   }
 
-  drawDeckRibbon(buildDeckRibbonSeries(t, day));
+  const ribbon = document.getElementById('deckRibbon'); ribbon.style.display = sub.style.display = day.anyLive ? '' : 'none';
+  if (day.anyLive) drawDeckRibbon(buildDeckRibbonSeries(t, day));
 }
 
 function drawDeckRibbon(pts) {
@@ -3040,7 +2984,7 @@ function stateByLabel(labels, isinsToShow, granularity) {
     .filter(t => show.has(t.isin) && t.transaction_time)
     .map(t => ({
       isin: t.isin,
-      key: t.transaction_time.slice(0, cut),
+      key: cut === 16 ? osloMinuteDt(t.transaction_time) : t.transaction_time.slice(0, 10),      // 5D labels are Oslo wall time
       qty: parseFloat(t.quantity),
       price: parseFloat(t.price),
       buy: t.transaction_type === 'BUY',
@@ -3085,7 +3029,7 @@ function stateByLabel(labels, isinsToShow, granularity) {
 }
 
 function computeTapeSeries() {
-  const isinsToShow = chartView === 'portfolio' ? [...positions.keys()] : [chartView];
+  const isinsToShow = chartView === 'portfolio' ? everHeld() : [chartView];      // positions sold since are part of the past
   let labels = [], valueData = [], costData = [];
   // Index from which the curve is sourced from the live iMac intraday feed
   // (today's intraday_live ticks) rather than canonical Euronext data. -1 = none.
@@ -3188,11 +3132,16 @@ function computeTapeSeries() {
     }
   }
 
-  // Collect all upcoming events from both corporate_events and signal_event_proximity
+  if (chartView === 'portfolio') {            // nothing was held before the first trade
+    const k = valueData.findIndex(v => v != null);
+    if (k > 0) { labels = labels.slice(k); valueData = valueData.slice(k); costData = costData.slice(k); if (liveFromIdx >= 0) liveFromIdx -= k; }
+  }
+
+  // upcoming events of the companies shown
   const allUpcoming = [];
   for (const isin of isinsToShow) {
     const md = marketData[isin] || {};
-    for (const e of [...(md.events || []), ...(md.catalysts || [])]) {
+    for (const e of md.events || []) {
       const ed = (e.event_date || '').slice(0, 10);
       if (ed) allUpcoming.push({ isin, event_date: ed, event_type: e.event_type || '' });
     }
@@ -3201,7 +3150,7 @@ function computeTapeSeries() {
   // Extend chart into the future for daily views so upcoming events are visible
   if (chartPeriod !== '5D' && labels.length) {
     const todayStr = new Date().toISOString().slice(0, 10);
-    const limitStr = new Date(Date.now() + 62 * 864e5).toISOString().slice(0, 10);
+    const room = Math.max(6, Math.round(labels.length * 0.25)), limitStr = new Date(Date.now() + Math.min(62, room) * 864e5).toISOString().slice(0, 10);      // the reports themselves have their own section
     let latestEvent = null;
     for (const e of allUpcoming) {
       if (e.event_date > todayStr && e.event_date <= limitStr) {
@@ -3226,7 +3175,7 @@ function computeTapeSeries() {
 
 /* per-holding stacked contribution — PORTED VERBATIM (cumulative for lwc) */
 function computeStackedSeries(labels, isinsToShow) {
-  const isinList = isinsToShow.filter(i => positions.has(i));
+  const isinList = isinsToShow.filter(i => (priceHistory[i] || []).length);
   const { qtyByLabel } = stateByLabel(labels, isinList, chartPeriod === '5D' ? '5D' : 'daily');
   const perHolding = isinList.map(isin => {
     let series;
@@ -3359,7 +3308,7 @@ function tapeEvtList(labels, allUpcoming) {
   for (const e of allUpcoming) {
     const key = e.event_date + '|' + e.event_type;
     if (!evDedup.has(key)) evDedup.set(key, []);
-    evDedup.get(key).push(ticker(e.isin));
+    if (!evDedup.get(key).includes(ticker(e.isin))) evDedup.get(key).push(ticker(e.isin));
   }
   const out = [];
   for (const [key, tks] of evDedup) {
@@ -3380,6 +3329,24 @@ const pctTransform = arr => {
   const base = arr.find(v => v != null);
   return base ? arr.map(v => v == null ? null : (v / base - 1) * 100) : arr.slice();
 };
+/* The portfolio's return over the window, deposits and sales left out: daily from the ledger; within the week (5D) by chaining what
+   the shares held at each minute did to the next. A single company's return is just its price. Fractions, 0 at the window's start. */
+function returnPath(labels, valueData) {
+  if (chartView !== 'portfolio') return pctTransform(valueData).map(v => v == null ? null : v / 100);
+  if (chartPeriod !== '5D' && ledger) {
+    const at = new Map(ledger.days.map(x => [x.d, x.i])); const first = labels.find((d, i) => valueData[i] != null && at.has(d)); if (!first) return labels.map(() => null);
+    const k = ledger.axis.indexOf(first), base = k > 0 ? at.get(first) : 1;      // from the first day itself when the record starts there
+    return labels.map((d, i) => valueData[i] == null || !at.has(d) ? null : at.get(d) / base - 1);
+  }
+  const isins = everHeld(), { qtyByLabel } = stateByLabel(labels, isins, '5D'), last = {}; let idx = 1;
+  const px = Object.fromEntries(isins.map(i => [i, new Map((intradayData[i] || []).map(r => [r.dt, r.price]))]));
+  return labels.map((d, i) => {
+    let a = 0, b = 0; const q = i ? qtyByLabel[i - 1] : null;
+    for (const isin of isins) { const p = px[isin].get(d) ?? last[isin]; if (q && last[isin] != null && q.get(isin) > 0) { a += q.get(isin) * last[isin]; b += q.get(isin) * p; } if (p != null) last[isin] = p; }
+    if (a > 0) idx *= b / a; return valueData[i] == null ? null : idx - 1;
+  });
+}
+function underwater(path) { let peak = -Infinity; return path.map(x => { if (x == null) return null; const v = 1 + x; if (v > peak) peak = v; return (v / peak - 1) * 100; }); }
 const seriesData = (labels, arr) =>
   labels.map((l, i) => arr[i] == null ? { time: toTime(l) } : { time: toTime(l), value: arr[i] });
 
@@ -3391,9 +3358,8 @@ function renderTape() {
   tip.style.display = 'none';
 
   const { labels, valueData, costData, liveFromIdx, allUpcoming, isinsToShow } = computeTapeSeries();
-  renderEventTimeline(allUpcoming);
   if (!labels.length) {
-    legend.innerHTML = chartPeriod === '5D'
+    legend.innerHTML = !allTransactions.length ? 'Your result appears here with your first trade' : chartPeriod === '5D'
       ? 'NO INTRADAY DATA YET — the iMac feed fills this in during market hours'
       : 'NO PRICE DATA YET — wait for the next pipeline run';
     document.getElementById('chartSrcHint').style.display = 'none';
@@ -3406,7 +3372,7 @@ function renderTape() {
   const is5D = chartPeriod === '5D';
   const dp = isPortfolio && !isPct ? 0 : 2;
   const fmtVal = v => isPct ? ((v >= 0 ? '+' : '') + v.toFixed(2) + '%')
-                            : 'NOK ' + (+v).toLocaleString('nb-NO', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+                            : 'NOK ' + (+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 
   const chart = LightweightCharts.createChart(box, {
     autoSize: true,
@@ -3423,11 +3389,12 @@ function renderTape() {
     },
     rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.26 } },
     timeScale: { borderVisible: false, rightOffset: 4, minBarSpacing: 0.2, timeVisible: is5D, secondsVisible: false },
-    localization: { priceFormatter: v => isPct ? v.toFixed(1) + '%' : INTEL.fmtCompact(v) },
+    localization: { locale: 'en-GB', priceFormatter: v => isPct ? v.toFixed(1) + '%' : Math.abs(v) >= 1e7 ? (v / 1e6).toFixed(2) + 'm' : Math.abs(v) >= 1e4 ? Math.round(v / 1e3).toLocaleString('en-GB') + 'k' : v.toFixed(isPortfolio ? 0 : 2) },
   });
 
   tape = { chart, main: null, live: null, cost: null, bench: null, dd: null, stacked: [], ribbon: null,
            labels, valueData };
+  const path = returnPath(labels, valueData);
 
   if (isPortfolio && chartMode === 'stacked') {
     /* ── stacked per-holding contribution (cumulative areas, top = total) ── */
@@ -3446,7 +3413,7 @@ function renderTape() {
     tape.main = tape.stacked.length ? tape.stacked[tape.stacked.length - 1].series : null;
   } else {
     /* ── single value curve — Euronext ice, live iMac feed green ── */
-    const vData = isPct ? pctTransform(valueData) : valueData;
+    const vData = isPct ? path.map(v => v == null ? null : v * 100) : valueData;
     const main = chart.addAreaSeries({
       lineColor: '#4fc3f7', lineWidth: 2,
       topColor: 'rgba(79,195,247,0.16)', bottomColor: 'rgba(79,195,247,0)',
@@ -3468,9 +3435,7 @@ function renderTape() {
     }
 
     if (showCostBasis) {
-      const cData = isPct ? pctTransform(valueData).map((_, i) =>
-          costData[i] == null ? null : (costData[i] / valueData.find(v => v != null) - 1) * 100)
-        : costData;
+      const cData = isPct ? labels.map(() => null) : costData;      // a cost has no return: it is a kroner line
       const cost = chart.addLineSeries({
         color: '#f5a623', lineWidth: 1.5,
         lineStyle: LightweightCharts.LineStyle.Dashed,
@@ -3480,21 +3445,13 @@ function renderTape() {
       tape.cost = cost;
     }
 
-    // Benchmark overlay — cap-weighted market index rebased to the portfolio's
-    // starting value over the visible window. Above the index = beating market.
-    if (showBenchmark && isPortfolio && chartPeriod !== '5D') {
-      const idxMap = new Map(marketIndex.map(r => [r.trade_date, r.index_level]));
-      let anchor = -1;
-      for (let i = 0; i < labels.length; i++) {
-        if (valueData[i] != null && idxMap.has(labels[i])) { anchor = i; break; }
-      }
-      if (anchor >= 0) {
-        const factor = valueData[anchor] / idxMap.get(labels[anchor]);
-        let benchSeries = labels.map(d => idxMap.has(d) ? idxMap.get(d) * factor : null);
-        if (isPct) {
-          const base = valueData.find(v => v != null);
-          benchSeries = benchSeries.map(v => v == null ? null : (v / base - 1) * 100);
-        }
+    // The exchange's benchmark (OSEBX, dividends in it). "%": its return over the window. NOK: the same money in it, i.e. what the
+    // portfolio was worth on the window's first day and the same deposits and withdrawals since.
+    if (showBenchmark && isPortfolio && !is5D && ledger) {
+      const first = labels.find((d, i) => valueData[i] != null && ledger.axis.includes(d)), k0 = ledger.axis.indexOf(first), A = k0 >= 0 ? PL.against(ledger, osebx, k0) : null;
+      if (A) {
+        const at = new Map(ledger.axis.map((d, k) => [d, A.i[k] == null || d > A.last ? null : isPct ? (A.i[k] - 1) * 100 : A.v[k]]));
+        const benchSeries = labels.map(d => at.get(d) ?? null);
         const bench = chart.addLineSeries({
           color: '#5a6377', lineWidth: 1.6,
           lineStyle: LightweightCharts.LineStyle.Dashed,
@@ -3507,8 +3464,7 @@ function renderTape() {
   }
 
   /* ── drawdown pane (underwater curve, % from running peak) ── */
-  let peak = -Infinity;
-  const dd = valueData.map(x => { if (x == null) return null; if (x > peak) peak = x; return (x / peak - 1) * 100; });
+  const dd = underwater(path);
   const ddArea = chart.addAreaSeries({
     priceScaleId: 'dd',
     lineColor: '#f06060', lineWidth: 1.2,
@@ -3531,15 +3487,15 @@ function renderTape() {
 
   /* ── crosshair legend + marker tooltips ── */
   const viewName = isPortfolio ? 'PORTFOLIO' : ticker(chartView);
-  const sessions = new Set(labels.map(l => l.slice(0, 10))).size;
+  const sessions = new Set(labels.filter((l, i) => valueData[i] != null).map(l => l.slice(0, 10))).size;
   const baseLegend = `<b>${viewName}</b> · ${chartPeriod} · ${sessions} sessions${chartMode === 'stacked' ? ' · stacked by holding' : isPct ? ' · % return' : ''}`;
-  legend.innerHTML = baseLegend;
+  legend.innerHTML = baseLegend + endLine(labels, path, valueData);
   document.getElementById('pcMeta').textContent =
-    `${labels[0].slice(0, 10)} → ${labels[labels.length - 1].slice(0, 10)}`;
+    `${fmtDay(labels[0].slice(0, 10))} to ${fmtDay(labels.filter((l, i) => valueData[i] != null).pop()?.slice(0, 10))}`;
 
   chart.subscribeCrosshairMove(param => {
     if (!param || !param.time || !param.point) {
-      legend.innerHTML = baseLegend;
+      legend.innerHTML = baseLegend + endLine(labels, path, valueData);
       tip.style.display = 'none';
       return;
     }
@@ -3603,6 +3559,15 @@ function renderTape() {
     (liveFromIdx >= 0 && chartMode !== 'stacked') ? 'flex' : 'none';
 }
 
+// the window in a sentence: your return and the index's over the same days
+function endLine(labels, path, valueData) {
+  if (chartView !== 'portfolio' || chartPeriod === '5D' || !ledger || chartMode === 'stacked') return '';
+  const L = labels.filter((d, i) => path[i] != null); if (L.length < 2) return '';
+  const k0 = ledger.axis.indexOf(L[0]), A = PL.against(ledger, osebx, Math.max(0, k0)), r = path[labels.indexOf(L[L.length - 1])] * 100;
+  const end = L[L.length - 1], j = A ? A.i.reduce((m, x, k) => x != null && ledger.axis[k] <= A.last && ledger.axis[k] <= end ? k : m, -1) : -1;
+  return ` &nbsp;you <b style="color:${r >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtPct(r)}</b>${j > k0 ? ` &nbsp;OSEBX <b>${fmtPct((A.i[j] - 1) * 100)}</b>` : ''}`;
+}
+
 /* Live-poll refresh: recompute series and swap data on existing handles so
    pan/zoom state survives. Falls back to a full rebuild on shape change. */
 function refreshTapeData() {
@@ -3611,15 +3576,14 @@ function refreshTapeData() {
   const { labels, valueData, liveFromIdx, isinsToShow } = computeTapeSeries();
   if (!labels.length) return;
   if ((liveFromIdx >= 0) !== !!tape.live) { renderTape(); return; }  // live segment appeared/vanished
-  const isPct = chartMode === 'pct';
-  const vData = isPct ? pctTransform(valueData) : valueData;
+  const isPct = chartMode === 'pct', path = returnPath(labels, valueData);
+  const vData = isPct ? path.map(v => v == null ? null : v * 100) : valueData;
   tape.main.setData(seriesData(labels, vData));
   if (tape.live) {
     const liveArr = vData.map((v, i) => (i >= Math.max(0, liveFromIdx - 1) ? v : null));
     tape.live.setData(seriesData(labels, liveArr));
   }
-  let peak = -Infinity;
-  const dd = valueData.map(x => { if (x == null) return null; if (x > peak) peak = x; return (x / peak - 1) * 100; });
+  const dd = underwater(path);
   if (tape.dd) tape.dd.setData(seriesData(labels, dd));
   tape.main.setMarkers(buildTapeMarkers(labels, isinsToShow));
   tape.labels = labels; tape.valueData = valueData;
@@ -3682,111 +3646,11 @@ function toggleBenchmark() {
 }
 
 /* ─── Forward event timeline (compact strip above the chart) ─────────────── */
-function renderEventTimeline(events) {
-  const el = document.getElementById('evtTimeline');
-  if (!el) return;
-  const today = new Date();
-  const horizon = 30; // days
-  const future = (events || [])
-    .filter(e => {
-      const d = new Date(e.event_date);
-      const days = (d - today) / 86400000;
-      return days >= 0 && days <= horizon;
-    });
-  const grouped = new Map();
-  for (const e of future) {
-    const key = e.event_date + '|' + e.event_type;
-    if (!grouped.has(key)) grouped.set(key, { date: e.event_date, type: e.event_type, tickers: [] });
-    grouped.get(key).tickers.push(ticker(e.isin));
-  }
-  if (!grouped.size) {
-    el.innerHTML = `<div class="evt-tl-axis"></div>
-      <div class="evt-tl-today" style="left:0%"></div>
-      <div class="evt-tl-axis-ticks">
-        <span>today</span><span>+7d</span><span>+14d</span><span>+21d</span><span>+${horizon}d</span>
-      </div>
-      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:10px;letter-spacing:.1em">no events within ${horizon} days</div>`;
-    return;
-  }
-  const colorCls = type =>
-      type === 'EX_DATE'       ? 'evt-tl-ex'
-    : type === 'EARNINGS_CALL' ? 'evt-tl-earn'
-    : type === 'WARNING'       ? 'evt-tl-warn'
-    : type === 'RESULTS'       ? 'evt-tl-res'
-    : type === 'AGM'           ? 'evt-tl-agm'
-                               : 'evt-tl-res';
-  const markers = [...grouped.values()].map(g => {
-    const days = Math.max(0, (new Date(g.date) - today) / 86400000);
-    const pct = (days / horizon) * 100;
-    const tkLbl = g.tickers.slice(0, 3).join('·') + (g.tickers.length > 3 ? '+' : '');
-    return `<div class="evt-tl-marker" style="left:${pct}%" title="${g.tickers.join(', ')} — ${g.type} on ${g.date}">
-      <span class="evt-tl-glyph ${colorCls(g.type)}">${EVT_GLYPH_P[g.type] || '▣'}</span>
-      <span class="evt-tl-text ${colorCls(g.type)}">${tkLbl}</span>
-    </div>`;
-  }).join('');
-  el.innerHTML = `<div class="evt-tl-axis"></div>
-    <div class="evt-tl-today" style="left:0%"></div>
-    ${markers}
-    <div class="evt-tl-axis-ticks">
-      <span>today</span><span>+7d</span><span>+14d</span><span>+21d</span><span>+${horizon}d</span>
-    </div>`;
-}
-
-
 /* ═══ ACTION DESK — attention-sorted intel cards ═══════════════════════════
    Each holding becomes an intel card: position economics + a fused intel row
    (conviction, dark-flow bias, insider 30d net, short %, next-event T−n,
    fresh signal chips from /ticker_intel + the existing signal stack).
    The legacy holdings table is preserved verbatim behind the TABLE toggle. */
-
-// Composite urgency: |day move| + event proximity + signal recency
-// + insider activity + short-interest movement + conviction pressure.
-function attentionScore(isin, p) {
-  const md = marketData[isin] || {};
-  const ti = md.intel || {};
-  let s = Math.abs(holdingDayPct(isin) || 0) * 12;
-  if (ti.days_to_event != null && ti.days_to_event <= 14) {
-    s += (ti.next_event_type === 'WARNING' ? 40 : 18) * (1 - ti.days_to_event / 16);
-  }
-  s += Math.min(24, (ti.signal_count_10d || 0) * 6);
-  s += Math.min(20, (ti.insider_trades_30d || 0) * 5);
-  if (ti.short_pct_chg != null) s += Math.min(12, Math.abs(+ti.short_pct_chg) * 6);
-  const c = md.conviction;
-  if (c && c.conviction >= 50) {
-    const aligned = (c.side === 'LONG' && p.netQty > 0) || (c.side === 'SHORT' && p.netQty <= 0);
-    s += c.conviction / (aligned ? 8 : 4);   // misaligned conviction is louder
-  }
-  return s;
-}
-
-function deskIntelRow(isin, p) {
-  const md = marketData[isin] || {};
-  const ti = md.intel || {};
-  const bits = [];
-  bits.push(convictionCell(md, p.netQty > 0));
-  const bias = biasChip(md);
-  if (bias !== '—') bits.push(bias);
-  if (ti.insider_net_value_30d) {
-    const v = +ti.insider_net_value_30d;
-    bits.push(`<span class="badge ${v > 0 ? 'badge-green' : 'badge-red'}" title="Insider net value, 30 days">◐ ${v > 0 ? '+' : '−'}${INTEL.fmtCompact(Math.abs(v))} 30D</span>`);
-  } else if (ti.insider_trades_30d > 0) {
-    bits.push(`<span class="badge badge-purple" title="Insider filings, 30 days">◐ ${ti.insider_trades_30d} FILING${ti.insider_trades_30d > 1 ? 'S' : ''}</span>`);
-  }
-  if (ti.short_pct != null) {
-    const chg = ti.short_pct_chg != null ? +ti.short_pct_chg : null;
-    const arrow = chg != null && chg !== 0 ? (chg > 0 ? '↑' : '↓') : '';
-    const cls = chg != null && chg > 0 ? 'badge-red' : 'badge-dim';
-    bits.push(`<span class="badge ${cls}" title="Short interest${chg != null ? ` (${fmtPct(chg)} chg)` : ''}">▽ ${fmtNum(+ti.short_pct, 1)}% SHORT${arrow}</span>`);
-  }
-  const evt = nextEventChip(md);
-  if (evt !== '—') bits.push(evt);
-  for (const sg of (md.signals || []).slice(0, 2)) {
-    const g = SIG_GLYPH_P[sg.signal_type] || '▢';
-    const cls = sg.strength === 'STRONG' ? 'badge-purple' : 'badge-ice';
-    bits.push(`<span class="badge ${cls}" title="${sg.trade_date}">${g} ${sg.signal_type.replace(/_/g, ' ')}</span>`);
-  }
-  return bits.join('');
-}
 
 function renderDesk() {
   const wrap = document.getElementById('deskCards');
@@ -3800,28 +3664,26 @@ function renderDesk() {
     const pl = price ? (price - p.avgCost) / p.avgCost * 100 : null;
     const dayPct = holdingDayPct(isin);
     const dayPnl = (md.prevClose != null && price != null) ? p.netQty * (price - md.prevClose) : null;
-    rows.push({ isin, p, md, price, value, pl, dayPct, dayPnl,
-                att: attentionScore(isin, p),
+    rows.push({ isin, p, md, price, value, pl, dayPct, dayPnl, next: window.Book && Book.state.ov.get(isin)?.next_report || '9999',
                 weight: t.totalValue && value ? value / t.totalValue : 0 });
   }
   if (deskSort === 'value') rows.sort((a, b) => (b.value || 0) - (a.value || 0));
   else if (deskSort === 'pl') rows.sort((a, b) => (b.pl ?? -1e9) - (a.pl ?? -1e9));
-  else rows.sort((a, b) => b.att - a.att);
+  else rows.sort((a, b) => a.next < b.next ? -1 : a.next > b.next ? 1 : (b.value || 0) - (a.value || 0));
 
-  const maxAtt = Math.max(...rows.map(r => r.att), 1);
-  wrap.innerHTML = rows.map((r, i) => {
-    const urgency = r.att >= 35 ? 'urgent' : r.att >= 16 ? 'watch' : '';
+  const soon = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10), near = new Date(Date.now() + 21 * 864e5).toISOString().slice(0, 10);
+  wrap.innerHTML = rows.map(r => {
+    const urgency = r.next <= soon ? 'urgent' : r.next <= near ? 'watch' : '';
     const dayCls = (r.dayPct || 0) > 0 ? 'up' : (r.dayPct || 0) < 0 ? 'dn' : '';
     const dayTxt = r.dayPnl != null
       ? `${r.dayPnl >= 0 ? '+' : '−'}${fmtNum(Math.abs(r.dayPnl), 0)} · ${fmtPct(r.dayPct)}`
       : fmtPct(r.dayPct);
     const plCls = r.pl == null ? '' : r.pl >= 0 ? 'up' : 'dn';
-    const suggest = autoSuggestion(r.md, r.p);
     return `<div class="dk-card ${urgency}" onclick="setChartView('${r.isin}');document.getElementById('tapeBox').scrollIntoView({behavior:'smooth',block:'center'})">
       <div class="dk-head">
         <span class="dk-tk">${INTEL.tkLink(r.isin, ticker(r.isin))}</span>
-        <span class="dk-name">${r.p.name || r.isin.slice(-6)}</span>
-        <span class="dk-att" title="Attention score">${deskSort === 'attention' ? 'A' + (i + 1) : ''} ${'▮'.repeat(Math.max(1, Math.round(r.att / maxAtt * 4)))}</span>
+        <span class="dk-name">${escapeHtml(INTEL.niceName(r.p.name || '', ticker(r.isin)))}</span>
+        <span class="dk-att">${(r.weight * 100).toFixed(1)}%</span>
       </div>
       <div class="dk-val-row">
         <span class="dk-val" data-dkv="${r.isin}">${fmtNOK(r.value)}</span>
@@ -3829,13 +3691,11 @@ function renderDesk() {
       </div>
       <div class="dk-meta">
         <span>${fmtNum(r.p.netQty, r.p.netQty % 1 === 0 ? 0 : 2)} sh @ <b>${fmtNum(r.p.avgCost)}</b></span>
-        <span>px <b data-dkp="${r.isin}">${r.price ? fmtNum(r.price) : '—'}</b>${liveTag(r.md)}</span>
-        <span class="${plCls}" data-dkpl="${r.isin}">${fmtPct(r.pl)} P&amp;L</span>
-        <span>${(r.weight * 100).toFixed(1)}% wt</span>
+        <span>now <b data-dkp="${r.isin}">${r.price ? fmtNum(r.price) : '—'}</b>${liveTag(r.md)}</span>
+        <span class="${plCls}" data-dkpl="${r.isin}">${fmtPct(r.pl)} since you bought</span>
       </div>
-      <div class="dk-spark">${sparkline(r.isin)}</div>
-      <div class="dk-intel">${deskIntelRow(r.isin, r.p)}</div>
-      ${suggest ? `<div class="dk-suggest-wrap">${suggest}</div>` : ''}
+      <div class="dk-spark">${sparkline(r.isin, 268, 40, 60)}</div>
+      ${window.Book ? Book.card(r.isin) : ''}
     </div>`;
   }).join('') || '<div class="empty-state">No positions yet.</div>';
 
@@ -3864,48 +3724,24 @@ function updateDeskValues() {
     const plEl = document.querySelector(`[data-dkpl="${isin}"]`);
     if (plEl && price) {
       const pl = (price - p.avgCost) / p.avgCost * 100;
-      plEl.textContent = fmtPct(pl) + ' P&L';
+      plEl.textContent = fmtPct(pl) + ' since you bought';
       plEl.className = pl >= 0 ? 'up' : 'dn';
     }
   }
 }
 
-/* DESK NOTES — the legacy auto-suggestion engine, same triggers, sharper copy. */
+/* What stands out: a handful of sentences from Book.notes (assets/portfolio-book.js), facts about these holdings, most pressing first */
 function renderDeskNotes() {
-  const el = document.getElementById('deskNotes');
-  if (!el) return;
-  const notes = [];
-  for (const [isin, p] of positions) {
-    const md = marketData[isin] || {};
-    const c = md.conviction;
-    if (!c) continue;
-    const tk = ticker(isin);
-    const isLong = p.netQty > 0;
-    const aligned = (c.side === 'LONG' && isLong) || (c.side === 'SHORT' && !isLong);
-    const closeCatalyst = (md.catalysts || []).find(x => (x.days_to_event ?? 99) <= 5);
-    if (!aligned && c.conviction >= 50 && closeCatalyst) {
-      notes.push({ cls: 'warn', pri: 3, html:
-        `△ <b>${tk}</b> — the tape is running <b>${c.side}</b> at conviction ${c.conviction} with ${closeCatalyst.event_type} only ${closeCatalyst.days_to_event}d out. Review before the catalyst, not after.` });
-    } else if (!aligned && c.conviction >= 60) {
-      notes.push({ cls: 'warn', pri: 2, html:
-        `△ <b>${tk}</b> — strong <b>${c.side}</b> conviction (${c.conviction}) stacked against your position. The dark book disagrees with you.` });
-    } else if (aligned && c.conviction >= 60 && closeCatalyst) {
-      notes.push({ cls: 'good', pri: 1, html:
-        `▲ <b>${tk}</b> — the ${c.side} book confirms your position into ${closeCatalyst.event_type} (T−${closeCatalyst.days_to_event}). Flow at your back.` });
-    }
-  }
-  notes.sort((a, b) => b.pri - a.pri);
-  document.getElementById('deskNotesMeta').textContent = notes.length ? `${notes.length} flagged` : 'all clear';
-  el.innerHTML = notes.length
-    ? notes.map(n => `<div class="note-li ${n.cls}">${n.html}</div>`).join('')
-    : `<div class="note-empty">Desk is quiet — no conviction conflicts against your book. Signals, catalysts and insider prints will surface here the moment they collide with a holding.</div>`;
+  const el = document.getElementById('deskNotes'), N = window.Book ? Book.notes() : null;
+  if (!el || !N) return;
+  el.innerHTML = N.length ? N.map(n => `<div class="bk-nt">${n.t}</div>`).join('') : '<div class="note-empty">Nothing out of the ordinary.</div>';
 }
 
 function setDeskSort(s) {
   deskSort = s;
-  ['attention','value','pl'].forEach(k =>
+  ['report','value','pl'].forEach(k =>
     document.getElementById('dkSort_' + k).classList.toggle('on', k === s));
-  renderDesk();
+  renderDesk(); renderHoldings();
 }
 
 function setDeskView(v) {
@@ -3934,6 +3770,7 @@ async function refreshLive() {
     const livePrices = await GET('latest_price',
       `isin=in.(${isins.join(',')})&select=isin,price,fidelity,day_change_pct,prev_close,as_of`);
     applyLatestPrices(livePrices);
+    buildLedger();
     if (chartPeriod === '5D' && Object.keys(intradayData).length) await mergeLiveTicks(isins);
     // ~3-min cadence for the deck ribbon — matches the feed's useful granularity
     if (Date.now() - deckTicksAt > 170000) await fetchDeckTicks(isins);
@@ -3964,89 +3801,6 @@ function startLiveRefresh() {
 }
 
 
-const SIG_GLYPH_P = {
-  DARK_ACCUMULATION:'◍', DARK_DISTRIBUTION:'◍', DARK_BLOCK:'◍',
-  EOD_SWEEP:'╳', LARGE_NOTIONAL:'■',
-  CEILING_BREAK:'▲', FLOOR_BREAK:'▼',
-};
-
-function renderIntelligence() {
-  let count = 0;
-  const cards = [...positions.keys()].map(isin => {
-    const md = marketData[isin] || {};
-    const tk = ticker(isin);
-    const recentSignals = (md.signals || []).slice(0, 4);
-    const recentCat = (md.catalysts || []).slice(0, 2);
-    const recentWhale = (md.whales || []).slice(0, 2);
-    if (!recentSignals.length && !recentCat.length && !recentWhale.length) return '';
-    count++;
-
-    const sigHTML = recentSignals.map(s => {
-      const str = s.strength === 'STRONG' ? 'badge-purple' : 'badge-ice';
-      const g = SIG_GLYPH_P[s.signal_type] || '▢';
-      return `<span class="badge ${str}">${g} ${s.signal_type.replace(/_/g,' ')}</span>`;
-    }).join('');
-
-    const catHTML = recentCat.map(c =>
-      `<span class="badge badge-amber">${EVT_GLYPH_P[c.event_type] || '▣'} ${c.event_type} ${c.days_to_event}d</span>`
-    ).join('');
-
-    const whaleHTML = recentWhale.map(w => {
-      const a = w.size_alert || w.dark_alert || w.otc_alert || 'BLOCK';
-      return `<span class="badge badge-ice">■ ${a}</span>`;
-    }).join('');
-
-    const biasOn  = md.darkBias && md.darkBias !== 'NEUTRAL';
-    const biasColor = md.darkBias === 'BUY' ? 'var(--green)' : md.darkBias === 'SELL' ? 'var(--red)' : 'var(--text-dim)';
-    const biasGlyph = md.darkBias === 'BUY' ? '▲' : md.darkBias === 'SELL' ? '▼' : '◇';
-    const biasWord = biasOn
-      ? (md.darkEvidence === 'IMPACT' ? `${md.darkBias} lean` : `${md.darkBias} blocks`) + (md.darkConfirmed ? ' ✓' : '')
-      : (md.darkBias ? 'at mid' : '');
-    const biasText = md.darkBias ? `${biasGlyph} ${biasWord} ${md.darkPct ? `(${md.darkPct.toFixed(0)}% dark)` : ''}` : '';
-
-    return `<div class="intel-card">
-      <div class="intel-card-header">
-        <span class="intel-ticker">${INTEL.tkLink(isin, tk)}</span>
-        ${biasText ? `<span style="font-family:var(--mono);font-size:10px;color:${biasColor}">${biasText}</span>` : ''}
-      </div>
-      <div class="intel-signals">${sigHTML}${catHTML}${whaleHTML}</div>
-    </div>`;
-  }).filter(Boolean).join('');
-
-  document.getElementById('intelCount').textContent = count ? `${count} holdings with signals` : 'no signals';
-  document.getElementById('intelGrid').innerHTML = cards ||
-    `<div class="empty-state">No recent signals for your holdings.</div>`;
-}
-
-/* ─── Sector concentration ring ───────────────────────────────────────────
-   Static ticker → sector map covering the major OSE names; falls back to
-   "Other". Good enough for a risk-awareness donut; can later be promoted
-   to a DB-backed `api.sectors` table.
-*/
-const SECTOR_MAP = {
-  // Energy
-  EQNR:'Energy', AKERBP:'Energy', VAR:'Energy', PGS:'Energy', BWE:'Energy',
-  TGS:'Energy', BWLPG:'Energy', DNO:'Energy', SUBC:'Energy', SDRL:'Energy',
-  FRO:'Energy', BWO:'Energy', VARENERGI:'Energy', NORAM:'Energy',
-  // Seafood
-  MOWI:'Seafood', LSG:'Seafood', SALM:'Seafood', BAKKA:'Seafood', GSF:'Seafood',
-  AUSS:'Seafood', NRS:'Seafood',
-  // Banking & Insurance
-  DNB:'Financials', NDA:'Financials', GJF:'Financials', STB:'Financials',
-  SVEG:'Financials', SBANK:'Financials', SRBANK:'Financials',
-  // Telecom & Media
-  TEL:'Telecom', SCHA:'Media', SCHB:'Media',
-  // Renewables / Industrial
-  NEL:'Renewables', REC:'Renewables', SCATC:'Renewables', AKER:'Industrial',
-  KOG:'Industrial', NHY:'Materials', YAR:'Materials', ELK:'Materials',
-  // Tech / Shipping / Other
-  KIT:'Software', AUTO:'Software', CRAYON:'Software',
-  GOGL:'Shipping', BELCO:'Shipping', FLNG:'Shipping', HAUTO:'Shipping',
-  EPR:'Industrial', AKSO:'Industrial', ORK:'Consumer', MULTI:'Industrial',
-  GENO:'Healthcare', ELMRA:'Industrial',
-};
-
-let sectorRingChart = null;
 let waterfallChart = null;
 
 /* ─── Allocation treemap (squarified) + contribution waterfall ─────────────── */
@@ -4101,28 +3855,26 @@ function treemapLayout(items, X, Y, W, H) {
   return placed;
 }
 
+/* Sector by sector, a tile a company: Yahoo's industries through Book.sector (assets/portfolio-book.js) */
 function renderTreemap() {
   const el = document.getElementById('treemap');
   if (!el) return;
-  const items = [];
+  const groups = new Map(); let total = 0;
   for (const [isin, p] of positions) {
     const price = marketData[isin]?.latestPrice;
     if (!price) continue;
-    items.push({ tk: ticker(isin), value: p.netQty * price, pct: holdingDayChange(isin) });
+    const value = p.netQty * price, sec = window.Book && Book.state.ready ? Book.sector(isin) : ''; total += value;
+    if (!groups.has(sec)) groups.set(sec, { sec, value: 0, items: [] });
+    const g = groups.get(sec); g.value += value; g.items.push({ isin, tk: ticker(isin), value, pct: holdingDayPct(isin) ?? holdingDayChange(isin) });
   }
-  items.sort((a, b) => b.value - a.value);
-  if (!items.length) { el.innerHTML = '<div class="empty-state">No market value yet — wait for next pipeline run.</div>'; return; }
+  if (!total) { el.innerHTML = '<div class="empty-state">No market value yet: wait for the next pipeline run.</div>'; return; }
   const W = el.clientWidth || 560, H = el.clientHeight || 300;
-  const total = items.reduce((s, i) => s + i.value, 0);
-  const tiles = treemapLayout(items, 0, 0, W, H);
-  el.innerHTML = tiles.map(t => {
-    const wpct = t.value / total * 100, show = t.w > 32 && t.h > 22;
-    const sign = t.pct >= 0 ? '+' : '';
-    return `<div class="tm-tile" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${tmColor(t.pct)}"
-      title="${t.tk} · ${fmtNOK(t.value)} · ${wpct.toFixed(1)}% of book · day ${sign}${t.pct.toFixed(2)}%"
-      onclick="setChartView('${TICKER_TO_ISIN[t.tk] || ''}')">
-      ${show ? `<div class="tm-tk">${t.tk}</div><div class="tm-pct">${sign}${t.pct.toFixed(1)}%</div>` : ''}
-    </div>`;
+  el.innerHTML = treemapLayout([...groups.values()].sort((a, b) => b.value - a.value), 0, 0, W, H).map(g => {
+    const head = g.sec && g.w > 58 && g.h > 46 ? 19 : 0, name = `${g.sec} ${(g.value / total * 100).toFixed(0)}%`;
+    return (head ? `<div class="tm-sec" style="left:${g.x + 2}px;top:${g.y}px;width:${g.w - 4}px">${g.w > name.length * 7 + 8 ? name : g.sec}</div>` : '') +
+      treemapLayout(g.items.sort((a, b) => b.value - a.value), g.x + 1, g.y + head, g.w - 2, g.h - head - 2).map(t => `<button type="button" class="tm-tile" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${tmColor(t.pct)}"
+        title="${t.tk} · ${fmtNOK(t.value)} · ${(t.value / total * 100).toFixed(1)}% of the portfolio · ${fmtPct(t.pct)} in the last session" aria-label="${t.tk}, ${fmtNOK(t.value)}"
+        onclick="setChartView('${t.isin}');document.getElementById('tapeSection').scrollIntoView({behavior:'smooth'})">${t.w > 34 && t.h > 24 ? `<span class="tm-tk">${t.tk}</span><span class="tm-pct">${fmtPct(t.pct)}</span>` : ''}</button>`).join('');
   }).join('');
 }
 
@@ -4133,12 +3885,7 @@ function renderWaterfall() {
   const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
   const lbl = document.getElementById('allocPeriodLabel');
   if (lbl) lbl.textContent = chartPeriod + ' period';
-  const contribs = [];
-  for (const [isin, p] of positions) {
-    const hist = (priceHistory[isin] || []).filter(r => r.trade_date >= since && r.modal_price);
-    if (hist.length < 2) continue;
-    contribs.push({ tk: ticker(isin), delta: p.netQty * (hist[hist.length - 1].modal_price - hist[0].modal_price) });
-  }
+  const contribs = ledger ? PL.byCompany(ledger, PL.from(ledger, since)).map(c => ({ tk: ticker(c.isin) + (c.held ? '' : ' (sold)'), delta: c.nok })) : [];
   contribs.sort((a, b) => b.delta - a.delta);
   if (waterfallChart) waterfallChart.destroy();
   if (!contribs.length) { return; }
@@ -4222,12 +3969,8 @@ function renderRiskMetrics() {
       pRet.push(r); pRetByDate.set(dates[i], r);
     }
   }
-  const mean = _avg(pRet), sd = _std(pRet);
-  const annVol = sd * Math.sqrt(252) * 100;
-  const sharpe = sd > 0 ? (mean / sd) * Math.sqrt(252) : null;
-  let peak = -Infinity, maxDD = 0;
-  for (const x of v) { if (x > peak) peak = x; const dd = x / peak - 1; if (dd < maxDD) maxDD = dd; }
-  const best = Math.max(...pRet) * 100, worst = Math.min(...pRet) * 100;
+  const sd = _std(pRet), annVol = sd * Math.sqrt(252) * 100, nowValue = values[values.length - 1];
+  const bad = [...pRet].sort((a, b) => a - b)[Math.floor(pRet.length * 0.05)];      // one day in twenty was worse
   // Beta vs cap-weighted market index (aligned by date).
   const idxRet = new Map(marketIndex.map(r => [r.trade_date, r.ret]));
   const px = [], mx = [];
@@ -4240,14 +3983,17 @@ function renderRiskMetrics() {
     beta = varm > 0 ? cov / varm : null;
   }
   const card = (label, value, cls, sub) =>
-    `<div class="risk-card"><div class="risk-label">${label}</div><div class="risk-value ${cls || ''}">${value}</div>${sub ? `<div class="risk-sub">${sub}</div>` : ''}</div>`;
+    `<div class="risk-card"><div class="risk-label">${label}</div><div class="risk-value ${cls || ''}">${value}</div><div class="risk-sub">${sub || ''}</div></div>`;
+  const d1 = iso => fmtDay(iso).replace(/ \d{4}$/, ''), R = record(), rec = R && R.days > 5;
   strip.innerHTML =
-    card('Sharpe (ann.)', sharpe == null ? '—' : sharpe.toFixed(2), sharpe > 0 ? 'up' : sharpe < 0 ? 'dn' : '', 'rf = 0') +
-    card('Volatility', annVol.toFixed(1) + '%', 'warn', 'annualised') +
-    card('Max Drawdown', (maxDD * 100).toFixed(1) + '%', 'dn', 'peak-to-trough') +
-    card('Beta vs Market', beta == null ? '—' : beta.toFixed(2), '', px.length + 'd sample') +
-    card('Best Day', '+' + best.toFixed(2) + '%', 'up') +
-    card('Worst Day', worst.toFixed(2) + '%', 'dn');
+    `<div class="risk-grp"><h4>Your record, ${rec ? `since ${sinceWord(R)}` : 'too short to say'}</h4><div>` + (rec ?
+      card('Deepest fall', fmtPct(R.dd.x * 100), 'dn', R.dd.x < 0 ? `${d1(R.dd.from)} to ${d1(R.dd.to)}` : 'none so far') +
+      card('Best day', fmtPct(R.best.r * 100), 'up', d1(R.best.d)) +
+      card('Worst day', fmtPct(R.worst.r * 100), 'dn', d1(R.worst.d)) : '') +
+    `</div></div><div class="risk-grp"><h4>What you hold now, over the last ${pRet.length} sessions</h4><div>` +
+      card('A bad day', bad == null ? '—' : signedNOK(bad * nowValue), 'dn', 'one day in twenty is worse') +
+      card('Volatility', annVol.toFixed(1) + '%', 'warn', 'a year') +
+      card('With the market', beta == null ? '—' : beta.toFixed(2) + '×', '', 'what 1% on the exchange does to you') + '</div></div>';
 }
 
 // Per-holding daily close-to-close returns, keyed by the later session date.
@@ -4699,12 +4445,12 @@ function updateWhatIf() {
   const fv = v => v == null ? '—' : v.toFixed(1) + '%';
   const fs = v => v == null ? '—' : v.toFixed(2);
   document.getElementById('wiStats').innerHTML =
-    stat('Exp Return (ann.)', wi.er, base.er, f1, wi.er >= 0 ? 'up' : 'dn') +
+    stat('Return, annualised', wi.er, base.er, f1, wi.er >= 0 ? 'up' : 'dn') +
     stat('Volatility (ann.)', wi.vol, base.vol, fv, 'warn') +
     stat('Max Drawdown', wi.dd, base.dd, f1, 'dn') +
     stat('Sharpe', wi.sharpe, base.sharpe, fs, (wi.sharpe || 0) >= 0 ? 'up' : 'dn');
   document.getElementById('wiNote').textContent =
-    `${dates.length}-session common window · weights auto-normalise to 100%` +
+    `What these weights would have done over the last ${dates.length} sessions, not a forecast · weights are scaled to 100%` +
     (changed ? ' · amber = changed from current book' : ' · sliders sit at your current weights');
 }
 
@@ -4717,128 +4463,25 @@ function resetWhatIf() {
   updateWhatIf();
 }
 
-function renderRebalDrift() {
-  const el = document.getElementById('rebalDrift');
-  if (!el) return;
-  const rows = [];
-  let total = 0;
-  for (const [isin, p] of positions) {
-    const md = marketData[isin] || {};
-    const price = md.latestPrice;
-    const val = price ? p.netQty * price : 0;
-    if (val > 0) { rows.push({ isin, val }); total += val; }
-  }
-  if (!rows.length || total <= 0) {
-    el.innerHTML = `<div class="empty-state">No priced positions yet.</div>`;
-    return;
-  }
-  const target = 100 / rows.length;
-  rows.forEach(r => { r.w = r.val / total * 100; r.drift = r.w - target; });
-  rows.sort((a, b) => b.drift - a.drift);
-  const maxAbs = Math.max(...rows.map(r => Math.abs(r.drift)), 1);
-  let html = `<div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-bottom:12px">Target ${target.toFixed(1)}% each (equal-weight). Bar = over/under-weight vs target.</div>`;
-  for (const r of rows) {
-    const half = Math.min(50, Math.abs(r.drift) / maxAbs * 50);
-    const over = r.drift >= 0;
-    const col = over ? 'var(--amber)' : 'var(--ice)';
-    const bar = over
-      ? `left:50%;width:${half}%;background:${col}`
-      : `right:50%;width:${half}%;background:${col}`;
-    html += `<div class="drift-row">
-      <span class="drift-tk">${ticker(r.isin)}</span>
-      <span class="drift-bar-wrap"><span class="drift-mid"></span><span class="drift-bar" style="${bar}"></span></span>
-      <span class="drift-val" style="color:${col}">${over ? '+' : ''}${r.drift.toFixed(1)}%</span>
-    </div>`;
-  }
-  el.innerHTML = html;
-}
-
+/* A pair of bars a month: you and the exchange's index. From the ledger, so only months in which something was held. */
 function renderMonthly() {
-  const el = document.getElementById('monthlyHeatmap');
-  if (!el) return;
-  const { dates, values } = portfolioDailySeries();
-  if (values.filter(x => x != null).length < 2) {
-    el.innerHTML = `<div class="empty-state">Accumulating — monthly returns appear once a full month of history is in.</div>`;
-    return;
-  }
-  // Chain daily returns within each calendar month.
-  const monthly = new Map(); // 'YYYY-MM' → compounded factor
-  for (let i = 1; i < values.length; i++) {
-    if (values[i - 1] > 0 && values[i] != null) {
-      const m = dates[i].slice(0, 7);
-      const f = values[i] / values[i - 1];
-      monthly.set(m, (monthly.get(m) || 1) * f);
-    }
-  }
-  if (!monthly.size) {
-    el.innerHTML = `<div class="empty-state">Accumulating — need consecutive sessions within a month.</div>`;
-    return;
-  }
-  const mname = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const cells = [...monthly.entries()].sort().map(([m, f]) => {
-    const pct = (f - 1) * 100;
-    const k = Math.max(0, Math.min(1, Math.abs(pct) / 8));
-    const base = pct >= 0 ? [67, 224, 151] : [240, 96, 96];
-    const bg = `rgba(${base[0]},${base[1]},${base[2]},${(0.15 + k * 0.6).toFixed(2)})`;
-    const [yy, mm] = m.split('-');
-    return `<div class="month-cell" style="background:${bg}"><span class="mlabel">${mname[+mm - 1]} '${yy.slice(2)}</span>${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</div>`;
-  }).join('');
-  el.innerHTML = `<div class="month-grid">${cells}</div>`;
+  const el = document.getElementById('monthlyHeatmap'); if (!el) return;
+  const M = ledger ? PL.months(ledger, ledgerIdx).slice(-24) : [];
+  if (!M.length) { el.innerHTML = `<div class="empty-state">The first month appears once you have held something for a session.</div>`; return; }
+  const top = Math.max(1, ...M.map(m => m.r * 100), ...M.map(m => (m.x || 0) * 100)), low = Math.min(-1, ...M.map(m => m.r * 100), ...M.map(m => (m.x || 0) * 100));
+  const W = Math.max(280, el.clientWidth), H = 230, T = 22, B0 = H - 40, Y = v => T + (top - v) / (top - low) * (B0 - T), cw = W / M.length, bw = Math.min(34, cw * 0.3), label = cw > 62;
+  const bar = (x, v, fill) => `<rect x="${x.toFixed(1)}" y="${Math.min(Y(0), Y(v)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1.5, Math.abs(Y(v) - Y(0))).toFixed(1)}" rx="2" fill="${fill}"/>`;
+  const wins = M.filter(m => m.x != null && m.r > m.x).length, n = M.filter(m => m.x != null).length;
+  el.innerHTML = `<p class="bk-say">${n ? `You did better than the exchange in <b>${wins}</b> of ${n} month${n === 1 ? '' : 's'}.` : ''} Best: <b>${monthName(M.reduce((a, b) => b.r > a.r ? b : a))}</b>. Worst: <b>${monthName(M.reduce((a, b) => b.r < a.r ? b : a))}</b>.</p>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Monthly returns, you and OSEBX" style="display:block;overflow:visible"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.25)"/>` +
+    M.map((m, i) => { const cx = cw * (i + 0.5), v = m.r * 100, x = m.x == null ? null : m.x * 100, up = Math.max(v, x ?? v, 0);
+      return `<g><title>${monthName(m)}${x == null ? '' : `, OSEBX ${fmtPct(x)}`}</title>${bar(cx - bw - 1, v, v >= 0 ? '#43e097' : '#f06060')}${x == null ? '' : bar(cx + 1, x, '#56637b')}` +
+        (label ? `<text x="${cx}" y="${(Y(up) - 7).toFixed(1)}" text-anchor="middle" font-size="11.5" font-family="var(--mono)" fill="var(--text1)" font-weight="600">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%</text>` : '') +
+        `<text x="${cx}" y="${H - 16}" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="var(--text3)">${MON[+m.m.slice(5) - 1]}${i === 0 || m.m.endsWith('-01') ? ' ' + m.m.slice(2, 4) : ''}</text></g>`; }).join('') +
+    `</svg><div class="bk-key"><span><i style="width:12px;height:12px;border-radius:2px;background:linear-gradient(90deg,#43e097 50%,#f06060 50%)"></i>you</span><span><i style="width:12px;height:12px;border-radius:2px;background:#56637b"></i>OSEBX, dividends in it</span></div>`;
 }
-
-function renderSectorRing() {
-  const sectorTotals = {};
-  let total = 0;
-  for (const [isin, p] of positions) {
-    const price = marketData[isin]?.latestPrice;
-    if (!price) continue;
-    const val = p.netQty * price;
-    const sec = SECTOR_MAP[ticker(isin)] || 'Other';
-    sectorTotals[sec] = (sectorTotals[sec] || 0) + val;
-    total += val;
-  }
-  const entries = Object.entries(sectorTotals).sort((a,b) => b[1] - a[1]);
-  document.getElementById('sectorCount').textContent = entries.length ? `${entries.length} sectors` : 'no data';
-
-  const PAL = ['#4fc3f7','#f5a623','#43e097','#a78bfa','#f06060','#ffcd6b','#7fdfff','#c39fff','#ff97a0','#bfeb83','#5a6377'];
-  const legend = entries.map(([s, v], i) => {
-    const pct = total ? (v / total * 100) : 0;
-    return `<div class="sector-row-li">
-      <span class="sector-swatch" style="background:${PAL[i % PAL.length]}"></span>
-      <span class="sector-name">${s}</span>
-      <span class="sector-pct">${pct.toFixed(1)}%</span>
-    </div>`;
-  }).join('');
-  document.getElementById('sectorLegend').innerHTML = legend ||
-    '<span style="color:var(--text-dim);font-family:var(--mono);font-size:11px">No market value data — wait for next pipeline run.</span>';
-
-  const ctx = document.getElementById('sectorRing');
-  if (!ctx) return;
-  if (sectorRingChart) sectorRingChart.destroy();
-  if (!entries.length) return;
-  sectorRingChart = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: entries.map(([s]) => s),
-      datasets: [{
-        data: entries.map(([_, v]) => v),
-        backgroundColor: entries.map((_, i) => PAL[i % PAL.length]),
-        borderColor: '#0b0f17', borderWidth: 2,
-      }],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false, cutout: '64%',
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: c => ` ${c.label}: NOK ${(c.raw||0).toLocaleString('nb-NO', { maximumFractionDigits: 0 })} (${total ? (c.raw/total*100).toFixed(1) : 0}%)`,
-          },
-        },
-      },
-    },
-  });
-}
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const monthName = m => `${new Date(m.m + '-15T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })} ${fmtPct(m.r * 100)}`;
 
 /* ═══ INCOME — rendering ═══════════════════════════════════════════════════
    Six tiles, a cash calendar (stacked by status, by payment month), the next
@@ -5397,7 +5040,7 @@ function renderTransactionLog() {
 
   const rows = list.slice(0, 80).map(t => {
     const tk = ticker(t.isin) || t.isin;
-    const dt = t.transaction_time ? new Date(t.transaction_time).toLocaleString('nb-NO') : '—';
+    const dt = t.transaction_time ? fmtDay(t.transaction_time.slice(0, 10)) : '—';
     const buy = t.transaction_type === 'BUY';
     const typeEl = buy ? `<span class="txn-type-buy">BUY</span>` : `<span class="txn-type-sell">SELL</span>`;
     const qty = parseFloat(t.quantity), px = parseFloat(t.price);

@@ -56,7 +56,7 @@
       get(`analyst_target_snapshot?isin=eq.${Q}&order=snapshot_date.asc`),
       get(`broker_actions?isin=eq.${Q}&order=published_at.desc&limit=40`),
       get(`nowcast_daily?isin=eq.${Q}&variant=eq.guided&select=asof_date,fiscal_year,period,eps_mid,consensus_eps,card_version&order=asof_date.asc&limit=600`),
-      get(`insider_trades?isin=eq.${Q}&trade_date=gte.${s160}&side=in.(BUY,SELL)&select=trade_date,person_name,person_role,side,value,currency,raw_excerpt&order=trade_date.asc`),
+      get(`insider_trades_clean?isin=eq.${Q}&trade_date=gte.${s160}&side=in.(BUY,SELL)&select=trade_date,person_name,person_role,side,value,currency,raw_excerpt&order=trade_date.asc`),
       get(`short_interest?isin=eq.${Q}&position_date=gte.${s400}&select=position_date,short_pct&order=position_date.asc`),
       get(`model_latest?isin=eq.${Q}`),
     ]);
