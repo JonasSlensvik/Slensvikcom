@@ -261,22 +261,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   scrolling never finishes in headless Chrome, so chapters further down don't initialise — set
   `document.documentElement.style.scrollBehavior = 'auto'` and `scrollIntoView({behavior: 'instant'})` first.
 
-- `stereo.html` — **Stereo** (2026-12-12), DNB read from both ends for Jonas's meeting with his friend Even. **Unlisted on
-  purpose**, like Tella: nothing links to it (not the nav's `NAV_PAGES`, not `K_PAGES` in `intel.js`, not the landing page) and
-  it carries `noindex, nofollow`. Bottom-up = Even's Nordic Equity Framework (NEF v4.100): his DNB lock of 28.09.2026 (R91,
-  analysis log v44) is the `EVEN` object in the page, transcribed by hand. It is his work, so don't change his numbers;
-  re-mark them against live data. Top-down = 21 live API requests (`PATHS`, between `/*PATHS*/` and `/*END PATHS*/`), each
-  falling back to `data/stereo/dnb-snapshot.json`, written by ENEXT `research/stereo/snapshot.py`, which reads the
-  request list out of the page. `?snapshot=1` forces the fallback. The one translation: fair P/B = (ROE − g)/(CoE − g) at
-  Even's CoE 9.1% and g 2.0% turns every price into a perpetual ROE (`X.roeEq`, his numbers on the Q2 book, the market's on
-  Q3). Book value per share = Yahoo equity − AT1 (hub tier 1 − CET1) − minorities over 1,448.3 m shares (his live sheet).
-  Chapters: hero (convergence column + the call) → 01 his NEF lock (verdict, BQS, profile, scenarios, the MoS stack rebuilt
-  from NEF 5I/3D) → 02 top-down (swap curve + 1-year forwards, credit tiles, capital stack, consensus, earnings track,
-  flow) → 03 where they meet (ROE ruler, the ROE × CoE landscape, quarterly ROE vs his R107, the levers that push top-down
-  drivers through his formula and rule, the delta table with headlines, the price against his levels and the P2a line) →
-  04 the call (his 6C gate × our drift score, Stereo rules v0.1) → 05 the method. Colours: banks.html's validated palette,
-  Even `#cb7f00`, slensvik `#23a2d5`, derived `#c14489`. Extending to another of his names means a new `EVEN` lock; the bank
-  maths (9.2, capital, levers) only fits banks.
+- `stereo.html` — **removed 2026-12-27** (Jonas). The last version is archived in ENEXT `research/stereo/`; its useful parts live
+  on as dossier and radar features (ENEXT backlog T-95 to T-100). Its old views stay out of the traffic page.
 - `stocks.html` + `assets/stocks.js` — **Stocks** (2026-12-21), **unlisted the same day** (Jonas: "not really seeing how the stocks
   page adds value, why not use the radar and dossiers for that stuff?"): a generic screener; our edge belongs in the dossier and the
   radar. Kept as a noindex page; its view `api.stock_overview` is the per-stock data layer those pages can use (peers, relative value). One request: `api.stock_overview` (ENEXT
@@ -300,9 +286,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   `traffic_pages` / `traffic_sources` / `traffic_hours`, refreshes every minute, and shows: the live ring, tiles, views and visits a
   day (30 D / 90 D / All, a table view), pages with 30-day sparklines and time on screen, a weekday × hour heatmap, devices,
   browsers, referrers, countries, and how it's counted. A visit is one reader on one day (the salt rotates daily). Unlisted pages
-  (Tella, Stereo) stay out of every public view. Backend: ENEXT `sql/traffic.sql`, runbook `docs/traffic.md`.
+  (Tella) stay out of every public view. Backend: ENEXT `sql/traffic.sql`, runbook `docs/traffic.md`.
 - `wedding/` — **Jonas & Yifan's wedding** (2026-12-16; Tue 18 April 2028, Yishui Grand Hotel, Luoyang). **Unlisted on purpose**
-  like Tella and Stereo: nothing links to it, `noindex, nofollow`, no `intel.css` / `intel.js` (and so no traffic beacon: the
+  like Tella: nothing links to it, `noindex, nofollow`, no `intel.css` / `intel.js` (and so no traffic beacon: the
   page has its own guest log). Its own design language: the gate is red lacquer and gold; the garden behind it is rice paper
   ("day") or lantern-lit ink ("night", system default unless the guest flips 日/月). Cormorant Garamond, Jost, Ma Shan Zheng and
   Noto Serif SC, **all self-hosted** (`assets/fonts/`, built by ENEXT `research/wedding/fonts.py`, which cuts the Chinese faces to

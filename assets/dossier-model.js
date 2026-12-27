@@ -224,7 +224,7 @@
       `<b class="mid" style="left:${x(o.b.mid)}%;background:var(--ice)"></b>${fin(price) ? `<b class="md-px" style="left:${x(price)}%"></b>` : ''}</span>` +
       `<span class="v">${num(o.b.low, 0)}–${num(o.b.high, 0)}<small>mid ${num(o.b.mid, 0)}</small></span></div>`).join('')}
       <div class="rp-strip-axis"><span>${num(lo, 0)}</span><span>NOK per share</span><span>${num(hi, 0)}</span></div></div>
-      <div class="rp-note">${D.pb ? `Fair P/B: (ROE − g) / (CoE − g) on the next twelve months' ROE, at the cost of equity and growth Stereo uses; the range at CoE ± 1 pp. ` : ''}${D.cycle ? `Average rates: ${esc(v.cycle.basis || '')}. Spot rates mean-revert, so the market won't pay a full multiple for peak-rate earnings: it pays the usual multiple on an average year plus the boom's extra earnings once. ` : ''}P/E ranges: next twelve months' EPS ${num(D.ntm, 2)} × the 25th–75th percentile P/E; blue tick the middle, white tick the price, ${num(price, 2)}.</div>${divNote}`;
+      <div class="rp-note">${D.pb ? `Fair P/B: (ROE − g) / (CoE − g) on the next twelve months' ROE, at a cost of equity of ${num(v.pb_fair && v.pb_fair.coe, 1)} % and growth of ${num(v.pb_fair && v.pb_fair.g, 1)} %; the range at CoE ± 1 pp. ` : ''}${D.cycle ? `Average rates: ${esc(v.cycle.basis || '')}. Spot rates mean-revert, so the market won't pay a full multiple for peak-rate earnings: it pays the usual multiple on an average year plus the boom's extra earnings once. ` : ''}P/E ranges: next twelve months' EPS ${num(D.ntm, 2)} × the 25th–75th percentile P/E; blue tick the middle, white tick the price, ${num(price, 2)}.</div>${divNote}`;
   }
 
   /* ── the segments, quarter by quarter ── */

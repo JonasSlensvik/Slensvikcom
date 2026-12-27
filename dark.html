@@ -160,11 +160,12 @@ function osloClock(ts) {
   return osloFmt.format(d);                      // "HH:MM:SS"
 }
 
-// One request, ordered by trade_date so Postgres reads the dark-print partial index (trade_date, isin)
-// WHERE is_dark (~1.5 s). Ordering by id walked the primary key over all 11.8 M trades, and an exact
-// count cost another ~5 s. Relies on PostgREST having no db-max-rows (it has none, 2026-10-10).
+// One request, ordered by trade_date so Postgres reads the covering partial index WHERE is_dark
+// (ENEXT sql/dark_prints_index.sql). The filter must be `eq.true`: `is.true` becomes `is_dark IS TRUE`, which
+// PostgreSQL 16 can't match to that index, so it scanned all 18 M trades and the page never loaded (found 2026-12-27).
+// Ordering by id would walk the primary key, and an exact count costs seconds. Relies on PostgREST having no db-max-rows.
 async function fetchPrints(since) {
-  const url = `${API}/trades_raw?is_dark=is.true&trade_date=gte.${since}` +
+  const url = `${API}/trades_raw?is_dark=eq.true&trade_date=gte.${since}` +
     `&select=trade_date,trading_time,isin,price,quantity,notional,market_mechanism,trading_mode&order=trade_date.asc`;
   const r = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error(`HTTP ${r.status} from the API`);
