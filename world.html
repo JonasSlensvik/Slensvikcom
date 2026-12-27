@@ -13,7 +13,8 @@
 <script src="assets/intel.js?v=20261228a"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/world.js?v=20261227f" defer></script>
+<script src="assets/watch.js?v=20261228a" defer></script>
+<script src="assets/world.js?v=20261228a" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -92,54 +93,48 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 @media (prefers-reduced-motion: reduce) { .tape { overflow-x: auto; } }
 
 /* ── globe hero ──────────────────────────────────────────────────────────── */
-.hero { position: relative; height: 660px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+.hero { position: relative; height: 700px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
         background: radial-gradient(ellipse 70% 90% at 58% 50%, rgba(14,24,40,0.55), rgba(3,6,12,0.97)), var(--bg0);
         margin-bottom: 14px; touch-action: pan-y; }
 #globeCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; outline: none; }
 #globeCanvas.dragging { cursor: grabbing; }
 #globeCanvas:focus-visible { box-shadow: inset 0 0 0 1px rgba(79,195,247,.5); }
-.hero-copy { position: absolute; left: 22px; top: 20px; z-index: 3; max-width: 360px; pointer-events: none; }
+.hero-copy { position: absolute; left: 22px; top: 20px; z-index: 3; width: 372px; pointer-events: none; }
 .hero-kicker { font-size: 9px; letter-spacing: .32em; color: var(--amber); text-transform: uppercase; }
-.hero-title { font-family: var(--sans); font-weight: 800; font-size: 30px; line-height: 1.05; color: var(--text1);
-              margin: 8px 0 8px; letter-spacing: -0.02em; }
-.hero-lede { font-family: var(--sans); font-size: 12.5px; line-height: 1.55; color: var(--text2); }
-.hero-regime { margin-top: 14px; display: inline-flex; align-items: center; gap: 10px; pointer-events: auto;
-               border: 1px solid var(--border2); border-radius: 6px; padding: 8px 12px; background: rgba(5,8,16,.55);
+.hero-title { font-family: var(--sans); font-weight: 800; font-size: 22.5px; line-height: 1.1; color: var(--text1); white-space: nowrap;
+              margin: 6px 0 9px; letter-spacing: -0.02em; }
+.feed { position: absolute; left: 20px; top: 118px; bottom: 16px; width: 372px; z-index: 4; display: flex; flex-direction: column; gap: 7px; overflow: hidden auto; scrollbar-width: none; }
+.feed::-webkit-scrollbar { display: none; }
+.hero-regime { margin-top: 0; display: inline-flex; align-items: center; gap: 9px; pointer-events: auto;
+               border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; background: rgba(5,8,16,.55);
                text-decoration: none; }
 .hero-regime .lab { font-size: 9px; letter-spacing: .18em; color: var(--text3); text-transform: uppercase; }
-.hero-regime .val { font-size: 13px; font-weight: 600; color: var(--text1); letter-spacing: .06em; }
+.hero-regime .val { font-size: 11px; font-weight: 600; color: var(--text1); letter-spacing: .06em; }
 .hero-regime .sc { font-size: 11px; }
 .layers { position: absolute; right: 16px; top: 16px; z-index: 4; display: flex; flex-direction: column; gap: 3px;
           align-items: stretch; }
 .layers .lt { font-size: 8.5px; letter-spacing: .24em; color: var(--text4); text-transform: uppercase; margin: 0 0 3px 2px; }
 .layer-btn { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; text-align: left; cursor: pointer;
-             color: var(--text3); background: rgba(5,8,16,.62); border: 1px solid var(--border); border-radius: 4px;
+             color: var(--text3); background: rgba(5,8,16,.84); border: 1px solid var(--border); border-radius: 4px;
              padding: 5px 10px; min-width: 142px; transition: all .15s; }
 .layer-btn:hover { color: var(--text1); border-color: var(--border2); }
-.layer-btn[aria-pressed="true"] { color: var(--amber); border-color: rgba(245,166,35,.45); background: rgba(245,166,35,.09); }
-.legend { position: absolute; left: 20px; bottom: 18px; z-index: 3; width: 300px; pointer-events: none;
-          background: rgba(5,8,16,.55); border: 1px solid var(--border); border-radius: 6px; padding: 9px 11px 8px; }
+.layer-btn[aria-pressed="true"] { color: var(--amber); border-color: rgba(245,166,35,.45); background: rgba(30,23,12,.88); }
+.legend { position: absolute; right: 16px; top: 280px; z-index: 3; width: 142px; pointer-events: none;
+          background: rgba(5,8,16,.84); border: 1px solid var(--border); border-radius: 6px; padding: 9px 11px 8px; }
 .legend .lg-t { font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--text2); margin-bottom: 6px;
                 display: flex; flex-direction: column; gap: 2px; }
 .legend .lg-t i { font-style: normal; color: var(--text4); letter-spacing: .06em; text-transform: none; }
 .legend canvas { width: 100%; height: 8px; display: block; border-radius: 2px; }
 .legend .lg-ticks { display: flex; justify-content: space-between; font-size: 9px; color: var(--text3); margin-top: 4px; }
-.legend .lg-nd { font-size: 9px; color: var(--text4); margin-top: 5px; display: flex; gap: 12px; flex-wrap: wrap; }
-.legend .lg-nd span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px;
-                              vertical-align: -1px; background: #141b27; border: 1px solid rgba(160,190,230,.2); }
-.legend .lg-nd .k-choke::before { background: none; border: none; width: 0; height: 0; margin-right: 8px;
-                                  border-left: 4px solid transparent; border-right: 4px solid transparent;
-                                  border-bottom: 7px solid var(--ice); }
-.legend .lg-nd .k-beacon::before { border-radius: 50%; background: var(--green); border: none; }
-.legend .lg-nd .k-hz::before { border-radius: 50%; background: none; border: 1.5px solid var(--red); }
-.legend .lg-nd .k-co::before { background: var(--s2); border: none; transform: rotate(45deg) scale(.8); }
-.legend .lg-nd .k-sh::before { border-radius: 50%; background: #7ed2fa; border: none; transform: scale(.55); }
-.legend .lg-nd .k-fm::before { border-radius: 50%; background: #fa8072; border: none; transform: scale(.55); }
-.legend .lg-nd .k-pl::before { background: #f0f4fa; border: none; clip-path: polygon(50% 0, 100% 100%, 50% 70%, 0 100%); }
+.legend .lg-nd { display: none; }        /* the toggles carry the symbols now */
+.tg::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; vertical-align: 0; } .tg[aria-pressed="false"]::before { opacity: .35; }
+.tg[data-k="lanes"]::before { height: 0; border-top: 2px dotted var(--ice); vertical-align: 3px; } .tg[data-k="choke"]::before { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 7px solid var(--ice); }
+.tg[data-k="hazards"]::before { border: 1.5px solid var(--red); border-radius: 50%; } .tg[data-k="assets"]::before { background: var(--s2); transform: rotate(45deg) scale(.85); } .tg[data-k="farms"]::before { background: #fa8072; border-radius: 50%; } .tg[data-k="ships"]::before { background: #7ed2fa; border-radius: 50%; }
+.tg[data-k="planes"]::before { background: #f0f4fa; clip-path: polygon(50% 0, 100% 100%, 50% 70%, 0 100%); } .tg[data-k="beacons"]::before { background: var(--green); border-radius: 50%; } .tg[data-k="hot"]::before { background: rgba(240,96,96,.75); border-radius: 50%; } .tg[data-k="night"]::before { background: #0b0f17; border: 1px solid var(--text3); border-radius: 50%; } .tg-no::before { display: none; }
 .toggles { position: absolute; right: 16px; bottom: 16px; z-index: 4; display: flex; gap: 4px; flex-wrap: wrap;
            justify-content: flex-end; max-width: 520px; }
 .tg { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; color: var(--text3);
-      background: rgba(5,8,16,.62); border: 1px solid var(--border); border-radius: 3px; padding: 4px 8px; }
+      background: rgba(5,8,16,.84); border: 1px solid var(--border); border-radius: 3px; padding: 4px 8px; }
 .tg[aria-pressed="true"] { color: var(--ice); border-color: rgba(79,195,247,.35); }
 .tg:hover { color: var(--text1); }
 .globe-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 2; font-size: 10px;
@@ -157,7 +152,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .hero-hint { position: absolute; left: 46%; bottom: 14px; transform: translateX(-50%); z-index: 3; font-size: 9px;
              letter-spacing: .14em; color: var(--text4); text-transform: uppercase; pointer-events: none; white-space: nowrap; }
 /* zoom: + / − / whole globe, and a scale bar once zoomed in (world.js buildZoom, globeView) */
-.zoombox { position: absolute; left: 20px; top: 50%; transform: translateY(-30%); z-index: 4; display: flex; flex-direction: column;
+.zoombox { position: absolute; left: 410px; bottom: 16px; z-index: 4; display: flex; flex-direction: column;
            align-items: flex-start; gap: 4px; }
 .zb { width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; font: 500 16px/1 var(--mono); color: var(--text2);
       background: rgba(5,8,16,.72); border: 1px solid var(--border); border-radius: 5px; padding: 0; transition: color .15s, border-color .15s; }
@@ -172,8 +167,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
          font-size: 10px; letter-spacing: .1em; color: var(--text1); background: rgba(5,8,16,.86); border: 1px solid var(--border2);
          border-radius: 6px; padding: 9px 14px; opacity: 0; transition: opacity .25s; white-space: nowrap; }
 .zhint.on { opacity: 1; }
-.hero-lede, .hero-copy, .legend { transition: opacity .35s; }
-.hero.zoomed .hero-lede { opacity: 0; }
+.under { margin-top: 14px; } .under > summary { cursor: pointer; font-size: 12.5px; color: var(--ice); padding: 8px 0 12px; }
 
 /* country table view (the globe's accessible twin) */
 .ctable-wrap { display: none; margin: -2px 0 20px; max-height: 520px; overflow: auto; border: 1px solid var(--border);
@@ -493,17 +487,22 @@ table.ht { width: 100%; border-collapse: collapse; }
   .page { padding: 0 16px 56px; }
   .rail { margin: 0 -16px 14px; padding: 0 16px; }
   header [data-intel-nav] { flex: 1 1 100%; order: 3; }
-  .hero { height: 540px; }
-  .hero-copy { max-width: 70%; }
-  .hero-title { font-size: 22px; }
-  .hero-lede { display: none; }
-  .layers { top: auto; bottom: 58px; right: 10px; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; max-width: 92%; }
+  .hero { height: auto; display: flex; flex-direction: column; }
+  .hero-copy { position: static; order: 1; width: auto; padding: 14px 14px 0; }
+  .hero-title { font-size: 18.5px; }
+  #globeCanvas { position: relative; order: 2; height: 280px; }
+  .hero-regime { display: none; }
+  .feed { position: static; order: 3; width: auto; flex-direction: row; align-items: flex-start; gap: 10px; padding: 4px 14px 14px; overflow: auto hidden; scroll-snap-type: x mandatory; }
+  .feed .wc { flex: 0 0 88%; scroll-snap-align: center; } .feed .wc .wc-m { display: block; }
+  .layers { position: static; order: 4; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding: 0 14px 8px; }
+  .layers::-webkit-scrollbar { display: none; }
   .layers .lt { display: none; }
-  .layer-btn { min-width: 0; padding: 4px 7px; font-size: 8.5px; }
-  .legend { left: 10px; bottom: 10px; width: 200px; }
+  .layer-btn { min-width: 0; flex: 0 0 auto; padding: 5px 8px; font-size: 9px; }
+  .legend { position: static; order: 5; width: auto; margin: 0 14px 12px; }
   .toggles { display: none; }
   .hero-hint { display: none; }
-  .zoombox { left: auto; right: 10px; top: 42%; transform: none; align-items: flex-end; }
+  .globe-status { top: 200px; }
+  .zoombox { left: auto; right: 10px; top: 76px; bottom: auto; align-items: flex-end; }
   .zb { width: 34px; height: 34px; }
   .g2, .g3 { grid-template-columns: minmax(0, 1fr); }
   .method { columns: 1; }
@@ -515,20 +514,6 @@ table.ht { width: 100%; border-collapse: collapse; }
 @media (max-width: 600px) {
   .brief { grid-template-columns: minmax(0, 1fr); }
   .bcard.lead { grid-column: span 1; }
-  /* hero stacks: copy on top, globe in the middle, legend + one scrollable row of layer chips at the bottom */
-  .hero { height: 640px; }
-  .hero-copy { left: 14px; right: 14px; top: 14px; max-width: none; }
-  .hero-kicker { font-size: 8.5px; }
-  .hero-title { font-size: 20px; margin: 6px 0 4px; }
-  .hero-regime { margin-top: 6px; padding: 6px 10px; }
-  .layers { top: auto; bottom: 10px; left: 10px; right: 10px; max-width: none; flex-direction: row; flex-wrap: nowrap;
-            justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
-  .layers::-webkit-scrollbar { display: none; }
-  .layer-btn { flex: 0 0 auto; }
-  .legend { left: 10px; right: 10px; width: auto; bottom: 48px; padding: 7px 10px 6px; }
-  .legend .lg-nd { display: none; }
-  .hero.zoomed .hero-copy, .hero.zoomed .legend { opacity: 0; pointer-events: none; }
-  .hero.zoomed .hero-regime { pointer-events: none; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sec-title h2 { font-size: 17px; }
 }
@@ -550,10 +535,10 @@ table.ht { width: 100%; border-collapse: collapse; }
   </header>
 
   <nav class="rail" id="rail" aria-label="Sections">
-    <a href="#globe">Globe</a><a href="#brief">Brief</a><a href="#headlines">Headlines</a><a href="#regime">Regime</a><a href="#matrix">Matrix</a>
+    <a href="#globe">Globe</a><a href="#companies">Companies</a><a href="#brief">Brief</a><a href="#headlines">Headlines</a><a href="#regime">Regime</a><a href="#matrix">Matrix</a>
     <a href="#rates">Rates</a><a href="#policy">Central banks</a><a href="#fx">FX</a><a href="#commodities">Commodities</a>
     <a href="#geopolitics">Geopolitics</a><a href="#shipping">Shipping</a><a href="#sanctions">Sanctions</a>
-    <a href="#norway">Norway</a><a href="#companies">Companies</a><a href="#health">Data health</a>
+    <a href="#norway">Norway</a><a href="#health">Data health</a>
     <a href="playbooks.html" title="Every observable per industry: latest reading, lead, test status">Playbooks →</a>
     <span class="rail-asof" id="railAsof"></span>
   </nav>
@@ -565,12 +550,11 @@ table.ht { width: 100%; border-collapse: collapse; }
     <canvas id="globeCanvas" role="img" aria-label="Globe"></canvas>
     <div class="globe-status" id="globeStatus">Loading globe …</div>
     <div class="hero-copy">
-      <div class="hero-kicker">◉ Global intelligence</div>
-      <h1 class="hero-title">The world, one picture.</h1>
-      <p class="hero-lede">Markets, rates, central banks, conflict, shipping and sanctions from primary sources,
-        refreshed every 15 minutes and fused into a ranked daily brief. Drag to turn the globe, zoom in down to the fjords; click a country for its dossier.</p>
+      <div class="hero-kicker">◉ The world right now</div>
+      <h1 class="hero-title">What it means for Oslo</h1>
       <a class="hero-regime" href="#regime" id="heroRegime"><span class="lab">Risk regime</span><span class="val" id="heroRegimeVal">—</span><span class="sc num" id="heroRegimeSc"></span></a>
     </div>
+    <div class="feed" id="caseFeed" aria-label="What open sources have seen, and what it means for the companies"><div class="wc"><h4><i>◆</i><span>Reading what the world has done …</span></h4></div></div>
     <div class="layers" id="layers" role="group" aria-label="Globe layer"><div class="lt">Colour countries by</div></div>
     <div class="legend" id="legend" aria-live="polite"></div>
     <div class="toggles" id="toggles" role="group" aria-label="Globe overlays"></div>
@@ -588,6 +572,36 @@ table.ht { width: 100%; border-collapse: collapse; }
     <button class="table-toggle" id="ctableBtn" aria-expanded="false" aria-controls="ctable">◫ Country table view</button>
   </div>
   <div class="ctable-wrap" id="ctable"></div>
+
+  <!-- ═══ COMPANY BY COMPANY: what open sources see around each one (assets/watch.js; ENEXT docs/watch.md) ═══ -->
+  <section class="sec" id="companies">
+    <div class="sec-title">
+      <h2><span class="g">◆</span>Company by company</h2>
+      <p>The most telling thing open sources have seen around each company, and what it does to next year's profit. Worked out from what the
+        company owns and how it earns. A click opens its dossier.</p>
+      <span class="asof" id="coAsof"></span>
+    </div>
+    <div id="caseBoard"><div class="empty">Loading …</div></div>
+    <p class="note" id="caseRecord" style="margin-top:12px"></p>
+    <details class="under" id="under"><summary>What it builds on: sites and rigs, ships at the quays, Hydro's alumina, flights, natural perils</summary>
+    <div class="grid g12">
+      <div class="panel span7"><h3><span><span class="g">◆</span>Sites and rigs</span><small id="assetNote"></small></h3>
+        <div id="assetBox"><div class="empty">Loading …</div></div>
+        <p class="note">A red mark: a current GDACS disaster within reach of the asset (earthquake 300 km, cyclone 500 km, flood 150 km,
+          volcano 100 km, wildfire 50 km). Click an asset to find it on the globe.</p></div>
+      <div class="panel span5"><h3><span><span class="g">⛴</span>Hydro: alumina in, aluminium out</span><small>thousand tonnes a month</small></h3>
+        <div class="legend-row" id="aluLegend"></div><div class="chart" id="aluChart" style="height:220px"></div><p class="note" id="aluNote"></p></div>
+      <div class="panel span12" id="natPanel"><h3><span><span class="g">☂</span>Natural perils: who pays</span><small id="natAsof"></small></h3>
+        <div class="grid g12" style="gap:14px"><div class="span5"><div id="natKey"><div class="empty">Loading …</div></div></div>
+          <div class="span7"><div id="natWarn"><div class="empty">Loading …</div></div></div></div>
+        <p class="note" id="natNote"></p></div>
+      <div class="panel span12"><h3><span><span class="g">⚓</span>Ships at the sites</span><small id="shipAsof2"></small></h3>
+        <div id="shipBox"><div class="empty">Loading …</div></div><p class="note" id="shipNote"></p></div>
+      <div class="panel span12"><h3><span><span class="g">✈</span>Airlines today</span><small id="airAsof"></small></h3>
+        <div id="airBox"><div class="empty">Loading …</div></div><p class="note" id="airNote"></p></div>
+    </div>
+    </details>
+  </section>
 
   <!-- ═══ BRIEF ══════════════════════════════════════════════════════════ -->
   <section class="sec" id="brief">
@@ -862,31 +876,6 @@ table.ht { width: 100%; border-collapse: collapse; }
   </section>
 
   <!-- ═══ COMPANIES ══════════════════════════════════════════════════════ -->
-  <section class="sec" id="companies">
-    <div class="sec-title">
-      <h2><span class="g">◆</span>Companies in the physical world</h2>
-      <p>Where Oslo-listed companies have plants, ports and mines, and what is happening around them: a disaster near an
-        asset, the alumina that feeds Hydro's smelters, and how Norwegian and the other airlines fly today. Open public
-        sources only; the globe's Companies layer shows the same assets.</p>
-      <span class="asof" id="coAsof"></span>
-    </div>
-    <div class="grid g12">
-      <div class="panel span7"><h3><span><span class="g">◆</span>Assets and alerts</span><small id="assetNote"></small></h3>
-        <div id="assetBox"><div class="empty">Loading …</div></div>
-        <p class="note">A red mark: a current GDACS disaster within reach of the asset (earthquake 300 km, cyclone 500 km, flood 150 km,
-          volcano 100 km, wildfire 50 km). Click an asset to find it on the globe.</p></div>
-      <div class="panel span5"><h3><span><span class="g">⛴</span>Hydro: alumina in, aluminium out</span><small>thousand tonnes a month</small></h3>
-        <div class="legend-row" id="aluLegend"></div><div class="chart" id="aluChart" style="height:220px"></div><p class="note" id="aluNote"></p></div>
-      <div class="panel span12" id="natPanel"><h3><span><span class="g">☂</span>Natural perils: who pays</span><small id="natAsof"></small></h3>
-        <div class="grid g12" style="gap:14px"><div class="span5"><div id="natKey"><div class="empty">Loading …</div></div></div>
-          <div class="span7"><div id="natWarn"><div class="empty">Loading …</div></div></div></div>
-        <p class="note" id="natNote"></p></div>
-      <div class="panel span12"><h3><span><span class="g">⚓</span>Ships at the sites</span><small id="shipAsof2"></small></h3>
-        <div id="shipBox"><div class="empty">Loading …</div></div><p class="note" id="shipNote"></p></div>
-      <div class="panel span12"><h3><span><span class="g">✈</span>Airlines today</span><small id="airAsof"></small></h3>
-        <div id="airBox"><div class="empty">Loading …</div></div><p class="note" id="airNote"></p></div>
-    </div>
-  </section>
 
   <!-- ═══ HEALTH ═════════════════════════════════════════════════════════ -->
   <section class="sec" id="health">

@@ -375,6 +375,11 @@
         <span class="tr">${con != null ? `<i class="c" style="left:${X(con)}%"></i>` : ''}<i class="b" style="left:${X(Math.min(0, e))}%;width:${(Math.abs(e) / (hi - lo || 1) * 100).toFixed(2)}%"></i><i class="p" style="left:${X(e)}%"></i></span>
         <span class="n">${num(e, 2)}</span><span class="n">${con != null ? pctSpan(vsPct(e, con)) : ''}</span><span class="n">${v != null && v > 0 ? num(v, v < 20 ? 1 : 0) : '—'}</span><span class="n">${i && v != null && v > 0 && tag0 > 0 ? pctSpan(vsPct(v, tag0)) : '—'}</span></button>`; }).join('')}</div>`;
   }
+  /* what the past month's prices did to next year's profit, before anyone touches a slider: the engine's own case (assets/watch.js, api.world_cases) */
+  async function drawMonth() {
+    const el = $('mdMonth'), W = window.Watch; if (!el || !W) return; const c = (await W.all().catch(() => [])).find((x) => x.isin === S.isin && x.kind === 'price'); if (!c || !$('mdMonth')) return; const P = ((c.facts || {}).parts || []).filter((p) => Math.abs(p.eff) >= .1); W.style();
+    $('mdMonth').innerHTML = `<div class="rp-sub-h">What the past month did</div><p>${esc(c.seen)} ${esc(c.means || '')} ${esc(c.worth || '')}</p>${W.bars(P.map((p) => ({ label: p.label, chg: p.pp ? `${sgn(p.chg, 2)} pts` : `${sgn(p.chg)} %`, v: p.eff })), (v) => `${sgn(v, 1)} %`)}`; $('mdMonth').hidden = false;
+  }
   async function drawScenarios() {
     const r = row(), el = $('mdSc'); if (!r || !el) return;
     if (SC.variant !== S.variant) { SC.variant = S.variant; SC.list = null; const l = await buildScenarios(r).catch((e) => { console.error('scenarios', e); return []; }); if (SC.variant !== S.variant || row() !== r) return; SC.list = l; }
@@ -447,8 +452,10 @@
     $('mdBody').innerHTML = `<div class="md-top"><div class="md-lede" id="mdLede"></div>${vars.length > 1 ? `<div class="md-seg" role="group" aria-label="Model variant">${vars.map((k) => `<button data-v="${esc(k)}" class="${k === S.variant ? 'on' : ''}" aria-pressed="${k === S.variant}">${esc(lab(k))}</button>`).join('')}</div>` : ''}</div>
       <div id="mdKpis"></div><div class="md-legend" id="mdLegend"></div><div class="md-chart" id="mdChart"></div>
       <div class="md-cols"><div><div class="rp-sub-h">The years</div><div id="mdYears"></div></div><div><div class="rp-sub-h">Price tags to compare with</div><div id="mdValue"></div></div></div>
+      <div class="md-month" id="mdMonth" hidden></div>
       <div class="md-sc-wrap" hidden><div class="rp-sub-h">Scenarios <small style="text-transform:none;letter-spacing:.03em;color:var(--text3)">· each defined by data; click one to put the whole section on it</small></div><div id="mdSc"></div></div>
-      <div class="rp-sub-h">What-if · ${nG === 1 ? `the price that swings ${mWord(r)}` : `the ${nG === 2 ? 'two' : 'three'} prices that swing ${mWord(r)} most`}</div>${whatIfCards(r, G)}<div class="md-wi-res" id="mdWiRes"></div>
+      <div class="md-wi-res" id="mdWiRes"></div>
+      <details class="md-own"><summary>Try your own prices: ${nG === 1 ? `the one that swings ${mWord(r)}` : `the ${nG === 2 ? 'two' : 'three'} that swing ${mWord(r)} most`}</summary>${whatIfCards(r, G)}</details>
       <div class="rp-sub-h">Segments by quarter <small style="text-transform:none;letter-spacing:.03em;color:var(--text4)">· pick a forecast quarter to see what moves it</small></div><div id="mdSeg"></div>
       <div class="rp-sub-h">Every driver</div>${driverTable(r, G)}
       <div class="md-cols"><div><div class="rp-sub-h">Below ${mWord(r)}${(r.net_debt || []).length ? ' · net debt' : ''}</div>${belowBlock(r)}</div><div><div class="rp-sub-h">The record</div>${recordBlock(r)}</div></div>
@@ -481,7 +488,7 @@
     });
     $('mdSeg').innerHTML = segTable(r, wi) + bridge(r);
     drawChart();
-    drawScenarios();
+    drawScenarios(); if ($('mdMonth') && $('mdMonth').hidden) drawMonth();
   }
   function drawChart() {
     const r = row(), box = $('mdChart'); if (!r || !box) return;

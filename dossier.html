@@ -13,8 +13,9 @@
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
 <script src="assets/intel.js?v=20261228a"></script>
 <script src="assets/reading.js?v=20261228b"></script>
+<script src="assets/watch.js?v=20261228a"></script>
 <script src="assets/dossier-report.js?v=20261228a"></script>
-<script src="assets/dossier-model.js?v=20261228a"></script>
+<script src="assets/dossier-model.js?v=20261228b"></script>
 <script src="assets/dossier-peers.js?v=20261227a"></script>
 <script src="assets/dossier-assume.js?v=20261227d"></script>
 <script src="assets/dossier-outlook.js?v=20261228b"></script>
@@ -211,7 +212,9 @@
   .tl-sig { margin-top:5px; display:flex; gap:5px; flex-wrap:wrap; }
 
   /* ── empty / pending states ── */
-  .phys { display: grid; gap: 12px; }
+  .phys { display: grid; gap: 12px; align-content: start; }
+  @media (min-width: 1100px) { .phys-two.both { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 34px; } .phys-two.both .phys-body { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1099px) { .phys-two.both { display: grid; gap: 18px; } }
   .phys-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
   .phys-k { border: 1px solid rgba(255,255,255,0.06); border-radius: 4px; padding: 8px 10px; }
   .phys-k b { display: block; font-size: 18px; color: #e8eef7; font-weight: 500; }
@@ -528,6 +531,7 @@
   @media (max-width: 760px) { .md-sc-r { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:3px 10px; padding:11px 12px; } .md-sc-r .nm, .md-sc-r .tr { grid-column:1 / -1; } .md-sc-r .tr { height:16px; margin:4px 5px 2px; } .md-sc-r.hd { display:none; }
     .md-sc-r .n:nth-child(3), .md-sc-r .n:nth-child(5) { text-align:left; font-weight:600; } .md-sc-r .n:nth-child(3)::before { content:'EPS '; } .md-sc-r .n:nth-child(5)::before { content:'worth '; } .md-sc-r .n:nth-child(4)::after { content:' vs analysts'; } .md-sc-r .n:nth-child(6)::after { content:' vs price'; } .md-sc-r .n::before, .md-sc-r .n::after { color:var(--text3); font-weight:400; } }
   .md-wi { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:12px; }
+  .md-own { margin: 6px 0 14px; } .md-own > summary { cursor: pointer; font-size: 12.5px; color: var(--ice); padding: 6px 0 10px; } .md-month p { margin: 0 0 4px; font-size: 13.5px; line-height: 1.6; color: var(--text2); max-width: 92ch; } .md-month { margin-bottom: 14px; }
   .md-wi-card { border:1px solid var(--border); border-radius:6px; padding:12px 14px; background:rgba(255,255,255,.012); }
   .md-wi-card .h { font-family:var(--mono); font-size:11px; color:var(--text1); display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
   .md-wi-card .h small { color:var(--text4); font-size:9.5px; white-space:nowrap; }
@@ -771,18 +775,19 @@
     </div>
   </div>
 
-  <!-- PHYSICAL WORLD (company watch: api.company_assets, asset_hazards, asset_ship_calls, fleet_status; T-62) -->
+  <!-- OUT IN THE WORLD: what open sources see around this company and what it means for it (assets/watch.js; ENEXT docs/watch.md), and where its sites are (T-62) -->
   <div class="sec" id="secPhys" style="display:none">
     <div class="panel">
       <div class="panel-head">
-        <span class="panel-title"><span class="glyph">◈</span>Physical World</span>
-        <span class="panel-meta" id="physMeta">the company's sites, farms, ships and aircraft from open sources · <a href="world.html#companies" style="color:var(--ice,#4fc3f7)">on the globe →</a></span>
+        <span class="panel-title"><span class="glyph">◈</span>Out in the World</span>
+        <span class="panel-meta" id="physMeta">what open sources see around it, and what that means · <a href="world.html" style="color:var(--ice,#4fc3f7)">on the globe →</a></span>
       </div>
-      <div class="phys">
+      <div class="phys-two" id="physTwo"><div id="physCases" style="display:none"></div>
+      <div class="phys" id="physSites">
         <div class="phys-kpis" id="physKpis"></div>
         <div class="phys-body"><svg id="physMap" class="phys-map" role="img" aria-label="Map of the company's sites"></svg><div id="physList" class="phys-list"></div></div>
         <div class="phys-src" id="physSrc"></div>
-      </div>
+      </div></div>
     </div>
   </div>
 
@@ -967,7 +972,7 @@
 const CHAPTERS = [
   ['chReport', 'The next report', 'What it is likely to hold, and what the share has done around the ones before', { secExpect: 'We expect', secReport: 'Before it', secRoad: 'Since the last one', secInto: 'Every report' }],
   ['chYear', 'A normal year', 'What the company earns once profits have settled, and what the price counts on', { secLong: 'The long game', secAssume: 'The price assumes', secModel: 'Our model', secPeers: 'Its peers' }],
-  ['chAround', 'Around it', 'Facts as they come. Who trades, and what is written, has told us nothing we could prove about where the share goes', { secChart: 'The share', secOut: 'From outside', secPhys: 'Physical world', secIntraday: 'Today', secFlow: 'Dark pools and insiders', secShort: 'Short sellers', secNews: 'News', secSignals: 'Large trades' }],
+  ['chAround', 'Around it', 'Facts as they come. Who trades, and what is written, has told us nothing we could prove about where the share goes', { secPhys: 'Out in the world', secChart: 'The share', secOut: 'From outside', secIntraday: 'Today', secFlow: 'Dark pools and insiders', secShort: 'Short sellers', secNews: 'News', secSignals: 'Large trades' }],
   ['chBooks', 'The accounts', 'Analysts, statements, financial health, and how the share has swung', { secFund: 'Analysts and accounts', secHealth: 'Health', distSec: 'How it swings', distRow1: '', distRow2: '', distRow3: '' }]];
 (function chapters() {
   const main = document.querySelector('main'), jump = document.getElementById('jump'), shown = (el) => el && el.style.display !== 'none' && !el.hidden; let due = 0;
@@ -1221,9 +1226,11 @@ $('hName').textContent  = name;
     safeGet(`asset_ship_calls?ticker=eq.${T}&present=is.true`),
     safeGet(`fleet_status?ticker=eq.${T}&select=reg,type,state,silent_h,near_iata,near_name,lat,lon,seen_at`),
   ]);
-  const A = assets || [], F = fleet || [];
-  if (!A.length && !F.length) return;
-  $('secPhys').style.display = '';
+  const A = assets || [], F = fleet || [], seenN = window.Watch ? await Watch.company(ISIN, $('physCases')).catch(() => 0) : 0;
+  if (!A.length && !F.length && !seenN) return;
+  $('secPhys').style.display = ''; $('physCases').style.display = seenN ? '' : 'none';
+  if (!A.length && !F.length) { $('physSites').style.display = 'none'; return; }
+  $('physTwo').classList.toggle('both', !!seenN);
   const farms = A.filter(a => a.kind === 'farm'), hatch = A.filter(a => a.kind === 'hatchery');
   const sites = A.filter(a => a.kind !== 'farm' && a.kind !== 'hatchery');
   const mtb = farms.reduce((t, a) => t + (+(a.ids || {}).mtb_t || 0), 0);

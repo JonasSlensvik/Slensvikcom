@@ -1196,6 +1196,7 @@
       focus(lonlat, z = 1.6) { rotTo = [near0(-lonlat[0]), clamp(-lonlat[1], -LAT, LAT)]; zoomTo = clamp(z, 1, ZMAX); anchor = null; lastTouch = performance.now();
         if (REDUCE) { rot = rotTo.slice(); rotTo = null; zoom = zoomTo; draw(performance.now()); } else start(); },
       redraw() { draw(performance.now()); },
+      point(l) { return visible(l) ? proj(l) : null; },        // where a place is on the canvas now, or null behind the globe (assets/watch.js)
     };
     return api;
   }
@@ -1212,7 +1213,7 @@
   }
   const LAYERS = {
     tension: { label: 'Tension', title: 'Violence share of news coverage', sub: 'GDELT · 7 days', kind: 'seq',
-      get: (d) => d.tension && d.tension.tension, domain: [0, 100], scale: seqScale('#ff5c50', 1.7),
+      get: (d) => d.tension && d.tension.tension, domain: [0, 100], scale: seqScale('#b9453f', 1.8),
       ticks: [[0, '0'], [50, '50'], [100, '100']], fmt: (v) => fmt(v, 0) + '/100' },
     policy: { label: 'Policy rate', title: 'Central bank policy rate', sub: 'BIS · Norges Bank', kind: 'seq',
       get: (d) => d.policy && d.policy.rate, domain: [0, 15], scale: seqScale('#6fd0ff', 0.7),
@@ -1348,7 +1349,7 @@
     if (zh) zh.disabled = zTo <= 1.0001;
   }
   // where the page's own buttons and copy sit over the globe: no map label goes there
-  const UI_OVER = '.hero-kicker, .hero-title, .hero-lede, .hero-regime, #layers, #legend, #toggles, #zoombox';
+  const UI_OVER = '.hero-kicker, .hero-title, .hero-regime, #caseFeed, #layers, #legend, #toggles, #zoombox';
   function globeUiBoxes() {
     const c = $('#globeCanvas').getBoundingClientRect(), out = [];
     for (const el of document.querySelectorAll(UI_OVER)) {
@@ -1398,7 +1399,7 @@
       ['planes', 'Aircraft'], ['beacons', 'Markets'], ['hot', 'Hotspots'], ['night', 'Night']];
     for (const [k, lab] of T) {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'tg'; b.textContent = lab;
+      b.type = 'button'; b.className = 'tg'; b.dataset.k = k; b.textContent = lab;
       b.setAttribute('aria-pressed', 'true');
       b.addEventListener('click', () => {
         const on = b.getAttribute('aria-pressed') !== 'true';
@@ -2253,7 +2254,10 @@
     return (S.assets || []).map((a) => Object.assign({}, a, { color: CO_HEX[a.ticker] || '#a4adbf',
       short: a.name.replace(/^(Hydro|Yara|Equinor) /, ''), alert: near.get(a.asset_id) || null }));
   }
-  function flashAsset(id) {
+  let CO_READY = null;
+  const openUnder = () => { const d = $('#under'); if (d) d.open = true; return CO_READY || (CO_READY = renderCompanies()); };
+  async function flashAsset(id) {
+    await openUnder();
     const row = document.querySelector(`#assetBox [data-asset="${CSS.escape(id)}"]`);
     if (!row) return;
     row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
@@ -2852,7 +2856,8 @@
       return;
     }
     buildMatrixControls();
-    initGlobe();
+    // the first screen: what has been seen, beside the globe, which flies to each case in turn (assets/watch.js); the cards stand on their own if the map can't load
+    initGlobe().catch((e) => console.error('globe', e)).then(() => { if (window.Watch) Watch.tour({ feed: $('#caseFeed'), hero: $('#globe'), globe: () => GLOBE, still: REDUCE }); });
     scrollSpy();
     $('#briefDay').addEventListener('change', (e) => renderBrief(e.target.value));
     $('#drawerX').addEventListener('click', closeDrawer);
@@ -2879,7 +2884,8 @@
     lazy('sanctions', renderSanctions);
     lazy('norway', renderNorway);
     lazy('shipping', renderTankers);
-    lazy('companies', renderCompanies);
+    lazy('companies', async () => { const n = window.Watch ? await Watch.board($('#caseBoard')) : 0; if (window.Watch) Watch.record($('#caseRecord')); });
+    { const d = $('#under'); if (d) d.addEventListener('toggle', () => { if (d.open) openUnder(); }); }
     lazy('norway', renderSalmonCard);
     lazy('gasPanel', renderGas);
     lazy('headlines', renderHeadlines);

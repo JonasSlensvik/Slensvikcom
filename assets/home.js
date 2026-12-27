@@ -125,11 +125,13 @@
     const arc = (a0, a1, c) => { const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${c}" stroke-width="13"/>`; }, [nx, ny] = pt(a, R - 14), w = /ON/.test(r.label) ? 'Risk-on' : /OFF/.test(r.label) ? 'Risk-off' : 'Neutral';
     put('cWorld', null, `<svg viewBox="0 0 ${W} 132" role="img" aria-label="Risk regime: ${w}, ${sg(r.score, 2)}">${arc(Math.PI, Math.PI * 0.63, 'rgba(240,96,96,.75)')}${arc(Math.PI * 0.615, Math.PI * 0.385, 'rgba(138,150,174,.5)')}${arc(Math.PI * 0.37, 0, 'rgba(67,224,151,.75)')}<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#fff"/><text x="${cx}" y="128" text-anchor="middle" class="tg">${w}</text></svg>`);
   }
-  G('world_brief?order=brief_date.desc,rank.asc&limit=8&select=brief_date,rank,headline,anchor').then((b) => {
-    const t = (b || []).filter((x) => x.brief_date === b[0].brief_date); if (!t.length) return; const el = $('cWorld').querySelector('.hc-t'); let k = 0;
-    const put1 = () => { el.innerHTML = esc(t[k % t.length].headline) + '.'; }; put1();
-    if (!REDUCE && t.length > 1) setInterval(() => { if (document.hidden) return; el.classList.add('fade'); setTimeout(() => { k++; put1(); el.classList.remove('fade'); }, 400); }, 7000);
-  });
+  // the World card speaks for the companies: what has been seen and who it touches (assets/watch.js); the day's brief when nothing stands out
+  (window.Watch ? Watch.all().catch(() => []) : Promise.resolve([])).then((C) => {
+    const L = Watch.groups((C || []).filter((c) => c.state !== 'usual')).slice(0, 6).map((g) => { const w = g.who.filter((x) => x.v).slice(0, 4); return esc(g.seen.replace(/\.$/, '')) + (g.kind === 'price' && w.length ? `: ${w.map((x) => `${esc(x.n)} <b style="color:${x.d > 0 ? '#43e097' : '#f06060'};font-weight:500">${x.v}</b>`).join(', ')} on next year’s profit.` : '.'); });
+    return L.length ? L : G('world_brief?order=brief_date.desc,rank.asc&limit=8&select=brief_date,rank,headline,anchor').then((b) => (b || []).filter((x) => x.brief_date === b[0].brief_date).map((x) => esc(x.headline) + '.'));
+  }).then((t) => { if (!t || !t.length) return; const el = $('cWorld').querySelector('.hc-t'); let k = 0; const put1 = () => { el.innerHTML = t[k % t.length]; }; put1();
+    if (!REDUCE && t.length > 1) setInterval(() => { if (document.hidden) return; el.classList.add('fade'); setTimeout(() => { k++; put1(); el.classList.remove('fade'); }, 400); }, 8000);
+  }).catch(() => {});
 
   // the banks: our next-quarter EPS against consensus, one bar a bank
   Promise.all([all, G('nowcast_latest?variant=eq.guided&surprise_pct=not.is.null&select=isin,ticker,period,fiscal_year,surprise_pct,asof_date')]).then(([rows, n]) => {
