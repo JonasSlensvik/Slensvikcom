@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
-<script src="assets/intel.js?v=20261227c"></script>
+<script src="assets/intel.js?v=20261227d"></script>
 <style>
 /* ═══ TRAFFIC — page-local layer on top of assets/intel.css (World shell) ═══════════════════════════════════
    Data: api.traffic_live / traffic_daily / traffic_pages / traffic_sources / traffic_hours (ENEXT sql/traffic.sql),
@@ -301,7 +301,8 @@ table.pt { width: 100%; border-collapse: collapse; }
   const get = async (path) => { const r = await fetch(API + path, { headers: { Accept: 'application/json' } }); if (!r.ok) throw new Error(path + ' ' + r.status); return r.json(); };
 
   const PAGES = { '/': 'Terminal', '/index.html': 'Terminal', '/radar.html': 'Radar', '/markedsradar.html': 'Radar', '/dark.html': 'Dark pool',
-    '/portfolio.html': 'Portfolio', '/galton.html': 'Galton', '/marketmaker.html': 'MarketMaker', '/marketmaker-sim.html': 'MarketMaker sim',
+    '/portfolio.html': 'Portfolio', '/galton.html': 'Galton', '/playbooks.html': 'Playbooks',
+    '/marketmaker.html': 'MarketMaker (removed)', '/marketmaker-sim.html': 'MarketMaker sim (removed)', '/stocks.html': 'Stocks (removed)',
     '/dossier.html': 'Dossier', '/world.html': 'World', '/banks.html': 'Banks', '/fastrente.html': 'Fastrente', '/learn.html': 'Learn',
     '/learn-ml.html': 'Machine-learning course', '/traffic.html': 'Traffic' };
   const pageKey = (p) => (p === '/' ? '/index.html' : p === '/markedsradar.html' ? '/radar.html' : p);

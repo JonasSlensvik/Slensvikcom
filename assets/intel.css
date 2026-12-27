@@ -635,7 +635,7 @@ html[data-density="compact"] .pill { padding: 2px 8px; }
 
 /* horizontal scroll container for wide tables — edge fades signal overflow.
    Applied to the page-local wrappers already in the markup (radar .table-wrap,
-   marketmaker .tbl-wrap, selskap .scrollwrap) plus the generic utility. */
+   fastrente .tbl-wrap, selskap .scrollwrap) plus the generic utility. */
 .intel-scroll-x, .table-wrap, .tbl-wrap, .scrollwrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;

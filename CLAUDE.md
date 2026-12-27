@@ -289,15 +289,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
 
 - `stereo.html` — **removed 2026-12-27** (Jonas). The last version is archived in ENEXT `research/stereo/`; its useful parts live
   on as dossier and radar features (ENEXT backlog T-95 to T-100). Its old views stay out of the traffic page.
-- `stocks.html` + `assets/stocks.js` — **Stocks** (2026-12-21), **unlisted the same day** (Jonas: "not really seeing how the stocks
-  page adds value, why not use the radar and dossiers for that stuff?"): a generic screener; our edge belongs in the dossier and the
-  radar. Kept as a noindex page; its view `api.stock_overview` is the per-stock data layer those pages can use (peers, relative value). One request: `api.stock_overview` (ENEXT
-  `sql/stock_overview.sql`, ~1 s, one row per stock). Market map = a squarified treemap (`Stocks.squarify`), sector → stock, area =
-  market cap, colour by 1D / 1M / YTD / 1Y / EPS revisions / target upside on an ice ↔ red ramp through grey (`--up`/`--down`/`--mid`,
-  values saturate at each metric's `range`); sector medians; screens; the full table with eight column views (`VIEWS`, columns in `C`).
-  Market caps marked `e` are estimates (DN has no close: Yahoo's close × the median of four quarters' net income ÷ EPS; T-80).
-  New per-stock work goes onto the dossier (one company) and the radar (one report); the view is where cross-sectional numbers
-  (peers, sector medians) come from. Test hook `window.Stocks`.
+- `stocks.html`, `marketmaker.html`, `marketmaker-sim.html` — **removed 2026-12-27** (Jonas): exact copies in ENEXT
+  `research/retired_pages/`. `api.stock_overview` stays (the front page, the dossier and the radar read it), and so do the market
+  maker's `api.mm_*` tables. The traffic page keeps their old views under "(removed)".
 - `money.html` — **Money** (2026-12-20), Jonas's own finances. **Unlisted and passcode-gated**: nothing links to it, `noindex,
   nofollow`, no `intel.css` / `intel.js` (no traffic beacon), and **the file holds no data — never put a personal number or
   name in it** (labels like the flat, family and company come from the data's `labels`). Everything comes from

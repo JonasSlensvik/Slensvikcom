@@ -58,9 +58,8 @@
     { href: 'banks.html',       label: 'Banks',       glyph: '◧', group: 'World and rates', top: true, note: 'Every Nordic bank: results, capital, models and prices' },
     { href: 'playbooks.html',   label: 'Playbooks',   glyph: '☷', group: 'World and rates', note: 'What can be seen in each industry before the companies report' },
     { href: 'fastrente.html',   label: 'Fastrente',   glyph: '▥', group: 'World and rates', note: 'Should you lock your student-loan rate this time?' },
-    { href: 'learn.html',       label: 'Learn',       glyph: '✦', group: 'Lab', note: 'Courses on models you can take apart' },
-    { href: 'marketmaker.html', label: 'MarketMaker', glyph: '⧉', group: 'Lab', note: 'Option quotes on Deribit; the monitor is parked' },
-    { href: 'traffic.html',     label: 'Traffic',     glyph: '◉', group: 'Lab', note: 'Who reads the site' },
+    { href: 'learn.html',       label: 'Learn',       glyph: '✦', group: 'More', note: 'Courses on models you can take apart' },
+    { href: 'traffic.html',     label: 'Traffic',     glyph: '◉', group: 'More', note: 'Who reads the site' },
   ];
 
   /* ── density mode (COMFORT ⇄ COMPACT) ──────────────────────────────────
@@ -492,7 +491,7 @@
   const isMac = /Mac|iP(hone|ad|od)/i.test(navigator.platform || '');
   const herePage = () => {
     const f = location.pathname.split('/').pop() || 'index.html';
-    return f.startsWith('learn-') ? 'learn.html' : f === 'marketmaker-sim.html' ? 'marketmaker.html' : f;
+    return f.startsWith('learn-') ? 'learn.html' : f;
   };
   function buildPanel() {
     const here = herePage();
@@ -834,6 +833,7 @@
 (() => {
   try {
     if (!/(^|\.)slensvik\.com$/.test(location.hostname) || navigator.webdriver) return;
+    if (document.documentElement.hasAttribute('data-nocount')) return;       // 404.html: a mistyped address is not a page
     try {
       if (/[?&]notrack=1\b/.test(location.search)) localStorage.setItem('slensvik.notrack', '1');
       if (/[?&]notrack=0\b/.test(location.search)) localStorage.removeItem('slensvik.notrack');
