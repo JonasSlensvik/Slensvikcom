@@ -1,10 +1,10 @@
 /* radar-season.js — the season's skyline on the radar (2026-12-27): every report on the filed calendars from today to the end of the
    season. A tower per report day, a block per company, the block's height by the square root of its market value, the largest at
    the foot. The shaded part is the radar's window (35 days from the last session): what has entered it carries risk points.
-   Colour by earnings risk (red by points; grey until the window reaches it) or by our nowcast against the analysts (blue above,
-   orange below; only companies with a card). Days without reports are drawn narrow, so January doesn't push February off the page.
+   Colour by earnings risk (red by points; grey until the window reaches it) or by our forecast: the chance of beating the analysts
+   (blue above a half, orange below; api.report_forecast). Days without reports are drawn narrow, so January doesn't push February off the page.
    Phones get the same thing lying down: a row per day.
-   Reads INTEL.overview() (next report, market value), api.report_radar, api.nowcast_latest. A block opens the report drawer when
+   Reads INTEL.overview() (next report, market value), api.report_radar, api.report_forecast_latest. A block opens the report drawer when
    the company is on the radar, else its dossier. The five-week calendar stays below, folded while it is nearly empty. */
 (function () {
   'use strict';
@@ -32,11 +32,11 @@
 
   // earnings risk: red by points, steel once inside the window, a dimmer steel before the radar has looked at it
   function paint(c) {
-    if (S.mode === 'now') return !fin(c.now) ? ['#232b3a', '#7d889f'] : Math.abs(c.now) < 2 ? ['#5f6a80', '#0b0f17'] : c.now > 0 ? [c.now > 10 ? '#4fb8e6' : '#23a2d5', '#06121a'] : [c.now < -10 ? '#f0a030' : '#cb7f00', '#170d00'];
+    if (S.mode === 'now') return !fin(c.p) ? ['#232b3a', '#7d889f'] : Math.abs(c.p - 0.5) < 0.05 ? ['#5f6a80', '#0b0f17'] : c.p > 0.5 ? [c.p > 0.62 ? '#5cc6f2' : '#23a2d5', '#06121a'] : [c.p < 0.38 ? '#f5a93a' : '#cb7f00', '#170d00'];
     return c.pts > 0 ? [['#a5484a', '#d95656', '#ff6b6b'][Math.min(c.pts, 3) - 1], '#1a0606'] : c.inWin ? ['#8a96ae', '#0b0f17'] : ['#3b465c', '#d5dcea'];
   }
   const href = (c) => 'dossier.html?isin=' + encodeURIComponent(c.isin);
-  const lineOf = (c) => `${c.pts > 0 ? `${c.pts} risk point${c.pts > 1 ? 's' : ''}` : c.inWin ? 'no risk points' : `enters the radar ${day(Math.max(c.d - WINDOW, S.last + 1), { day: 'numeric', month: 'short' })}`}${fin(c.now) ? ` · our ${c.q} EPS ${sg(c.now)} % on the analysts` : ''}`;
+  const lineOf = (c) => `${c.pts > 0 ? `${c.pts} risk point${c.pts > 1 ? 's' : ''}` : c.inWin ? 'no risk points' : `enters the radar ${day(Math.max(c.d - WINDOW, S.last + 1), { day: 'numeric', month: 'short' })}`}${fin(c.p) ? `<br>${Math.round(c.p * 100)} % chance of beating the analysts` : ''}`;
 
   function towers() {
     const box = el.querySelector('.sk-plot'), W = Math.max(720, box.clientWidth), H = 330, top = 26, base = H - 44, plot = base - top;
@@ -83,7 +83,7 @@
 
   function key() {
     const sw = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
-    return S.mode === 'now' ? sw('#23a2d5', 'our nowcast above the analysts') + sw('#cb7f00', 'below') + sw('#5f6a80', 'within 2 %') + sw('#232b3a', 'no card')
+    return S.mode === 'now' ? sw('#23a2d5', 'more likely to beat the analysts') + sw('#cb7f00', 'more likely to miss') + sw('#5f6a80', '45 to 55 %') + sw('#232b3a', 'no estimate')
       : sw('#d95656', 'earnings-risk points, brighter for more') + sw('#8a96ae', 'on the radar, no points') + sw('#3b465c', 'not on it yet');
   }
   function say() {
@@ -93,20 +93,20 @@
       (next ? `; it reaches the first heavy day, ${day(next[0], { day: 'numeric', month: 'long' })} with ${next[1].slice(0, 3).map((c) => `<em>${esc(c.t)}</em>`).join(', ')}, on ${day(next[0] - WINDOW, { day: 'numeric', month: 'long' })}.` : '.');
   }
 
-  Promise.all([I.overview(), I.once('report_radar?select=isin,risk_points,risk_flags,exp_move,report_date'), I.once('nowcast_latest?variant=eq.guided&surprise_pct=not.is.null&select=isin,period,fiscal_year,surprise_pct,asof_date')]).then(([rows, radar, now]) => {
+  Promise.all([I.overview(), I.once('report_radar?select=isin,risk_points,risk_flags,exp_move,report_date'), I.once('report_forecast_latest?select=isin,p_beat')]).then(([rows, radar, now]) => {
     if (!rows) return;
     const today = dn(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo' }).format(new Date()));
     S.last = dn(rows.map((r) => r.price_date).filter(Boolean).sort().pop());
     const R = new Map((radar || []).map((r) => [r.isin, r])), N = new Map();
-    for (const q of (now || []).filter((x) => today - dn(x.asof_date) <= 4)) { const o = N.get(q.isin), k = q.fiscal_year * 10 + +String(q.period).slice(1); if (!o || k < o.k) N.set(q.isin, { k, v: +q.surprise_pct, q: q.period }); }
+    for (const q of now || []) if (fin(q.p_beat)) N.set(q.isin, +q.p_beat);
     S.total = rows.reduce((t, r) => t + (+r.mcap_mnok || 0), 0);
-    const L = rows.filter((r) => r.next_report && +r.mcap_mnok > 0).map((r) => { const w = R.get(r.isin), n = N.get(r.isin); return { isin: r.isin, t: r.ticker, name: r.name, m: +r.mcap_mnok, d: dn(w ? w.report_date : r.next_report), pts: w ? +w.risk_points : 0, inWin: !!w, now: n ? n.v : null, q: n ? n.q : '' }; }).filter((c) => c.d >= today && c.d <= today + AHEAD).sort((a, b) => a.d - b.d);
+    const L = rows.filter((r) => r.next_report && +r.mcap_mnok > 0).map((r) => { const w = R.get(r.isin), n = N.get(r.isin); return { isin: r.isin, t: r.ticker, name: r.name, m: +r.mcap_mnok, d: dn(w ? w.report_date : r.next_report), pts: w ? +w.risk_points : 0, inWin: !!w, p: n ?? null }; }).filter((c) => c.d >= today && c.d <= today + AHEAD).sort((a, b) => a.d - b.d);
     if (L.length < 5) return;
     S.first = today; S.end = L[Math.floor(L.length * 0.985)].d; S.by = new Map(); S.all = new Map();
     for (const c of L) if (c.d <= S.end) { if (!S.by.has(c.d)) S.by.set(c.d, []); S.by.get(c.d).push(c); S.all.set(c.isin, c); }
     for (const a of S.by.values()) a.sort((x, y) => y.m - x.m);
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    el.innerHTML = `<p class="sk-say">${say()}</p><div class="sk-bar"><div class="sk-seg" role="group" aria-label="Colour the companies by"><button type="button" data-m="risk" aria-pressed="true">Earnings risk</button><button type="button" data-m="now" aria-pressed="false">Our nowcast</button></div><span class="sk-key">${key()}</span></div><div class="sk-plot"></div>`;
+    el.innerHTML = `<p class="sk-say">${say()}</p><div class="sk-bar"><div class="sk-seg" role="group" aria-label="Colour the companies by"><button type="button" data-m="risk" aria-pressed="true">Earnings risk</button><button type="button" data-m="now" aria-pressed="false">Our forecast</button></div><span class="sk-key">${key()}</span></div><div class="sk-plot"></div>`;
     el.hidden = false; draw();
     // nearly empty, the five-week calendar says less than the skyline: fold it until the season fills it
     const cal = document.getElementById('calFold'); if (cal) cal.open = [...S.all.values()].filter((c) => c.inWin).length >= 12;

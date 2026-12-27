@@ -86,6 +86,14 @@
             if (!b.length) return null; const s = b.map((x) => +x.surprise_pct).sort((a, z) => a - z);
             return { v: `${new Set(b.map((x) => x.ticker)).size} banks <small>median ${sgn(s[Math.floor(s.length / 2)])} against consensus</small>`, d: b[0].asof_date };
           } },
+        { name: 'The stock market in the quarter', src: 'Euro Stoxx 50 since the quarter began (eq.sx5e)',
+          lead: 'Whether banks beat: savings banks own shares, and the estimates for small banks don’t follow them', status: 'live',
+          test: '1,084 bank reports since 2010: 46 % beat after the worst fifth of quarters, 58–71 % after the others; in the report forecast, graded on Q4 2026 (T-109)', href: 'banks.html#results',
+          read: async () => { const q = new Date(), from = new Date(Date.UTC(q.getUTCFullYear(), Math.floor(q.getUTCMonth() / 3) * 3 - 0, 1) - 6 * 864e5).toISOString().slice(0, 10), r = await get(`rpc/world_history?ids=%7Beq.sx5e%7D&since=${from}`), h = r && r[0]; if (!h || h.vals.length < 2) return null; const first = `${q.getUTCFullYear()}-${String(Math.floor(q.getUTCMonth() / 3) * 3 + 1).padStart(2, '0')}-01`; let k = 0; h.dates.forEach((d, i) => { if (d < first) k = i; }); const n = h.vals.length - 1; return { v: `${sgn((h.vals[n] / h.vals[k] - 1) * 100)} <small>in the quarter so far</small>`, d: h.dates[n] }; } },
+        { name: 'Employees, month by month', src: 'The business register’s own count per legal entity (api.headcount, since December 2026)',
+          lead: 'Costs, and who replaces staff with AI: monthly, where the reports give a number a quarter or none (DNB)', status: 'untested',
+          test: 'The register shows only today’s number, so the history starts now', href: 'banks.html#long',
+          read: async (ctx) => { const r = await get(`headcount?select=isin,month,employees${ctx ? `&isin=eq.${ctx.isin}` : ''}&order=month.desc&limit=400`); if (!r || !r.length) return null; const m = r[0].month, a = r.filter((x) => x.month === m); return { v: ctx ? `${a[0].employees.toLocaleString('en-GB')} <small>employees</small>` : `${a.length} companies <small>counted this month</small>`, d: m }; } },
         { name: 'Rate notices', src: 'The banks’ own NewsWeb rate-change notices (api.bank_rate_notices)',
           lead: 'Next quarter’s interest income: a change reaches existing loans about 67 days later', status: 'live',
           test: 'Pass-through 0.95–1.06× in every bank (T-22); the bank cards use the lag, graded on Q4 2026 (T-36)',

@@ -25,7 +25,7 @@
   const until = (iso) => Math.round((Date.parse(iso) - Date.parse(today())) / 864e5);
   const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   const href = (isin) => 'dossier.html?isin=' + encodeURIComponent(isin);
-  const B = { key: null, ready: false, ov: new Map(), mod: new Map(), past: new Map(), ev: new Map(), radar: new Map(), shock: {} };
+  const B = { key: null, ready: false, fc: new Map(), lg: new Map(), ov: new Map(), mod: new Map(), past: new Map(), ev: new Map(), radar: new Map(), shock: {} };
 
   const CSS = `
   .bk-say { font-family: var(--sans); font-size: 16.5px; line-height: 1.55; color: var(--text2); max-width: 86ch; margin: 0 0 14px; } .bk-say b { color: var(--text1); font-weight: 600; } .bk-say em { font-style: normal; font-weight: 600; color: var(--amber); }
@@ -43,6 +43,7 @@
   .bk-tab td:first-child { text-align: left; background: var(--bg1, #0b0f17); position: sticky; left: 0; z-index: 1; } .bk-tab td:first-child a { color: var(--text1); font-weight: 600; text-decoration: none; } .bk-tab td:first-child small { display: block; color: var(--text3); font-size: 10px; margin-top: 1px; } .bk-tab td small { color: inherit; opacity: .75; font-size: 10px; display: block; }
   .bk-tab .p { background: rgba(67,224,151,.13); color: #7eeab7; } .bk-tab .m { background: rgba(240,96,96,.14); color: #ff9c9c; } .bk-tab .n { color: var(--text4); }
   .bk-f { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 10px; font-size: 12px; line-height: 1.5; color: var(--text2); padding-top: 9px; border-top: 1px solid var(--border); } .bk-f dt { font-family: var(--mono); font-size: 10.5px; color: var(--text3); padding-top: 1px; } .bk-f dd { margin: 0; } .bk-f b { color: var(--text1); font-weight: 600; } .bk-f .up { color: var(--green); } .bk-f .dn { color: var(--red); } .bk-f .rk { color: var(--red); font-weight: 600; }
+  .bk-lg { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; } .bk-lg .ax { position: relative; height: 18px; margin: 0 58px 2px 62px; font-size: 10.5px; color: var(--text3); } .bk-lg .ax span { position: absolute; transform: translateX(-50%); } .bk-lg a { display: grid; grid-template-columns: 52px minmax(0, 1fr) 48px; gap: 10px; align-items: center; height: 29px; text-decoration: none; color: var(--text2); border-radius: 4px; } .bk-lg a:hover { background: rgba(255,255,255,.045); } .bk-lg a b { color: var(--text1); font-weight: 600; } .bk-lg a > span { text-align: right; color: var(--text1); font-weight: 600; } .bk-lg a i { position: relative; display: block; height: 29px; } .bk-lg s { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.07); } .bk-lg u { position: absolute; top: 13px; height: 3px; background: rgba(143,183,207,.5); } .bk-lg em { position: absolute; top: 8px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: #4fc3f7; box-shadow: 0 0 9px rgba(79,195,247,.5); } .bk-lg em.o { width: 11px; height: 11px; top: 9px; margin-left: -5.5px; background: #0b0f17; border: 2px solid #8fb7cf; box-shadow: none; }
   .bk-nt { padding: 10px 0; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.55; color: var(--text2); } .bk-nt:first-child { border-top: 0; padding-top: 2px; } .bk-nt b, .bk-nt a { color: var(--text1); font-weight: 600; text-decoration: none; } .bk-nt a:hover { text-decoration: underline; }
   @media (max-width: 900px) { .bk-rides { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
   @media (max-width: 560px) { .bk-say { font-size: 15.5px; } .bk-dr { grid-template-columns: minmax(0, 1fr) 62px 96px; } .bk-dr input[type=range] { grid-column: 1 / -1; grid-row: 2; } }`;
@@ -86,7 +87,7 @@
     box.innerHTML = s + '</svg><div class="bk-tip" hidden></div>';
     const tip = box.querySelector('.bk-tip'), show = (a) => {
       const r = R[+a.dataset.k], l = r.past[r.past.length - 1], ups = r.past.filter((p) => p.x > 0).length, b = box.getBoundingClientRect(), c = a.querySelector('.hit').getBoundingClientRect();
-      tip.innerHTML = `<b>${esc(r.name)}</b> · ${day(r.date, LONG)}<br>an ordinary report day: ±${num(r.mv * 100, 1)} % = ±${kr(r.nok)}${l ? `<br>last time (${esc(l.q)}): ${sg(l.x * 100)} % = ${krs(l.nok)}<br>rose on ${ups} of its last ${r.past.length} report days` : ''}`;
+      tip.innerHTML = `<b>${esc(r.name)}</b> · ${day(r.date, LONG)}<br>an ordinary report day: ±${num(r.mv * 100, 1)} % = ±${kr(r.nok)}${l ? `<br>last time (${esc(l.q)}): ${sg(l.x * 100)} % = ${krs(l.nok)}<br>rose on ${ups} of its last ${r.past.length} report days` : ''}${B.fc.has(r.isin) && fin(B.fc.get(r.isin).p_beat) ? `<br>chance of beating the analysts: <b>${Math.round(B.fc.get(r.isin).p_beat * 100)} %</b>` : ''}`;
       tip.hidden = false; const x = c.left - b.left + c.width + 8; tip.style.left = (x + tip.offsetWidth > b.width ? c.left - b.left - tip.offsetWidth - 8 : x) + 'px'; tip.style.top = '40px';
     };
     box.querySelectorAll('.col').forEach((a) => { a.addEventListener('pointerenter', () => show(a)); a.addEventListener('focus', () => show(a)); a.addEventListener('pointerleave', () => { tip.hidden = true; }); a.addEventListener('blur', () => { tip.hidden = true; }); });
@@ -158,6 +159,15 @@
     $('sinceNote').innerHTML = `Green would normally lift the share, red weigh on it; grey is too small to count. A price it pays rather than earns is coloured by what it does to the profit. Facts, not a score: whether they say anything about the next report is graded in March.${miss.length ? ` No line yet for ${list(miss.map((h) => esc(h.t)))}.` : ''}`;
   }
 
+  /* ── the long game: what a buyer at today's prices earns a year, if today's earnings last and in a normal year (api.long_view) ── */
+  function longGame() {
+    const sec = $('longSection'), box = $('longBox'); if (!sec || !box) return; const H = holdings().map((h) => ({ ...h, l: B.lg.get(h.isin) })), K = H.filter((h) => h.l && fin(h.l.buyer_normal)); sec.hidden = !K.length; if (!K.length) return;
+    const w = K.reduce((s, h) => s + h.value, 0), avg = (k) => K.reduce((s, h) => s + h.value * h.l[k], 0) / w, n = avg('buyer_normal'), t = avg('buyer_now'), miss = H.filter((h) => !K.includes(h)), lo = Math.min(0, ...K.flatMap((h) => [+h.l.buyer_now, +h.l.buyer_normal])), hi = Math.max(12, ...K.flatMap((h) => [+h.l.buyer_now, +h.l.buyer_normal])) * 1.04, X = (v) => ((v - lo) / (hi - lo) * 100).toFixed(1) + '%', d = n - t;
+    const ticks = []; for (let v = Math.ceil(lo / 5) * 5; v <= hi; v += 5) ticks.push(v);
+    box.innerHTML = tight(`<div><div class="bk-big">${num(n, 1)} %</div><div class="bk-chg">a year, in a normal year</div><p class="bk-note" style="font-size:14px;color:var(--text2)">That is what your shares earn for you at today’s prices once profits settle, ${Math.abs(d) < 0.2 ? 'much as they do now' : `against <b>${num(t, 1)} %</b> if today’s profits lasted`}: banks after rates, losses, staff and capital find their level, commodity companies at the median prices of the last five years, the others at their own usual margins.</p><p class="bk-note">Growth above 2 % a year is left out, so companies priced for growth look dear here.${miss.length ? ` Not counted: ${list(miss.map((h) => esc(h.t)))}.` : ''} Each dossier shows the steps.</p></div>
+      <div class="bk-lg"><div class="ax">${ticks.map((v) => `<span style="left:${X(v)}">${v} %</span>`).join('')}</div>${K.sort((a, b) => b.value - a.value).map((h) => { const a = +h.l.buyer_now, b = +h.l.buyer_normal; return `<a href="${href(h.isin)}#secLong" title="${esc(h.name)}: ${num(a, 1)} % if today’s earnings last, ${num(b, 1)} % in a normal year"><b>${esc(h.t)}</b><i>${ticks.map((v) => `<s style="left:${X(v)}"></s>`).join('')}<u style="left:${X(Math.min(a, b))};width:${((Math.abs(b - a)) / (hi - lo) * 100).toFixed(1)}%"></u><em class="o" style="left:${X(a)}"></em><em style="left:${X(b)}"></em></i><span>${num(b, 1)} %</span></a>`; }).join('')}<div class="bk-key" style="margin-top:12px"><span><i style="width:9px;height:9px;border-radius:50%;border:2px solid #8fb7cf"></i>if today’s earnings last</span><span><i style="width:11px;height:11px;border-radius:50%;background:#4fc3f7"></i>in a normal year</span></div></div>`);
+  }
+
   /* ── a card's facts, the notes and the sectors ── */
   const FIN = /^Banks|^Insurance|Financial Conglomerates|Credit Services|Capital Markets|Asset Management/;
   function assumes(o) {
@@ -170,6 +180,7 @@
   function card(isin) {
     if (!B.ready) return ''; const h = holdings().find((x) => x.isin === isin); if (!h) return ''; const o = h.ov, rd = B.radar.get(isin), e = B.ev.get(isin), out = [];
     if (o.next_report && until(o.next_report) >= 0) { const d = until(o.next_report); out.push(['Reports', `<b>${day(o.next_report, { weekday: 'short', day: 'numeric', month: 'short' })}</b>, ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`}${fin(o.next_move) ? `: ±${kr(o.next_move * h.value)}, ±${num(o.next_move * 100, 1)} %` : ''}${rd && +rd.risk_points ? ` <span class="rk">▼${rd.risk_points} ${(rd.risk_flags || []).join(', ')}</span>` : ''}`]); }
+    const f = B.fc.get(isin), fl = f && window.Outlook ? Outlook.line(f) : null; if (fl) out.push(['We expect', fl]);
     const a = assumes(o); if (a) out.push(['Price assumes', a]);
     if (e) { const L = Object.values(e.lines).filter((x) => x.score && (LINE[x.line] || x.line.startsWith('driver'))).sort((x, y) => Math.abs(y.change) - Math.abs(x.change)).slice(0, 3).map((x) => `${esc(LINE[x.line] || drv(x))} <span class="${x.score > 0 ? 'up' : 'dn'}">${sg(x.change, 1)}${/rate/i.test(x.detail || '') && x.line.startsWith('driver') && !/spot/i.test(x.detail) ? ' pp' : ' %'}</span>`); if (L.length) out.push([`Since ${day(e.since)}`, L.join(' · ')]); }
     const v = +o.insider_net_value_90d; if (Math.abs(v) >= 5e5) out.push(['Insiders', `${v > 0 ? 'bought' : 'sold'} <b>${kr(Math.abs(v))}</b> net in 90 days`]);      // staff programmes left out (ENEXT sql/intel_views.sql)
@@ -189,6 +200,8 @@
       if (fin(pl) && Math.abs(pl) >= 25) add(30 + Math.abs(pl) / 10, `${A(h)} is <b>${sg(pl, 0)} %</b> since you bought${h.w > 1.3 / H.length ? `, and has grown to ${num(h.w * 100)} % of the portfolio` : ''}.`);
       const v = +o.insider_net_value_90d; if (Math.abs(v) >= 1e6) add(48, `Insiders in ${A(h)} have ${v > 0 ? 'bought' : 'sold'} for <b>${kr(Math.abs(v))}</b> net in 90 days.`);
     }
+    const fs = H.filter((h) => B.fc.has(h.isin) && fin(B.fc.get(h.isin).p_beat) && h.ov.next_report && until(h.ov.next_report) <= 60).map((h) => ({ h, p: +B.fc.get(h.isin).p_beat })).sort((a, b) => b.p - a.p);
+    if (fs.length > 2 && fs[0].p >= 0.58 && fs[fs.length - 1].p <= 0.44) add(66, `Of your companies reporting next, ${A(fs[0].h)} has the best chance of beating the analysts (<b>${Math.round(fs[0].p * 100)} %</b>) and ${A(fs[fs.length - 1].h)} the worst (<b>${Math.round(fs[fs.length - 1].p * 100)} %</b>).`);
     const S = {}; for (const h of H) { const k = sector(h.isin); S[k] = (S[k] || 0) + h.w; } const t = Object.entries(S).sort((a, b) => b[1] - a[1])[0];
     if (t && t[1] > 0.35 && H.length > 2) add(58 + t[1] * 20, `<b>${esc(t[0])}</b> is ${num(t[1] * 100)} % of the portfolio.`);
     const dv = typeof divStats !== 'undefined' && divStats && divStats.next; if (dv) { const p = dv.pay_date || dv.ex_date, d = until(p); if (d >= 0 && d <= 45) add(50 - d / 10, `Next dividend: <b>${kr(dv.total)}</b> from ${esc(ticker(dv.isin))} on ${day(p, { day: 'numeric', month: 'long' })}.`); }
@@ -200,18 +213,19 @@
   /* ── loading and drawing ── */
   function draw() {
     if (typeof renderHoldingsView === 'function') renderHoldingsView();
-    for (const [k, id, f] of [['ahead', 'aheadSection', ahead], ['rides', 'ridesSection', rides], ['since', 'sinceSection', since]]) { const el = $(id); if (el) { el.hidden = false; lazyRender(k, id, f); } }
+    for (const [k, id, f] of [['ahead', 'aheadSection', ahead], ['rides', 'ridesSection', rides], ['since', 'sinceSection', since], ['long', 'longSection', longGame]]) { const el = $(id); if (el) { el.hidden = false; lazyRender(k, id, f); } }
     if (typeof renderTreemap === 'function') lazyRender('treemap', 'treemap', renderTreemap);
   }
   async function load() {
-    const isins = [...positions.keys()], key = isins.slice().sort().join(','); if (!isins.length) { for (const id of ['aheadSection', 'ridesSection', 'sinceSection']) if ($(id)) $(id).hidden = true; B.key = null; return; }
+    const isins = [...positions.keys()], key = isins.slice().sort().join(','); if (!isins.length) { for (const id of ['aheadSection', 'ridesSection', 'longSection', 'sinceSection']) if ($(id)) $(id).hidden = true; B.key = null; return; }
     if (key !== B.key) {
       B.key = key; const q = `isin=in.(${key})`;
-      const [ov, mod, past, ev, radar] = await Promise.all([I.overview(), I.once(`model_latest?variant=eq.guided&${q}&select=isin,ticker,asof_date,meta,drivers,below,years`),
+      const [ov, mod, past, ev, radar, fc, lg] = await Promise.all([I.overview(), I.once(`model_latest?variant=eq.guided&${q}&select=isin,ticker,asof_date,meta,drivers,below,years`),
         I.once(`report_reactions?${q}&x_1d=not.is.null&select=isin,period,fiscal_year,report_session,x_1d&order=report_session.desc`),
-        I.once(`report_evidence?${q}&select=isin,asof_date,since_session,line,now_value,change,score,detail&order=asof_date.desc&limit=${isins.length * 9}`), I.once(`report_radar?${q}&select=isin,risk_points,risk_flags`)]);
+        I.once(`report_evidence?${q}&select=isin,asof_date,since_session,line,now_value,change,score,detail&order=asof_date.desc&limit=${isins.length * 9}`), I.once(`report_radar?${q}&select=isin,risk_points,risk_flags`),
+        I.once(`report_forecast_latest?${q}`), I.once(`long_view_latest?${q}&select=isin,method,buyer_now,buyer_normal,now,normal,unit`)]);
       if (key !== B.key) return;                                 // a trade changed the holdings meanwhile: the newer load draws
-      B.ov = new Map((ov || []).map((r) => [r.isin, r])); B.mod = new Map((mod || []).map((m) => [m.isin, m])); B.radar = new Map((radar || []).map((r) => [r.isin, r]));
+      B.ov = new Map((ov || []).map((r) => [r.isin, r])); B.mod = new Map((mod || []).map((m) => [m.isin, m])); B.radar = new Map((radar || []).map((r) => [r.isin, r])); B.fc = new Map((fc || []).map((r) => [r.isin, r])); B.lg = new Map((lg || []).map((r) => [r.isin, r]));
       B.past = new Map(); for (const r of past || []) B.past.set(r.isin, [...(B.past.get(r.isin) || []), r]);
       B.ev = new Map(); for (const r of ev || []) { const o = B.ev.get(r.isin) || { asof: r.asof_date, since: r.since_session, lines: {} }; if (o.asof === r.asof_date) o.lines[r.line] = r; B.ev.set(r.isin, o); }
       B.ready = true;

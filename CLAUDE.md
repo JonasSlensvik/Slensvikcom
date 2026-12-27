@@ -35,7 +35,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   glass panels, drawer). Order: **Horizon** (orbital hero — ring = days to report, size = expected move, red = risk points; the sky sits
   right of the copy while `.hero-sky` is absolutely positioned, centred when stacked) → **The season** (2026-12-27,
   `assets/radar-season.js`: every filed report date to the season's end as a skyline, a block a company by market value, coloured by
-  risk points or our nowcast, the radar's 35-day window shaded; a row a day on phones; the five-week weekday board is folded under it
+  risk points or our forecast (the chance of beating the analysts), the radar's 35-day window shaded; a row a day on phones; the five-week weekday board is folded under it
   until twelve reports are in the window) → **Event radar** (`api.report_radar` rows on a shared
   calendar axis with a faint price line from `api.daily_close_adj`; solid chips scored, dashed context) →
   **Report reactions** (season scoreboard, `api.report_radar_graded` / `api.report_radar_forward`; v2 first — a ladder by
@@ -96,7 +96,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   - **What the site knows about the holdings** (portfolio-book.js, deferred; reads the page's globals): **The Reports Ahead** (the
     radar's expected move for every company, `stock_overview_now.next_move`, × the holding; the last twelve report days as dots),
     **What Your Profits Ride On** (shares × the analysts' EPS; sliders through our models with `INTEL.driverEps`), **Since They Last
-    Reported** (`api.report_evidence`, no total until it is graded in March 2027), the facts on each card, "What stands out"
+    Reported** (`api.report_evidence`, no total until it is graded in March 2027), **The Long Game** (what the shares earn a year at today's
+    prices in a normal year, `api.long_view_latest`), our forecast on each card (`Outlook.line`), the facts on each card, "What stands out"
     (`Book.notes`) and the treemap's sectors. The card's "Price assumes" is the dossier's arithmetic.
   - Gone with it: the attention score, the signal chips ("LARGE NOTIONAL" on every card), Market Intelligence, the sector ring, drift
     against equal weights, and six requests.
@@ -144,6 +145,12 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   from Outside** (`PLAYBOOKS.panel`: the industry's observables with this company's readings). The name and price show after three
   requests. The "Radar Book" KPI is `api.conviction` (select `model` + `ev_*`, or
   `INTEL.convictionBreakdown` falls back to v3's NULL `pts_*`).
+- **Looking ahead** (`assets/dossier-outlook.js`, 2026-12-27; ENEXT docs/forecast.md, docs/long-game.md), two dossier panels for every company:
+  - **What We Expect** (`#secExpect`, top of the page; `api.report_forecast_latest`, `api.eps_history`): the chance that the next report beats the
+    analysts, EPS with its 80 % range beside the company's own beats and misses, why, revenue and margin. A forecast of the report, never of the
+    share: say so wherever it is shown. Companies without analysts get their own record carried forward.
+  - **The Long Game** (`#secLong`, `api.long_view_latest`): from today's earning power to a normal year's, a step per question, against the price.
+  - `Outlook.line(f)` and `Outlook.why(f)` are the shared wording (portfolio cards); radar-season.js colours the season by `p_beat`.
 - `galton.html` + `assets/galton3d.js` — Galton weekly-strategy page; live tracker mirrors the portfolio's
   minute-level resolution (cold-start seeds `prev_close` at week-open, then merges
   `api.intraday_live`; refreshes every 3 min, paused during what-if slider previews).
@@ -224,6 +231,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (phones: the copy and the legend).
   - Test hooks: `window.__globe` (`pick`, `detail`, `state`). Real-input test: ENEXT `research/world/globe_test.py`.
   - Runbook: ENEXT `docs/world-intel.md` → Frontend.
+- `playbooks.html` opens with **What we know, and what we don't** (`assets/coverage.js`, 2026-12-27): the inventory, industries × kinds of information,
+  from `api.company_coverage` (daily). A new kind of per-company data = a line in ENEXT `worldintel/longview/coverage.py` and a label here.
 - `playbooks.html` + `assets/playbooks.js` — **Industry playbooks** (2026-12-19, ENEXT T-60; shared with the dossier since 2026-12-27,
   T-100): one list per industry (banks, shipping, seafood, energy, aluminium, airlines, insurers), one line per observable: source,
   latest reading and date, the lead it should give, its test status with the task behind it, where it is drawn. A line's
@@ -265,7 +274,12 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     block the bank's own table gets wrong; flagged CR6 classes (Jyske's mid-2026 mortgages) are drawn dashed and kept out of ranges.
     `window.BankModels.profile(id)` fills the drawer's models panel. Runbooks: `../ENEXT/docs/banks-nordic.md` → "One page, every
     IRB entity", `docs/banks.md` → Capital.
-  - `assets/banks-norway.js` (the former inline script): **07 Norway in depth**, folded away under SE/DK/FI/IS ("Show it anyway"
+  - `assets/banks-long.js` (2026-12-27): **07 The long game** (`#long`, Norway only): four sliders (policy rate, fewer employees through AI, loan
+    losses, losses on construction and property) and five ready-made futures move every listed bank's return on equity in the page, from
+    `api.long_view_latest`'s `normal` and `slopes`; the map's fan is what a buyer earns a year at that price to book; the seven questions as a rank
+    table. **The list ranks who a future suits (points of ROE), never the buyer's return:** a numbered list of that would be a public buy list. A
+    bank whose loans by industry aren't read is left out of a property bust (`unknown`), not shown as the winner.
+  - `assets/banks-norway.js` (the former inline script): **08 Norway in depth**, folded away under SE/DK/FI/IS ("Show it anyway"
     → `#norway.force`): **Ladder** (policy rate → unsecured debt → liens → car loans (SSB stopped the series in 2022, drawn dashed)
     → mortgages, business bankruptcies as the parallel rung, then **Inside the banks** (T-33: savings banks' stage 3 / stage 2
     allowances over their loans, bp, 3-month average, `cr.no.ecl_savings_s3`/`_s2` ÷ `cr.no.loans_savings`, coloured by its y/y

@@ -10,7 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
 <script src="assets/intel.js?v=20261227f"></script>
-<script src="assets/playbooks.js?v=20261227a" defer></script>
+<script src="assets/playbooks.js?v=20261227b" defer></script>
+<script src="assets/coverage.js?v=20261227a" defer></script>
 <style>
 /* Playbooks (ENEXT T-60) — page-local layer on assets/intel.css, the World page's shell in miniature. */
 :root { --rail-h: 38px; --panel: rgba(11,15,23,0.72); }
@@ -88,7 +89,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
   </header>
 
   <nav class="rail" id="pbRail" aria-label="Industries">
-    <a href="world.html">← World</a>
+    <a href="world.html">← World</a><a href="#coverage">What we know</a>
     <span class="asof" id="pbAsof"></span>
   </nav>
 
@@ -101,6 +102,12 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
     </div>
     <div class="tally" id="pbTally"></div>
   </div>
+
+  <!-- the inventory: assets/coverage.js, api.company_coverage -->
+  <section id="coverage" style="margin:6px 0 46px;scroll-margin-top:52px">
+    <h2 style="font-family:var(--sans);font-size:24px;font-weight:700;color:var(--text1);letter-spacing:-.01em;margin:0 0 10px">What we know, and what we don’t</h2>
+    <div id="cvBox"><p style="color:var(--text3)">Counting …</p></div>
+  </section>
 
   <div id="pbBooks"></div>
 

@@ -16,9 +16,10 @@
 <script src="assets/dossier-model.js?v=20261227i"></script>
 <script src="assets/dossier-peers.js?v=20261227a"></script>
 <script src="assets/dossier-assume.js?v=20261227d"></script>
+<script src="assets/dossier-outlook.js?v=20261227d"></script>
 <script src="assets/dossier-meet.js?v=20261227d"></script>
 <script src="assets/since-report.js?v=20261227e"></script>
-<script src="assets/playbooks.js?v=20261227a"></script>
+<script src="assets/playbooks.js?v=20261227b"></script>
 <style>
   /* Design tokens live in assets/intel.css (shared design system). */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -652,6 +653,17 @@
     <a href="#secFlow">Dark flow · insiders</a><a href="#secShort">Shorts · events</a><a href="#secNews">News</a><a href="#secSignals">Signals</a><a href="#secFund">Fundamentals</a>
   </nav>
 
+  <!-- WHAT WE EXPECT — assets/dossier-outlook.js (api.report_forecast; ENEXT docs/forecast.md). Hidden without a coming report. -->
+  <div class="sec" id="secExpect" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title"><span class="glyph">◐</span>What We Expect</span>
+        <span class="panel-meta" id="exMeta"></span>
+      </div>
+      <div id="exBody"></div>
+    </div>
+  </div>
+
   <!-- THE REPORT AHEAD — assets/dossier-report.js -->
   <div class="sec" id="secReport">
     <div class="panel rp-panel">
@@ -682,6 +694,17 @@
         <span class="panel-meta" id="paMeta"></span>
       </div>
       <div id="paBody"></div>
+    </div>
+  </div>
+
+  <!-- THE LONG GAME — assets/dossier-outlook.js (api.long_view; ENEXT docs/long-game.md) -->
+  <div class="sec" id="secLong" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title"><span class="glyph">∞</span>The Long Game</span>
+        <span class="panel-meta" id="lgMeta"></span>
+      </div>
+      <div id="lgBody"></div>
     </div>
   </div>
 
@@ -1065,6 +1088,9 @@ const jumpLink = (after, id, label) => { const j = $('jump'), a = j.querySelecto
   const h = `<a href="#${id}">${label}</a>`; if (a) a.insertAdjacentHTML('afterend', h); else j.insertAdjacentHTML('beforeend', h); };
 const assumeP = window.DossierAssume ? DossierAssume.render(ISIN).catch(e => { console.error('dossier-assume', e); return null; }) : Promise.resolve(null);
 assumeP.then(a => { if (a) jumpLink($('jump').querySelector('a[href="#secModel"]') ? 'secModel' : 'secReport', 'secAssume', 'Priced in'); });
+/* looking ahead: the next report against the analysts, and a normal year against the price (assets/dossier-outlook.js) */
+if (window.Outlook) Outlook.render(ISIN).then(o => { if (o.expect) $('jump').insertAdjacentHTML('afterbegin', '<a href="#secExpect">We expect</a>');
+  if (o.long) assumeP.then(a => jumpLink(a ? 'secAssume' : 'secReport', 'secLong', 'Long game')); }).catch(e => console.error('dossier-outlook', e));
 if (window.DossierMeet) DossierMeet.render(ISIN, assumeP).catch(e => console.error('dossier-meet', e));
 if (window.SinceReport) SinceReport.render($('srBody'), ISIN);
 if (window.PLAYBOOKS) (async () => {
