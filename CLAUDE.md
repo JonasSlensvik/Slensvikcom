@@ -105,7 +105,12 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     before the ex-date over the whole history (sold positions keep what they paid); paid / pending / announced / projected; cash
     calendar, runway, profile, ledger, market ex-dates. Ex-date events elsewhere on the page (tape ribbons, deck moons) are
     synthesized from the same rows (`syncDividendEvents`). Backend runbook: `../ENEXT/docs/dividends.md`.
-  - No login by design (ENEXT memory / T-108 proposes a passcode): the door says a portfolio is public.
+  - **The Model** (`#modelSection`, `assets/model-book.js` + `assets/optimiser.js`, 2026-12-27; ENEXT docs/portfolio-model.md): the private portfolio model
+    behind a key. `api.model_book(key)` returns one document (what we expect of ~270 shares, how they move together, the test, the paper portfolio);
+    the mix is worked out in the browser, so holdings never leave the page. **Both files are public: no data, no company names, and never the key**
+    (kept in `localStorage['slv.model.key']` once typed). `optimiser.js` is ENEXT's `optimise.py` line for line: change both, then run
+    `research/portfolio/same_answer.py`. QA with `?sample=1`; test hook `window.ModelBook`.
+  - No login by design; Jonas confirmed on 27 Dec 2026 that portfolios stay open for now. The door says a portfolio is public.
 - `dossier.html` + `assets/dossier-report.js` — one company, rebuilt around its next report on 2026-10-19 (a superset of
   the radar's report drawer). Order: hero + KPIs → **The Report Ahead** (countdown ring, the earnings-risk box (radar v2,
   replaced the positioning dial on 2026-11-19), tiles, "Why ▼n?", the nowcast with daily record / "priced in?" / segments

@@ -15,6 +15,8 @@
 <script src="assets/dossier-assume.js?v=20261227d" defer></script>
 <script src="assets/dossier-outlook.js?v=20261227d" defer></script>
 <script src="assets/portfolio-book.js?v=20261227d" defer></script>
+<script src="assets/optimiser.js?v=20261228b" defer></script>
+<script src="assets/model-book.js?v=20261228g" defer></script>
 <script src="assets/intel.js?v=20261227f"></script>
 <style>
 /* Canonical tokens live in assets/intel.css. Legacy aliases for ported blocks. */
@@ -766,7 +768,7 @@ input[type=range].wi-slider::-moz-range-thumb {
 
   <nav class="rail" id="rail" aria-label="Sections">
     <a href="#deckSection">Deck</a><a href="#tapeSection">Result</a><a href="#aheadSection">Reports ahead</a><a href="#deskSection">Holdings</a>
-    <a href="#ridesSection">Profits</a><a href="#longSection">Long game</a><a href="#sinceSection">Since last report</a><a href="#income">Income</a><a href="#allocSection">Allocation</a>
+    <a href="#ridesSection">Profits</a><a href="#longSection">Long game</a><a href="#modelSection">Model</a><a href="#sinceSection">Since last report</a><a href="#income">Income</a><a href="#allocSection">Allocation</a>
     <a href="#riskLabSection">Risk</a><a href="#riskSection">Months</a><a href="#closedTradesSection">Sold</a><a href="#journalSection">Journal</a>
     <span class="rail-asof" id="railAsof"></span>
   </nav>
@@ -944,6 +946,14 @@ input[type=range].wi-slider::-moz-range-thumb {
       <div class="section-desc">What your shares earn a year at today's prices, once profits have settled into a normal year</div>
     </div>
     <div class="panel" style="padding:22px 24px"><div class="bk-rides" id="longBox"></div></div>
+  </div>
+  <!-- ═══ THE MODEL — private: api.model_book answers only the right key; the mix is worked out in the browser (assets/model-book.js) ═══ -->
+  <div class="section" id="modelSection">
+    <div class="section-head">
+      <div class="section-title"><span class="g">◎</span>The Model</div>
+      <div class="section-desc">What it would own, given what we expect of every share and how the shares move together</div>
+    </div>
+    <div id="modelBox"></div>
   </div>
   <div class="section" id="sinceSection" hidden>
     <div class="section-head">
@@ -1493,6 +1503,7 @@ function hydrateFromBootCache() {
 // ── Data loading ──────────────────────────────────────────────────────────
 // what the site knows about the companies held (assets/portfolio-book.js, a deferred script): the facts on the cards and three sections
 function loadBook() { if (window.Book) Book.load(); else addEventListener('DOMContentLoaded', () => window.Book && Book.load(), { once: true }); }
+function loadModel() { if (window.ModelBook) ModelBook.load(); else addEventListener('DOMContentLoaded', () => window.ModelBook && ModelBook.load(), { once: true }); }      // assets/model-book.js: asks for the key, then for the numbers
 
 async function loadData() {
   try {
@@ -1522,6 +1533,7 @@ async function loadData() {
       renderTape();
       lazyRender('monthly', 'monthlyHeatmap', renderMonthly);
       loadBook();
+      lazyRender('model', 'modelSection', loadModel);
       return;
     }
 
@@ -1549,6 +1561,7 @@ async function loadData() {
     lazyRender('risklab',  'riskLabSection', renderRiskLab);
     lazyRender('monthly',  'monthlyHeatmap', renderMonthly);
     lazyRender('income',   'income',         renderIncome);
+    lazyRender('model',    'modelSection',   loadModel);
     loadBook();
     saveBootCache();
     startLiveRefresh();
