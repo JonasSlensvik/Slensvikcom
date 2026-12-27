@@ -14,7 +14,8 @@
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
 <script src="assets/watch.js?v=20261228a" defer></script>
-<script src="assets/world.js?v=20261228a" defer></script>
+<script src="assets/sky.js?v=20261228a" defer></script>
+<script src="assets/world.js?v=20261228b" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -99,6 +100,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 #globeCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; outline: none; }
 #globeCanvas.dragging { cursor: grabbing; }
 #globeCanvas:focus-visible { box-shadow: inset 0 0 0 1px rgba(79,195,247,.5); }
+.hero::before { content: ''; position: absolute; z-index: 2; inset: 0 auto 0 0; width: 470px; pointer-events: none; background: linear-gradient(90deg, rgba(5,8,16,.80) 55%, rgba(5,8,16,0)); }
 .hero-copy { position: absolute; left: 22px; top: 20px; z-index: 3; width: 372px; pointer-events: none; }
 .hero-kicker { font-size: 9px; letter-spacing: .32em; color: var(--amber); text-transform: uppercase; }
 .hero-title { font-family: var(--sans); font-weight: 800; font-size: 22.5px; line-height: 1.1; color: var(--text1); white-space: nowrap;
@@ -128,11 +130,14 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .legend .lg-ticks { display: flex; justify-content: space-between; font-size: 9px; color: var(--text3); margin-top: 4px; }
 .legend .lg-nd { display: none; }        /* the toggles carry the symbols now */
 .tg::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; vertical-align: 0; } .tg[aria-pressed="false"]::before { opacity: .35; }
+.tg[data-k="clouds"]::before { width: 10px; height: 6px; background: #dbe6f5; border-radius: 4px 4px 2px 2px; } .tg[data-k="rain"]::before { width: 5px; height: 7px; background: #3f9dfb; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; } .tg[data-k="wind"]::before { width: 10px; height: 0; border-top: 1.6px solid #cfe9fb; vertical-align: 3px; }
+.tg[data-k="heat"]::before { background: radial-gradient(circle, #ffe0a8 15%, #ff6a1f 60%, rgba(255,106,31,0) 75%); width: 9px; height: 9px; vertical-align: -1px; } .tg[data-k="quakes"]::before { border: 1.5px solid #cda6ff; border-radius: 50%; } .tg[data-k="wells"]::before { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 7px solid #ffd27a; } .tg.gone { opacity: .45; text-decoration: line-through; }
+.sky-src { flex: 1; font-size: 10px; line-height: 1.5; color: var(--text4); padding-top: 9px; } .sky-src a { color: var(--text3); }
 .tg[data-k="lanes"]::before { height: 0; border-top: 2px dotted var(--ice); vertical-align: 3px; } .tg[data-k="choke"]::before { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 7px solid var(--ice); }
 .tg[data-k="hazards"]::before { border: 1.5px solid var(--red); border-radius: 50%; } .tg[data-k="assets"]::before { background: var(--s2); transform: rotate(45deg) scale(.85); } .tg[data-k="farms"]::before { background: #fa8072; border-radius: 50%; } .tg[data-k="ships"]::before { background: #7ed2fa; border-radius: 50%; }
 .tg[data-k="planes"]::before { background: #f0f4fa; clip-path: polygon(50% 0, 100% 100%, 50% 70%, 0 100%); } .tg[data-k="beacons"]::before { background: var(--green); border-radius: 50%; } .tg[data-k="hot"]::before { background: rgba(240,96,96,.75); border-radius: 50%; } .tg[data-k="night"]::before { background: #0b0f17; border: 1px solid var(--text3); border-radius: 50%; } .tg-no::before { display: none; }
 .toggles { position: absolute; right: 16px; bottom: 16px; z-index: 4; display: flex; gap: 4px; flex-wrap: wrap;
-           justify-content: flex-end; max-width: 520px; }
+           justify-content: flex-end; max-width: 560px; }
 .tg { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; color: var(--text3);
       background: rgba(5,8,16,.84); border: 1px solid var(--border); border-radius: 3px; padding: 4px 8px; }
 .tg[aria-pressed="true"] { color: var(--ice); border-color: rgba(79,195,247,.35); }
@@ -167,6 +172,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
          font-size: 10px; letter-spacing: .1em; color: var(--text1); background: rgba(5,8,16,.86); border: 1px solid var(--border2);
          border-radius: 6px; padding: 9px 14px; opacity: 0; transition: opacity .25s; white-space: nowrap; }
 .zhint.on { opacity: 1; }
+.hero-hint { transition: opacity .3s; } .hero.zoomed .hero-hint { opacity: 0; }
 .under { margin-top: 14px; } .under > summary { cursor: pointer; font-size: 12.5px; color: var(--ice); padding: 8px 0 12px; }
 
 /* country table view (the globe's accessible twin) */
@@ -491,6 +497,7 @@ table.ht { width: 100%; border-collapse: collapse; }
   .hero-copy { position: static; order: 1; width: auto; padding: 14px 14px 0; }
   .hero-title { font-size: 18.5px; }
   #globeCanvas { position: relative; order: 2; height: 280px; }
+  .hero::before { display: none; }
   .hero-regime { display: none; }
   .feed { position: static; order: 3; width: auto; flex-direction: row; align-items: flex-start; gap: 10px; padding: 4px 14px 14px; overflow: auto hidden; scroll-snap-type: x mandatory; }
   .feed .wc { flex: 0 0 88%; scroll-snap-align: center; } .feed .wc .wc-m { display: block; }
@@ -499,7 +506,8 @@ table.ht { width: 100%; border-collapse: collapse; }
   .layers .lt { display: none; }
   .layer-btn { min-width: 0; flex: 0 0 auto; padding: 5px 8px; font-size: 9px; }
   .legend { position: static; order: 5; width: auto; margin: 0 14px 12px; }
-  .toggles { display: none; }
+  .toggles { position: static; order: 4; flex-wrap: nowrap; justify-content: flex-start; max-width: none; overflow-x: auto; scrollbar-width: none; padding: 0 14px 10px; } .toggles::-webkit-scrollbar { display: none; } .tg { flex: 0 0 auto; padding: 6px 9px; }
+  .layers { order: 5; } .legend { order: 6; }
   .hero-hint { display: none; }
   .globe-status { top: 200px; }
   .zoombox { left: auto; right: 10px; top: 76px; bottom: auto; align-items: flex-end; }
@@ -568,7 +576,8 @@ table.ht { width: 100%; border-collapse: collapse; }
     <div class="hero-hint">Drag · scroll or pinch to zoom · click a country</div>
     <div class="flyout" id="flyout"></div>
   </section>
-  <div style="display:flex;justify-content:flex-end;margin:-6px 0 8px">
+  <div style="display:flex;justify-content:flex-end;gap:18px;margin:-6px 0 8px">
+    <span class="sky-src">Clouds: contains modified EUMETSAT data, through <a href="https://github.com/matteason/live-cloud-maps" target="_blank" rel="noopener">Live Cloud Maps</a> · Rain: NASA GPM, through GIBS · Wind: NOAA GFS, through PacIOOS · Heat: NASA FIRMS · Earthquakes: USGS</span>
     <button class="table-toggle" id="ctableBtn" aria-expanded="false" aria-controls="ctable">◫ Country table view</button>
   </div>
   <div class="ctable-wrap" id="ctable"></div>

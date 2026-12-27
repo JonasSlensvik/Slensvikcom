@@ -114,7 +114,7 @@
 
   const S = {
     board: new Map(), boardList: [], docs: new Map(), brief: [], regime: [], regimeNow: null,
-    hot: [], choke: [], hazards: [], health: [], lastRun: null, geoGlobal: [], assets: [], assetHaz: [], ships: [], planes: [], farms: [],
+    hot: [], choke: [], hazards: [], health: [], lastRun: null, geoGlobal: [], assets: [], assetHaz: [], ships: [], planes: [], farms: [], quakes: [], wells: [],
   };
   const B = (id) => S.board.get(id);
 
@@ -430,8 +430,8 @@
     let feats = [], mesh = null, fill = () => null;
     let hoverKey = null, stars = null, starsFar = null;
     let raf = 0, lastDraw = 0, inView = true;
-    let chokes = [], hazards = [], beacons = [], hots = [], assets = [], ships = [], planes = [], farms = [];
-    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true, farms: true, ships: true, planes: true };
+    let chokes = [], hazards = [], beacons = [], hots = [], assets = [], ships = [], planes = [], farms = [], quakes = [], wells = [], sky = null;
+    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true, farms: true, ships: true, planes: true, quakes: true, wells: true };
     const t0 = performance.now();
 
     function place() {
@@ -510,6 +510,8 @@
           ctx.fillStyle = `rgba(2,5,14,${a})`; ctx.fill();
         }
       }
+      // the weather and the heat (assets/sky.js): over the land, under everything that has a name
+      if (sky) sky.draw(ctx, { lon: -rot[0], lat: -rot[1], R, cx, cy, W, H, zoom }, now);
       // lanes
       if (over.lanes && zoom < 16) {
         ctx.save();
@@ -567,6 +569,26 @@
           ctx.strokeStyle = `rgba(${col},${(0.55 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = 1; ctx.stroke();
           ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(${col},0.95)`; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+      }
+      // earthquakes, a week of them (USGS): a ring as wide as it was strong, fading as it ages; the last day's still ripple
+      if (over.quakes) {
+        for (const q of quakes) {
+          if (!visible([q.lon, q.lat])) { q.px = null; continue; }
+          const [x, y] = proj([q.lon, q.lat]); if (!onScreen(x, y)) { q.px = null; continue; } q.px = [x, y];
+          const r = (2 + Math.pow(Math.max(0, q.mag - 4.4), 1.5) * 3.1) * zf, a = Math.max(0.25, 1 - q.days / 8);
+          if (q.days < 1 && !REDUCE) { const ph = (s * 0.4 + q.ph) % 1; ctx.beginPath(); ctx.arc(x, y, r + ph * (6 + r), 0, Math.PI * 2); ctx.strokeStyle = `rgba(196,150,255,${(0.6 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = 1; ctx.stroke(); }
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = `rgba(178,124,255,${(0.16 * a).toFixed(3)})`; ctx.fill(); ctx.strokeStyle = `rgba(205,166,255,${(0.95 * a).toFixed(3)})`; ctx.lineWidth = 1.3; ctx.stroke();
+          if (q.mag >= 6 && zoom > 1.3) label('M' + q.mag.toFixed(1), x, y, '600 9px IBM Plex Mono, monospace', 'rgba(222,200,255,0.95)', r + 4, 3);
+        }
+      }
+      // wells being drilled on the Norwegian shelf (Sodir), by the name the rig broadcasts
+      if (over.wells && zoom > 1.6) {
+        for (const w of wells) {
+          if (!visible([w.lon, w.lat])) { w.px = null; continue; }
+          const [x, y] = proj([w.lon, w.lat]); if (!onScreen(x, y)) { w.px = null; continue; } w.px = [x, y];
+          const k = 5 * zf; ctx.beginPath(); ctx.moveTo(x - k * .62, y + k * .7); ctx.lineTo(x, y - k); ctx.lineTo(x + k * .62, y + k * .7); ctx.moveTo(x - k * .36, y); ctx.lineTo(x + k * .36, y); ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 1.7; ctx.stroke();
+          label(w.prospect || w.well, x, y, '600 10px IBM Plex Mono, monospace', '#ffe3ab', 8, -3);
         }
       }
       // salmon farms (Fiskeridirektoratet's register): a small salmon-pink dot per sea site, named when zoomed far in
@@ -1021,20 +1043,23 @@
       };
       const lim = COARSE ? 16 : 9;
       if (over.hazards) { const h = near(hazards, lim); if (h) return { kind: 'hazard', item: h }; }
+      if (over.wells) { const w = near(wells, lim); if (w) return { kind: 'well', item: w }; }
       if (over.assets) { const a = near(assets, lim); if (a) return { kind: 'asset', item: a }; }
       if (over.planes) { const p = near(planes, lim); if (p) return { kind: 'plane', item: p }; }
       if (over.farms) { const f = near(farms, lim * 0.8); if (f) return { kind: 'farm', item: f }; }
       if (over.ships) { const v = near(ships, lim * 0.8); if (v) return { kind: 'ship', item: v }; }
       if (over.choke) { const c = near(chokes, lim); if (c) return { kind: 'choke', item: c }; }
       if (over.beacons) { const b = near(beacons, lim); if (b) return { kind: 'beacon', item: b }; }
+      if (over.quakes) { const q = near(quakes, lim); if (q) return { kind: 'quake', item: q }; }
       const ll = proj.invert([px, py]);
       if (!ll || d3.geoDistance(ll, [-rot[0], -rot[1]]) > Math.PI / 2) return null;
+      if (sky && sky.on.heat) { const q = sky.heatAt(ll[0], ll[1], (COARSE ? 11 : 6) / (R * Math.PI / 180)); if (q) return { kind: 'heat', item: q }; }
       const L = LOD[drawnLOD] || LOD['110m'];
       if (!L) return null;
       const inBB = (bb) => ll[1] >= bb[1] - 0.01 && ll[1] <= bb[3] + 0.01 && ((((ll[0] - bb[0] + 0.01) % 360) + 360) % 360) <= bb[2] - bb[0] + 0.02;
       for (const gr of L.groups) {
         if (!inBB(gr.bb)) continue;
-        for (const P of gr.polys) if (inBB(P.bb) && d3.geoContains(P.g, ll)) return { kind: 'country', item: gr.f };
+        for (const P of gr.polys) if (inBB(P.bb) && d3.geoContains(P.g, ll)) return { kind: 'country', item: gr.f, ll };
       }
       return null;
     }
@@ -1189,9 +1214,12 @@
         if (m.ships) ships = m.ships.slice();
         if (m.farms) farms = m.farms.slice();
         if (m.planes) planes = m.planes.slice();
+        if (m.quakes) quakes = m.quakes.map((q) => Object.assign({ ph: ph(), days: (Date.now() - new Date(q.at)) / 864e5 }, q)).filter((q) => q.days < 7.5).sort((a, b) => a.mag - b.mag);
+        if (m.wells) wells = m.wells.slice();
         draw(performance.now());
       },
       setOverlay(k, v) { over[k] = v; draw(performance.now()); },
+      setSky(x) { sky = x; draw(performance.now()); },
       overlays: over,
       focus(lonlat, z = 1.6) { rotTo = [near0(-lonlat[0]), clamp(-lonlat[1], -LAT, LAT)]; zoomTo = clamp(z, 1, ZMAX); anchor = null; lastTouch = performance.now();
         if (REDUCE) { rot = rotTo.slice(); rotTo = null; zoom = zoomTo; draw(performance.now()); } else start(); },
@@ -1212,6 +1240,7 @@
     return (t) => (t < 0 ? a(Math.min(1, -t)) : b(Math.min(1, t)));
   }
   const LAYERS = {
+    plain: { label: 'Nothing', title: '', sub: '', kind: 'seq', get: () => null, domain: [0, 1], scale: () => BASE_LAND, ticks: [], fmt: () => '' },      // the weather and the cases do the talking (28 Dec 2026)
     tension: { label: 'Tension', title: 'Violence share of news coverage', sub: 'GDELT · 7 days', kind: 'seq',
       get: (d) => d.tension && d.tension.tension, domain: [0, 100], scale: seqScale('#b9453f', 1.8),
       ticks: [[0, '0'], [50, '50'], [100, '100']], fmt: (v) => fmt(v, 0) + '/100' },
@@ -1245,7 +1274,7 @@
     return L.scale(v >= mid ? (v - mid) / (L.domain[1] - mid) : -(mid - v) / (mid - L.domain[0]));
   }
 
-  let GLOBE = null, LAYER = 'tension', FEATS = [];
+  let GLOBE = null, SKY = null, LAYER = 'plain', FEATS = [];
   const ATLAS = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/';
   const TOPO_URL = ATLAS + 'countries-110m.json';
   const MAC = /Mac|iP(hone|ad|od)/i.test(navigator.platform || '');
@@ -1258,6 +1287,7 @@
     GLOBE = makeGlobe(canvas, { onHover: globeHover, onClick: globeClick, needLOD, needPlaces, onView: globeView, onHint: globeHint,
                                 uiBoxes: globeUiBoxes });
     window.__globe = GLOBE;                                   // for headless checks
+    if (window.Sky) { SKY = window.__sky = Sky.create({ reduce: REDUCE, phone: innerWidth < 700, api, onLoad: () => { skyToggles(); GLOBE.redraw(); } }); GLOBE.setSky(SKY); setTimeout(() => SKY.load(), 900); }
     buildLayerButtons();
     buildToggles();
     buildZoom();
@@ -1395,21 +1425,26 @@
   }
   function buildToggles() {
     const box = $('#toggles');
-    const T = [['lanes', 'Sea lanes'], ['choke', 'Chokepoints'], ['hazards', 'Disasters'], ['assets', 'Companies'], ['farms', 'Salmon farms'], ['ships', 'Ships'],
-      ['planes', 'Aircraft'], ['beacons', 'Markets'], ['hot', 'Hotspots'], ['night', 'Night']];
-    for (const [k, lab] of T) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'tg'; b.dataset.k = k; b.textContent = lab;
-      b.setAttribute('aria-pressed', 'true');
+    // [key, name, what it is]; the first four are the sky's (assets/sky.js), the rest the globe's own. What a reader turns off stays off
+    const T = [['clouds', 'Clouds', 'What weather satellites see, every three hours. Contains modified EUMETSAT data, through Live Cloud Maps'], ['rain', 'Rain', 'Measured by NASA’s rain satellites about five hours ago; snow is pale violet'], ['wind', 'Wind', 'Ten metres up, from NOAA’s model for this hour; amber from gale, red from storm'],
+      ['heat', 'Heat', 'Every hot spot two NASA satellites saw in the last 24 hours: fires, flares, smelters, volcanoes'], ['quakes', 'Earthquakes', 'Magnitude 4.5 and up, the last seven days (USGS)'], ['hazards', 'Disasters', 'Orange and red alerts (GDACS)'], ['assets', 'Companies', 'Plants, fields, mines and rigs of Oslo-listed companies'], ['wells', 'Wells', 'Exploration wells being drilled on the Norwegian shelf (Sodir)'],
+      ['farms', 'Salmon farms', ''], ['ships', 'Ships', 'Cargo ships and tankers in Norwegian waters (Kystverket)'], ['planes', 'Aircraft', ''], ['lanes', 'Sea lanes', ''], ['choke', 'Chokepoints', ''], ['beacons', 'Markets', ''], ['hot', 'Hotspots', 'Where the news is violent (GDELT)'], ['night', 'Night', '']];
+    let off = []; try { off = JSON.parse(localStorage.getItem('world.off') || '[]'); } catch (e) { /* a private window starts with everything on */ }
+    for (const [k, lab, what] of T) {
+      const b = document.createElement('button'), mine = SKY && k in SKY.on, set = (on) => { if (mine) { SKY.on[k] = on; if (GLOBE) GLOBE.redraw(); } else if (GLOBE) GLOBE.setOverlay(k, on); };
+      b.type = 'button'; b.className = 'tg'; b.dataset.k = k; b.textContent = lab; if (what) b.title = what; if (!SKY && ['clouds', 'rain', 'wind', 'heat'].includes(k)) continue;
+      const start = !off.includes(k); b.setAttribute('aria-pressed', start ? 'true' : 'false'); if (!start) set(false);
       b.addEventListener('click', () => {
-        const on = b.getAttribute('aria-pressed') !== 'true';
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        GLOBE && GLOBE.setOverlay(k, on);
+        const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); set(on);
+        off = on ? off.filter((x) => x !== k) : off.concat(k); try { localStorage.setItem('world.off', JSON.stringify(off)); } catch (e) { /* not kept */ }
       });
       box.appendChild(b);
     }
     addNorwayButton();
   }
+
+  // a sky layer whose picture didn't come says so instead of pretending
+  function skyToggles() { for (const b of document.querySelectorAll('#toggles .tg')) if (SKY && b.dataset.k in SKY.on) b.classList.toggle('gone', performance.now() > 15000 && !SKY.ok[b.dataset.k]); }
 
   function addNorwayButton() {
     const box = $('#toggles');
@@ -1421,6 +1456,7 @@
     box.insertBefore(b, box.firstChild);
   }
   function renderLegend() {
+    { const el = $('#legend'); if (el) el.style.display = LAYER === 'plain' ? 'none' : ''; if (LAYER === 'plain') return; }
     const L = LAYERS[LAYER], el = $('#legend');
     let n = 0;
     for (const d of S.docs.values()) if (isNum(L.get(d))) n++;
@@ -1445,6 +1481,14 @@
     if (h.kind === 'country') {
       const d = docForFeature(h.item);
       html = countryCard(d, h.item.properties.name);
+      const wd = SKY && SKY.on.wind && h.ll ? SKY.windAt(h.ll[0], h.ll[1]) : null; if (wd) html += fr('Wind here', `${fmt(wd.ms, 0)} m/s from the ${wd.from}`);
+    } else if (h.kind === 'heat') {
+      const q = h.item, a = (S.assets || []).find((x) => Math.abs(x.lat - q.lat) < .2 && Math.abs(x.lon - q.lon) < .2 / Math.max(.2, Math.cos(q.lat * Math.PI / 180)));
+      html = `<div class="fn">Heat seen from space</div><div class="fr">${a ? esc(a.name) + ' · ' + esc(a.company) : 'the last 24 hours'}</div>${fr('Strength', q.mw >= 1000 ? fmt(q.mw / 1000, 1) + ' GW' : fmt(q.mw, 0) + ' MW')}<div class="hint">A fire, a flare, a smelter or a volcano · NASA FIRMS</div>`;
+    } else if (h.kind === 'quake') {
+      const q = h.item; html = `<div class="fn">Magnitude ${fmt(q.mag, 1)}</div><div class="fr">Earthquake · ${esc(new Date(q.at).toLocaleString('en-GB', { timeZone: 'Europe/Oslo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</div>${fr('Where', esc(q.place || '—'))}${fr('Depth', isNum(+q.depth_km) ? fmt(+q.depth_km, 0) + ' km' : '—')}<div class="hint">USGS</div>`;
+    } else if (h.kind === 'well') {
+      const w = h.item; html = `<div class="fn">${esc(w.prospect || w.well)}</div><div class="fr">Exploration well ${esc(w.well)} · day ${Math.round((Date.now() - pDate(w.entry)) / 864e5)}</div>${(w.owners || []).slice(0, 5).map((o) => fr(esc(o.name.replace(/ (ASA|AS|Energy AS)$/, '')), fmt(o.share, 0) + ' %')).join('')}<div class="hint">${esc(w.operator)} is drilling · Sodir</div>`;
     } else if (h.kind === 'choke') {
       const c = h.item;
       html = `<div class="fn">${esc(c.name)}</div><div class="fr">Chokepoint · ${esc(c.status)}</div>
@@ -2768,7 +2812,7 @@
       const f = d && FEATS.find((x) => docForFeature(x) === d);
       return { c: f ? f.c : null, spike: h.spike };
     }).filter((h) => h.c);
-    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots, assets: assetMarkers(), ships: S.ships, planes: S.planes, farms: S.farms });
+    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots, assets: assetMarkers(), ships: S.ships, planes: S.planes, farms: S.farms, quakes: S.quakes, wells: S.wells });
   }
 
   /* ═══ LOAD & REFRESH ═════════════════════════════════════════════════════ */
@@ -2792,6 +2836,8 @@
       S.farms.length ? Promise.resolve(S.farms) : api('company_assets?active=is.true&kind=eq.farm&select=asset_id,ticker,company,name,lat,lon,ids'),
     ]);
     const ok = (i) => (res[i].status === 'fulfilled' ? res[i].value : null);
+    api(`quakes?at=gte.${iso(addDays(new Date(), -7))}&select=at,mag,depth_km,lat,lon,place,url`).then((r) => { S.quakes = r || []; if (GLOBE) GLOBE.setMarkers({ quakes: S.quakes }); }).catch(() => {});
+    api('wells?completion=is.null&lat=not.is.null&select=well,prospect,operator,entry,lat,lon,owners,url').then((r) => { S.wells = r || []; if (GLOBE) GLOBE.setMarkers({ wells: S.wells }); }).catch(() => {});
     if (ok(0)) { S.boardList = ok(0); S.board = new Map(S.boardList.map((r) => [r.series_id, r])); }
     if (ok(1)) S.brief = ok(1);
     if (ok(2)) S.regime = ok(2);
