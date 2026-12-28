@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
 <script src="assets/intel.js?v=20261229a"></script>
 <script src="assets/reading.js?v=20261228d"></script>
-<script src="assets/watch.js?v=20261229a"></script>
-<script src="assets/operations.js?v=20261229a"></script>
+<script src="assets/watch.js?v=20261229b"></script>
+<script src="assets/operations.js?v=20261229b"></script>
 <script src="assets/dossier-report.js?v=20261228a"></script>
 <script src="assets/price-path.js?v=20261228a"></script>
 <script src="assets/dossier-model.js?v=20261228d"></script>
@@ -970,6 +970,12 @@ const CHAPTERS = [
   for (const [id, title, what, secs] of CHAPTERS) { const h = document.createElement('h2'); h.className = 'chap'; h.id = id; h.innerHTML = `${title}<small>${what}</small>`; main.append(h); if (id === 'chAround') main.append(document.getElementById('kpiStrip')); for (const s in secs) { const el = document.getElementById(s); if (el) main.append(el); } } main.append(main.querySelector('footer'));
   const nav = () => { due = 0; const html = CHAPTERS.map(([id, title, , secs]) => { const on = Object.entries(secs).filter(([s, t]) => t && shown(document.getElementById(s))); document.getElementById(id).hidden = !on.length; return on.length ? `<a class="jh" href="#${id}">${title}</a>${on.map(([s, t]) => `<a href="#${s}">${t}</a>`).join('')}` : ''; }).join(''); if (jump.dataset.html !== html) { jump.dataset.html = html; jump.innerHTML = html; document.dispatchEvent(new Event('dossier:nav')); } };
   new MutationObserver(() => { if (!due) due = setTimeout(nav, 60); }).observe(main, { subtree: true, attributes: true, attributeFilter: ['style', 'hidden'] }); nav();
+})();
+/* a link to one section (#secPhys …) lands on it once it is there: sections are hidden until their data comes, and the map above them takes its place first. A reader who moves is left alone */
+(function land() {
+  const id = decodeURIComponent(location.hash.slice(1)); if (!id) return; let done = false; const stop = () => { done = true; }, t0 = Date.now();
+  for (const e of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(e, stop, { once: true, passive: true });
+  const h = setInterval(() => { const e = document.getElementById(id); if (done || Date.now() - t0 > 14000) return clearInterval(h); if (e && e.offsetHeight) { const y = e.getBoundingClientRect().top; if (Math.abs(y - (parseFloat(getComputedStyle(e).scrollMarginTop) || 0)) > 6) e.scrollIntoView({ block: 'start', behavior: 'instant' }); } }, 300);
 })();
 </script>
 
