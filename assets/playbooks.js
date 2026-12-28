@@ -30,7 +30,7 @@
     } catch (e) { return null; }
   };
   const nf = (v, dp = 0) => (v == null || isNaN(v)) ? '—'
-    : (+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace(/,/g, ' ').replace('-', '−');
+    : (+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace('-', '−');
   const sgn = (v, dp = 1, u = ' %') => (v == null || isNaN(v)) ? '—' : (+v > 0 ? '+' : +v < 0 ? '−' : '±') + Math.abs(+v).toFixed(dp) + u;
   const day = (d) => d ? String(d).slice(0, 10) : '—';
   const monthName = (d) => new Date(String(d).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
@@ -71,6 +71,19 @@
     if (!g.length) return null;
     return { v: `${g.slice(0, 4).map((x) => `${esc(x.t)} ${sgn(x.g, 0)}`).join(' · ')} <small>FY${g[0].fy} EPS against consensus</small>`, d: m[0].asof_date };
   };
+
+  // what each division has to deliver in the next report, from the companies' own tables (api.report_lines, ENEXT docs/lines.md)
+  let LINES = null;
+  const lineRows = () => LINES || (LINES = get('report_lines_latest?select=ticker,report_date,asof_date,fiscal_year,ccy,lines,book&order=report_date.asc').then((r) => r || []));
+  const byDivision = (only) => ({ name: 'The next report, division by division', src: 'The companies’ own tables, read from their PDFs on report day (api.report_lines)', only,
+    lead: 'Which division has to deliver for the forecast to come true', status: 'live',
+    test: '128 past results: 22 % off in the typical case, against 27 % for the same quarter last year; graded on Q4 2026 (T-126)', href: 'dossier.html?isin=NO0013536151#secExpect',
+    read: async (ctx) => {
+      const R = (await lineRows()).filter((x) => (ctx ? x.ticker === ctx.ticker : only.includes(x.ticker))); if (!R.length) return null; const x = R[0];
+      if (!ctx) return { v: `${R.map((r) => esc(r.ticker)).join(', ')} <small>first out: ${esc(x.ticker)}, ${day(x.report_date)}</small>`, d: x.asof_date };
+      const m = x.lines.filter((l) => l.ly != null).sort((a, b) => Math.abs(b.v - b.ly) - Math.abs(a.v - a.ly))[0]; if (!m) return null;
+      return { v: `${esc(m.name)}: ${esc(x.ccy)} ${nf(m.v)} m <small>${nf(m.ly)} a year ago; the division that moves most</small>`, d: x.asof_date };
+    } });
 
   const TANKERS = ['FRO', 'OET', 'HAFNI', 'CMBTO', 'BWLPG'];
   const PETRO = ['EQNR', 'AKRBP', 'VAR', 'OKEA', 'DNO'];
@@ -171,6 +184,7 @@
       match: (c) => c.industry === 'Marine Shipping' || TANKERS.includes(c.ticker),
       drives: 'Daily earnings per ship × days, fleet utilisation, routes and distance (chokepoints).',
       lines: [
+        byDivision(['HAUTO', 'WAWI']),
         { name: 'Booked so far', src: 'The share of next quarter’s days already booked and the rate, from each results release (api.shipping_guidance)',
           only: ['FRO', 'OET', 'HAFNI', 'BWLPG'],
           lead: 'The quarter’s daily earnings, weeks before it ends', status: 'in sample',
@@ -310,6 +324,29 @@
             return { v: `${work} of ${r.length} rigs working <small>${idle} stacked</small>`, d: (r[0].ids || {}).report_date };
           } },
       ] },
+    { id: 'contractors', name: 'Defence and contractors', glyph: '⬢', tickers: 'KOG · KMAR · SUBC · AKSO · VEI · AFG · DOFG · NRC',
+      match: (c) => /^(Aerospace & Defense|Engineering & Construction|Oil & Gas Equipment & Services)$/.test(c.industry || ''),
+      drives: 'Orders won, how fast they are delivered, and the margin they were won at.',
+      lines: [
+        { name: 'When the order book is due', src: 'Kongsberg’s own table of what is to be delivered when, read from each report (api.report_lines)', only: ['KOG'],
+          lead: 'Next year’s revenue, division by division', status: 'in sample',
+          test: 'Fourth quarters 2020–25: defence delivered 0.97 to 1.17 times what was due. A whole year ahead: 1.25 to 1.5 times', href: 'dossier.html?isin=NO0013536151#secLong',
+          read: async () => {
+            const x = (await lineRows()).find((r) => r.ticker === 'KOG' && r.book); if (!x) return null; const b = x.book;
+            return { v: `NOK ${nf(b.now[1] / 1000, 1)} bn <small>due in ${esc(b.heads[1])}; a year ago ${nf(b.before[1] / 1000, 1)} was due the year after</small>`, d: null, dLabel: b.asof };
+          } },
+        { name: 'Contracts won', src: 'Every award announced on NewsWeb, with its value where one is given (api.contract_awards, since 2019)',
+          lead: 'Orders, months or years before they are revenue', status: 'in sample', test: 'Says nothing about the next report: rank −0.08 over 266 reports (T-110). Shown as a fact, in no forecast', href: 'dossier.html?isin=NO0013536151#secLong',
+          read: async (ctx) => {
+            if (ctx) {
+              const r = await get(`long_view_latest?isin=eq.${enc(ctx.isin)}&select=a:facts->awards`), a = r && r[0] && r[0].a; if (!a || !a.n) return null;
+              return { v: a.mnok ? `NOK ${nf(a.mnok / 1000, 1)} bn <small>in twelve months${a.before_mnok ? `, ${nf(a.before_mnok / 1000, 1)} bn the year before` : ''}</small>` : `${a.n} awards <small>in twelve months, none with a value</small>`, d: a.to };
+            }
+            const r = await get(`contract_awards?select=value_nok,published_at&dup_of=is.null&kind=in.(contract,extension)&published_on=gte.${new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)}&order=published_at.desc`); if (!r || !r.length) return null;
+            return { v: `${r.length} in 30 days <small>NOK ${nf(r.reduce((s, x) => s + (+x.value_nok || 0), 0) / 1e9, 1)} bn where a value is given</small>`, d: r[0].published_at };
+          } },
+        byDivision(['KOG', 'KMAR', 'AFG']),
+      ] },
     { id: 'aluminium', name: 'Aluminium', glyph: '■', tickers: 'NHY',
       match: (c) => c.ticker === 'NHY',
       drives: 'Metal volume × LME price and premiums − alumina, carbon and power.',
@@ -359,6 +396,7 @@
       match: (c) => ['GJF', 'PROT', 'STB'].includes(c.ticker),
       drives: 'Premiums − claims: storms, floods and frost move a quarter.',
       lines: [
+        byDivision(['STB']),
         { name: 'Share of the natural-perils pool', src: 'Each insurer’s part of Norway’s common pool for storm, flood and landslide (api.natpool_key)',
           lead: 'Who pays how much when a storm hits', status: 'untested', test: 'The key is last year’s; no large event since we began (T-65)', href: 'world.html#companies',
           read: async (ctx) => {

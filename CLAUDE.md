@@ -38,6 +38,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
 - **Forward prices** (`assets/price-path.js`, 2026-12-28; ENEXT docs/nowcast.md → Forward prices): the past year in blue, what the futures market pays for each month ahead in amber, a month ago dashed.
   The oil, gas and fertiliser models stand on the amber line (drivers with `curve: true`), so the dossier shows it (`#mdPaths`), says "at what the futures market pays", and has "today's prices, held flat" as a
   scenario; a scenario then states each quarter's own price instead of scaling the path. World → Commodities shows the curves and Norges Bank's prices by year (`PricePath.years`). Never write "at today's prices" about these seven.
+- **Line by line** (`assets/report-lines.js`, `window.ReportLines`, 2026-12-28; ENEXT docs/lines.md; Jonas: "to the highest level of granularity as possible"), for the companies whose own PDF tables ENEXT reads (nine so far:
+  Kongsberg Gruppen and Maritime, AF Gruppen, Europris, Storebrand, Höegh Autoliners, Wallenius Wilhelmsen, Telenor, Nordic Semiconductor). In *What We Expect*: a row per division (nine quarters as bars, expected, a year ago, a staircase from last
+  year's result to the expected one), tabs *Next* / *Last* (expected → came). `api.report_lines_latest`, `api.report_lines_grade`; the last tab is open for twelve days after a report. **The lines always add up to the one forecast; they never make a total of
+  their own** (tested: worse than the analysts'). Each company in its own currency (`ccy`). In *The Long Game*: **What it has won** (`facts.awards`, contracts announced in twelve months) and, for Kongsberg, **When the order book is due** (`ReportLines.book`). Facts, not steps.
 - **The sky on the globe** (`assets/sky.js`, 2026-12-28; Jonas: "can I see the weather, satellite heat, etc on the globe?"): clouds, rain and heat on the graphics card (WebGL, one picture kept
   until the view changes), the wind as moving streaks (a second WebGL canvas; ribbons that remember where on earth they have been), drawn in world.js `draw()` after the night side and before the lanes, so names and ships stay on top. Pictures come straight from
   Live Cloud Maps (CC0; **"Contains modified EUMETSAT data" must stay on the page**) and NASA GIBS; wind and heat from `api.globe_layers`. The globe itself draws the week's earthquakes
@@ -244,7 +248,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
 - `playbooks.html` opens with **What we know, and what we don't** (`assets/coverage.js`, 2026-12-27): the inventory, industries × kinds of information,
   from `api.company_coverage` (daily). A new kind of per-company data = a line in ENEXT `worldintel/longview/coverage.py` and a label here.
 - `playbooks.html` + `assets/playbooks.js` — **Industry playbooks** (2026-12-19, ENEXT T-60; shared with the dossier since 2026-12-27,
-  T-100): one list per industry (banks, shipping, seafood, energy, aluminium, airlines, insurers), one line per observable: source,
+  T-100): one list per industry (banks, shipping, seafood, energy, defence and contractors, aluminium, airlines, insurers), one line per observable: source,
   latest reading and date, the lead it should give, its test status with the task behind it, where it is drawn. A line's
   `read(ctx)` gets `{ ticker, isin }` on a dossier and answers for that company (null = left out); `only` limits it to tickers,
   `page: true` keeps it off the dossiers; `match` says which companies an industry covers. **Every new intel task adds its line to
