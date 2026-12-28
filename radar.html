@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
 <script src="assets/intel.js?v=20261228a"></script>
-<script src="assets/reading.js?v=20261228c"></script>
-<script src="assets/radar-reading.js?v=20261228b" defer></script>
+<script src="assets/reading.js?v=20261228d"></script>
+<script src="assets/radar-reading.js?v=20261228c" defer></script>
 <script src="assets/radar-models.js?v=20261228b" defer></script>
 <script src="assets/radar-season.js?v=20261228a" defer></script>
 <script src="assets/since-report.js?v=20261227e" defer></script>
@@ -671,7 +671,7 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
   </header>
 
   <nav class="rail" id="rail" aria-label="Sections">
-    <a href="#horizon">Horizon</a><a href="#season">The season</a><a href="#radar">Five weeks ahead</a><a href="#models">Our models</a><a href="#trading">Who is trading</a>
+    <a href="#horizon">Horizon</a><a href="#season">The season</a><a href="#radar">Five weeks ahead</a><a href="#models">Our models</a><a href="#deals">Offers and mergers</a><a href="#trading">Who is trading</a>
     <a href="#market">The last session</a><a href="#watchtower">Every company</a><a href="#scoreboard">Are we right?</a>
     <span class="rail-asof" id="railAsof"></span>
   </nav>
@@ -786,6 +786,15 @@ table.wt { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 9
       <div class="mdl-sum" id="mdlSum"></div>
     </div>
     <div id="mdlTable"></div>
+  </section>
+
+  <!-- ═══ OFFERS AND MERGERS — shares that follow a deal, and companies in one (Reading.deals, api.company_deals; ENEXT worldintel/deals.py) ═══ -->
+  <section class="sec" id="deals">
+    <div class="sec-title">
+      <h2><span class="g">⋈</span>Offers and mergers</h2>
+      <p>A share under an agreed deal costs what the deal is worth, whatever its next report says. Read from the companies' own announcements; the terms are priced at the last close.</p>
+    </div>
+    <div id="dealBox"></div>
   </section>
 
   <!-- ═══ WHO IS TRADING — facts, no direction called (assets/radar-reading.js, api.company_reading.facts) ═══ -->

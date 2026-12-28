@@ -39,6 +39,7 @@
     
   }
 
+  Reading.deals($('dealBox')).then((n) => { if (!n && $('deals')) $('deals').style.display = 'none'; });
   Promise.all([Reading.all(), I.overview(), I.once('report_forecast_grade?select=isin,p_beat,beat')]).then(([R, ov, live]) => {
     const N = new Map((ov || []).map((r) => [r.isin, I.niceName(r.name, r.ticker)])); if (!R || !R.size) return; trading(R, (r) => N.get(r.isin) || r.ticker); right(R, live);
   }).catch((e) => console.error('radar-reading', e));

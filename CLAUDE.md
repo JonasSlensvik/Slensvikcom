@@ -33,6 +33,8 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   blue, never "cheap" or "buy"), **around it** (facts, no verdict). `Reading.strip / tone / mini / season`. **Any page that says something about a company takes it from
   here; a new measurement becomes part of an answer or a fact, never another verdict.** "This season" = `Reading.season` everywhere. Off every page since then: the long
   and short calls (conviction v4), v1 positioning, dark "accumulation / distribution", "worth" and "our value" (now *price tags to compare with*).
+- **Offers and mergers** (2026-12-28; ENEXT docs/reading.md → Deals): a share under an agreed deal follows the deal, so the reading says that first on every page, with a line from what the terms are worth to what the share
+  costs (`band` in `assets/reading.js`), and its next report has no colour (`report.code === 'deal'`). The radar lists every open deal (`#deals`, `Reading.deals`). The gap is "the wait, and the risk that it falls through", never an opportunity.
 - **Forward prices** (`assets/price-path.js`, 2026-12-28; ENEXT docs/nowcast.md → Forward prices): the past year in blue, what the futures market pays for each month ahead in amber, a month ago dashed.
   The oil, gas and fertiliser models stand on the amber line (drivers with `curve: true`), so the dossier shows it (`#mdPaths`), says "at what the futures market pays", and has "today's prices, held flat" as a
   scenario; a scenario then states each quarter's own price instead of scaling the path. World → Commodities shows the curves and Norges Bank's prices by year (`PricePath.years`). Never write "at today's prices" about these seven.
