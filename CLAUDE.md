@@ -52,8 +52,19 @@ backend architecture, scheduled jobs, DB access, and working agreements.
 - **Out in the world** (`assets/watch.js`, 2026-12-28; ENEXT docs/watch.md; Jonas: "less of an input required from me"). `api.world_cases` holds the engine's sentences (seen, means,
   worth, record); the pages only draw them. `Watch.tour` = the World page's first screen (cards beside the globe, which flies to each case until someone takes the wheel;
   `GLOBE.point` ties the line to the place; `SPOT` gives prices a place; `?static=1` stands still), `Watch.board` = company by company, `Watch.company` = the dossier's *Out in the
-  World* (`#secPhys`, first in *Around it*, beside the site map), `Watch.month` = what the past month's prices did to a set of profits. **Sliders come second everywhere**: the
+  World* (`#secPhys`, first in *Around it*; the sites are a folded list there, the map is at the top), `Watch.month` = what the past month's prices did to a set of profits. **Sliders come second everywhere**: the
   dossier's model and the portfolio open with the past month, "Try your own" is folded. Companies hit by the same thing share a card. Facts, never a verdict.
+- **A company at work** (`assets/operations.js`, `window.Operations`, 2026-12-29; ENEXT docs/operations.md; Jonas: "the price of salmon or aluminium hovering beautifully over a map of all the plants, ships are approaching … and of course
+  crucially: how all of this could eventually impact the share price"): the map at the top of the dossier, for every company `api.company_ops` has a document for (28: Hydro, the salmon farmers, the oil companies, Yara, Elkem, Norske Skog, the rig companies, the
+  airlines, nine shipping fleets). `#ops` sits between the header and `<main>`; the script moves the page's `.hero` into it. Without a document nothing changes. **Every word and number comes from the document; this file only draws.**
+  - **The sky is the price** (`aurora`, WebGL): the bright lower edge is the past year's price, green where it was rising over a month, red where it was falling; the buttons switch price. **The pillars** are what a site makes in a day at today's price. **The rings**
+    are honest: beating = we see it working, still = its own report says so, broken = it runs at a part. Never draw something as live that is only reported.
+  - **One camera** (`camera`, `fit`): the same sums place the land, the pillars and the wind (checked against `map.project`: 0.000 px). A scene names the sites it must show, and `fit` finds the view for any screen, clear of the panels. No cameras by hand. Sea level is
+    the ground (`setCenterClampedToGround(false)`), and `scenes[].world` puts it on MapLibre's globe, which turns two degrees a second until somebody takes it.
+  - **Only the clock moves things** (as on the World page): wind, ships, planes and pulses follow time, not frames. Dragging **the week** (`S.T`) moves the wind, the stops and the ships to that moment.
+  - The land: MapLibre GL 6.23.1 **from our own `assets/lib/`** (a module that loads its worker from the same site; BSD-3) over OpenFreeMap, Mapterhorn's terrain and NASA's night lights: free, no key, credited in `.ops-src`. A slow graphics card loses the mountains
+    by itself (`S.lite`, judged in the opening move). 404s from tiles.mapterhorn.com over open sea are normal. "Powered by Global Fishing Watch" stays under every fleet.
+  - QA: `?ops=lite` (no mountains, quick), `?ops=full` (never judged), `?static=1`; hooks in `window.__ops` (`go(scene)`, `visit({site})`, `S.T`). Headless needs `GL=1`.
 - `radar.html (formerly markedsradar.html)` — what the next reports are likely to bring, rebuilt around the reading 2026-12-28. Order: **Horizon** (orbital hero:
   ring = days to the report, size = an ordinary report day, colour = our forecast, small red dots = warning signs) → **The season** (`assets/radar-season.js`: every filed date to
   the season's end as a skyline, same colours; a row a day on phones; the five-week board folded under it) → **Five weeks ahead** (`api.report_radar` rows on a shared

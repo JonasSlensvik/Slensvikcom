@@ -11,9 +11,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
-<script src="assets/intel.js?v=20261228a"></script>
+<script src="assets/intel.js?v=20261229a"></script>
 <script src="assets/reading.js?v=20261228d"></script>
-<script src="assets/watch.js?v=20261228c"></script>
+<script src="assets/watch.js?v=20261229a"></script>
+<script src="assets/operations.js?v=20261229a"></script>
 <script src="assets/dossier-report.js?v=20261228a"></script>
 <script src="assets/price-path.js?v=20261228a"></script>
 <script src="assets/dossier-model.js?v=20261228d"></script>
@@ -214,18 +215,7 @@
   .tl-sig { margin-top:5px; display:flex; gap:5px; flex-wrap:wrap; }
 
   /* ── empty / pending states ── */
-  .phys { display: grid; gap: 12px; align-content: start; }
-  @media (min-width: 1100px) { .phys-two.both { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 34px; } .phys-two.both .phys-body { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 1099px) { .phys-two.both { display: grid; gap: 18px; } }
-  .phys-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-  .phys-k { border: 1px solid rgba(255,255,255,0.06); border-radius: 4px; padding: 8px 10px; }
-  .phys-k b { display: block; font-size: 18px; color: #e8eef7; font-weight: 500; }
-  .phys-k span { font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: #8a93a6; }
-  .phys-k.hot b { color: #f06060; }
-  .phys-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; }
-  @media (max-width: 760px) { .phys-body { grid-template-columns: 1fr; } }
-  .phys-map { width: 100%; height: 300px; background: rgba(255,255,255,0.015); border-radius: 4px; }
-  .phys-map circle:hover, .phys-map rect:hover { stroke: #fff; stroke-width: 1.2; }
+  details.phys { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; } details.phys summary { cursor: pointer; font-size: 12.5px; color: var(--text2); } details.phys summary:hover { color: var(--text1); } details.phys[open] summary { margin-bottom: 10px; }
   .phys-list { max-height: 300px; overflow-y: auto; font-size: 11px; }
   .phys-list table { width: 100%; border-collapse: collapse; }
   .phys-list td, .phys-list th { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.04); text-align: left; }
@@ -598,6 +588,9 @@
   </div>
 </header>
 
+<!-- THE COMPANY AT WORK: its sites, ships, weather and prices on one live map (assets/operations.js; api.company_ops, ENEXT docs/operations.md). Hidden for companies without one. -->
+<section class="ops" id="ops" hidden></section>
+
 <main>
 
   <!-- HERO -->
@@ -777,19 +770,15 @@
     </div>
   </div>
 
-  <!-- OUT IN THE WORLD: what open sources see around this company and what it means for it (assets/watch.js; ENEXT docs/watch.md), and where its sites are (T-62) -->
+  <!-- OUT IN THE WORLD: what open sources see around this company and what it means for it (assets/watch.js; ENEXT docs/watch.md), and its sites as a list; the map itself is at the top of the page (T-62, operations.js) -->
   <div class="sec" id="secPhys" style="display:none">
     <div class="panel">
       <div class="panel-head">
         <span class="panel-title"><span class="glyph">◈</span>Out in the World</span>
         <span class="panel-meta" id="physMeta">what open sources see around it, and what that means · <a href="world.html" style="color:var(--ice,#4fc3f7)">on the globe →</a></span>
       </div>
-      <div class="phys-two" id="physTwo"><div id="physCases" style="display:none"></div>
-      <div class="phys" id="physSites">
-        <div class="phys-kpis" id="physKpis"></div>
-        <div class="phys-body"><svg id="physMap" class="phys-map" role="img" aria-label="Map of the company's sites"></svg><div id="physList" class="phys-list"></div></div>
-        <div class="phys-src" id="physSrc"></div>
-      </div></div>
+      <div id="physCases" style="display:none"></div>
+      <details class="phys" id="physSites" style="display:none"><summary id="physSum">The sites as a list</summary><div id="physList" class="phys-list"></div><div class="phys-src" id="physSrc"></div></details>
     </div>
   </div>
 
@@ -1042,6 +1031,7 @@ Promise.all([safeGet(`ticker_intel?isin=eq.${Q}`), safeGet(`latest_price?isin=eq
   if (p != null) $('hPrice').textContent = fmtNum(p, p < 10 ? 3 : 2);
   if (ch != null) { $('hChg').textContent = `${fmtPct(ch)} · 1D`; $('hChg').className = 'hp-chg ' + (ch > 0 ? 'up' : ch < 0 ? 'down' : ''); }
 });
+const opsP = window.Operations ? Operations.render(ISIN, $('ops')).catch(e => { console.error('operations', e); return null; }) : Promise.resolve(null);
 INTEL.recent(ISIN);                          // ⌘K opens on the companies looked at last
 
 /* the report sections (assets/dossier-report.js) fetch on their own, in parallel; the price tape takes its report
@@ -1230,43 +1220,11 @@ $('hName').textContent  = name;
   ]);
   const A = assets || [], F = fleet || [], seenN = window.Watch ? await Watch.company(ISIN, $('physCases')).catch(() => 0) : 0;
   if (!A.length && !F.length && !seenN) return;
-  $('secPhys').style.display = ''; $('physCases').style.display = seenN ? '' : 'none';
-  if (!A.length && !F.length) { $('physSites').style.display = 'none'; return; }
-  $('physTwo').classList.toggle('both', !!seenN);
-  const farms = A.filter(a => a.kind === 'farm'), hatch = A.filter(a => a.kind === 'hatchery');
-  const sites = A.filter(a => a.kind !== 'farm' && a.kind !== 'hatchery');
-  const mtb = farms.reduce((t, a) => t + (+(a.ids || {}).mtb_t || 0), 0);
+  $('secPhys').style.display = ''; $('physCases').style.display = seenN ? '' : 'none'; if (!A.length && !F.length) return; $('physSites').style.display = '';
+  const farms = A.filter(a => a.kind === 'farm'), hatch = A.filter(a => a.kind === 'hatchery'), sites = A.filter(a => a.kind !== 'farm' && a.kind !== 'hatchery');
   const nearBy = new Map(); for (const h of haz || []) if (!nearBy.has(h.asset_id)) nearBy.set(h.asset_id, h);
-  const ships = (calls || []).filter(c => c.ship_class === 'cargo' || c.ship_class === 'tanker');
-  const n0 = (x) => Number(x).toLocaleString('en-GB', { maximumFractionDigits: 0 });
-  const k = [];
-  if (sites.length) k.push(['Sites', n0(sites.length), '']);
-  if (farms.length) k.push(['Sea farms', n0(farms.length), ''], ['Site MTB, summed', n0(mtb / 1000) + ' kt', ''], ['Smolt sites', n0(hatch.length), '']);
-  if (F.length) {
-    const st = (s) => F.filter(f => f.state === s).length;
-    k.push(['Aircraft seen', n0(F.length), ''], ['Flying now', n0(st('flying')), ''], ['Silent 2 days+', n0(F.filter(f => +f.silent_h >= 48).length), F.some(f => +f.silent_h >= 48) ? 'hot' : '']);
-  }
-  if (A.length) k.push(['Disasters near', n0(nearBy.size), nearBy.size ? 'hot' : ''], ['Ships at a site now', n0(ships.length), '']);
-  $('physKpis').innerHTML = k.map(([l, v, c]) => `<div class="phys-k ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
-  // the map: equirectangular with cos(lat) scaling around the points; farms trace the coast by themselves
-  const pts = A.concat(F.filter(f => f.lat != null).map(f => ({ name: f.reg, kind: 'aircraft', lat: +f.lat, lon: +f.lon, detail: `${f.type} · ${f.state}${f.near_name ? ' · ' + f.near_name : ''}` })));
-  const svg = $('physMap'), W = svg.clientWidth || 480, H = 300, pad = 14;
-  if (pts.length) {
-    const la = pts.map(p => +p.lat), lo = pts.map(p => +p.lon);
-    const mid = (Math.min(...la) + Math.max(...la)) / 2, cx = Math.cos(mid * Math.PI / 180);
-    const x0 = Math.min(...lo), x1 = Math.max(...lo), y0 = Math.min(...la), y1 = Math.max(...la);
-    const sc = Math.min((W - 2 * pad) / Math.max((x1 - x0) * cx, 0.5), (H - 2 * pad) / Math.max(y1 - y0, 0.5));
-    const ox = (W - (x1 - x0) * cx * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
-    const px = (p) => [ox + (+p.lon - x0) * cx * sc, H - oy - (+p.lat - y0) * sc];
-    const col = { farm: '#fa8072', hatchery: '#c98b7f', aircraft: '#e8eef7' };
-    const order = (p) => p.kind === 'farm' || p.kind === 'hatchery' ? 0 : p.kind === 'aircraft' ? 1 : 2;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = pts.slice().sort((a, b) => order(a) - order(b)).map(p => {
-      const [x, y] = px(p), t = `<title>${esc(p.name)} · ${esc(p.detail || p.kind)}</title>`;
-      if (order(p) === 2) return `<rect x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})" fill="${nearBy.has(p.asset_id) ? C.red : C.amber}" stroke="#0b111c">${t}</rect>`;
-      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.kind === 'aircraft' ? 2.6 : 2.2}" fill="${col[p.kind]}" fill-opacity="0.85">${t}</circle>`;
-    }).join('');
-  }
+  const ships = (calls || []).filter(c => c.ship_class === 'cargo' || c.ship_class === 'tanker'), n0 = (x) => Number(x).toLocaleString('en-GB', { maximumFractionDigits: 0 });
+  $('physSum').textContent = 'As a list: ' + [sites.length && `${n0(sites.length)} site${sites.length > 1 ? 's' : ''}`, farms.length && `${n0(farms.length)} farms at sea`, hatch.length && `${n0(hatch.length)} smolt sites`, F.length && `${n0(F.length)} aircraft`].filter(Boolean).join(', ');
   // the list: sites first (with what is near them), then the biggest farms, then the aircraft that went quiet
   const rows = [];
   for (const a of sites) { const h = nearBy.get(a.asset_id), sh = ships.filter(c => c.asset_id === a.asset_id).length;
@@ -1276,7 +1234,7 @@ $('hName').textContent  = name;
   for (const f of F.filter(f => +f.silent_h >= 48).sort((a, b) => b.silent_h - a.silent_h).slice(0, 15))
     rows.push(`<tr><td>${esc(f.reg)} <small>${esc(f.type)}</small><br><small>last seen near ${esc(f.near_name || '—')}</small></td><td>aircraft</td><td class="n" style="color:${C.amber}">silent ${n0(f.silent_h / 24)} d</td></tr>`);
   $('physList').innerHTML = rows.length ? `<table><tr><th>Asset</th><th>Kind</th><th style="text-align:right">Now</th></tr>${rows.join('')}</table>`
-    : '<div class="empty-note">NO FIXED SITES · AIRCRAFT ON THE MAP</div>';
+    : '<div class="empty-note">No fixed sites; its aircraft are on the map at the top.</div>';
   const src = [...new Set(A.map(a => a.source).filter(Boolean))];
   if (F.length) src.push('adsb.lol (open ADS-B)');
   if (sites.length) src.push('GDACS (disasters)', 'Kystverket AIS (ships at Norwegian sites)');

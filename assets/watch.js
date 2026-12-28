@@ -12,11 +12,11 @@
   const num = (v, dp = 0) => (+v < 0 ? '−' : '') + Math.abs(+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }), sg = (v, dp = 0) => (+v > 0 ? '+' : '') + num(v, dp);
   const UP = '#43e097', DOWN = '#f06060', GREY = '#a4adbf', ICE = '#4fc3f7', AMBER = '#f5a623', CARDS = 5, STAY = 9000;
   const KIND = { price: ['◈', 'prices'], outage: ['ϟ', 'outage'], gas: ['≋', 'gas'], well: ['⊤', 'exploration'], rig: ['⊤', 'rigs'], ship: ['▲', 'ships'], harvest: ['≈', 'well-boats'], heat: ['✹', 'heat from space'], quake: ['◎', 'earthquake'], storm: ['◉', 'storm'], hazard: ['△', 'disaster'],
-    rain: ['⋮', 'rain'], peril: ['△', 'weather warning'], lead: ['⧗', 'a lead on trial'], flights: ['↗', 'flights'], net: ['⌁', 'internet'] };
+    rain: ['⋮', 'rain'], peril: ['△', 'weather warning'], lead: ['⧗', 'a lead on trial'], flights: ['↗', 'flights'], net: ['⌁', 'internet'], ill: ['✚', 'disease'], farm: ['≈', 'farms'], fleet: ['▲', 'fleets'] };
   // things without a place of their own get the place that stands for them: [lon, lat, zoom]
   const SPOT = { 'European gas': [4.5, 52.2, 3.4], 'Brent oil': [1.6, 60.6, 3.2], salmon: [9, 64.6, 4.6], 'tanker freight': [56.4, 26.3, 2.8], 'the aluminium premium': [4.2, 51.9, 3.4], aluminium: [-.1, 51.5, 2.8], alumina: [-48.7, -1.5, 2.8], 'US gas': [-92.1, 30.2, 2.6], 'the dollar': [-74, 40.7, 2], 'the euro': [8.7, 50.1, 2.6],
     'Norwegian power': [7.4, 59.4, 5], tankers: [-94.6, 29.2, 2.6], cars: [122.3, 30.9, 2.6] };
-  const ZOOM = { quake: 2.6, storm: 2.4, hazard: 3, rain: 3, heat: 4, net: 2.6, peril: 6, flights: 5 };
+  const ZOOM = { ill: 6, fleet: 2.6, quake: 2.6, storm: 2.4, hazard: 3, rain: 3, heat: 4, net: 2.6, peril: 6, flights: 5 };
   const dm = (t, y) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Oslo' });
 
   const CSS = `
