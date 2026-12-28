@@ -19,7 +19,8 @@
 <script src="assets/dossier-model.js?v=20261228d"></script>
 <script src="assets/dossier-peers.js?v=20261227a"></script>
 <script src="assets/dossier-assume.js?v=20261227d"></script>
-<script src="assets/dossier-outlook.js?v=20261228d"></script>
+<script src="assets/report-lines.js?v=20261229a"></script>
+<script src="assets/dossier-outlook.js?v=20261229a"></script>
 <script src="assets/dossier-meet.js?v=20261228a"></script>
 <script src="assets/since-report.js?v=20261227e"></script>
 <script src="assets/playbooks.js?v=20261228b"></script>
@@ -2484,7 +2485,7 @@ function buildLikert(rt) {
     let g = `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.14)"/>`;
     P.forEach((p, i) => {
       const cx = L + slot * (i + 0.5), x = cx - bw / 2;
-      g += `<rect x="${x.toFixed(1)}" y="${Y(+p.revenue).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Y(0) - Y(+p.revenue)).toFixed(1)}" rx="2" fill="rgba(79,195,247,.22)"><title>${qLabel(p)} revenue ${fmtCompact(+p.revenue)}</title></rect>`;
+      g += `<rect x="${x.toFixed(1)}" y="${Math.min(Y(0), Y(+p.revenue)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.abs(Y(0) - Y(+p.revenue)).toFixed(1)}" rx="2" fill="rgba(79,195,247,.22)"><title>${qLabel(p)} revenue ${fmtCompact(+p.revenue)}</title></rect>`;
       if (p.ebitda != null) { const e = +p.ebitda, y0 = Math.min(Y(e), Y(0)), hh = Math.abs(Y(0) - Y(e));
         g += `<rect x="${(cx - bw * 0.3).toFixed(1)}" y="${y0.toFixed(1)}" width="${(bw * 0.6).toFixed(1)}" height="${hh.toFixed(1)}" rx="1.5" fill="${e >= 0 ? 'rgba(245,166,35,.8)' : 'rgba(240,96,96,.8)'}"><title>${qLabel(p)} EBITDA ${fmtCompact(e)} · margin ${pct(margin(e, p.revenue))}</title></rect>`; }
       if (p.net_income != null) g += `<line x1="${(cx - bw / 2).toFixed(1)}" x2="${(cx + bw / 2).toFixed(1)}" y1="${Y(+p.net_income).toFixed(1)}" y2="${Y(+p.net_income).toFixed(1)}" stroke="${+p.net_income >= 0 ? '#e8eef7' : 'var(--red)'}" stroke-width="2"><title>${qLabel(p)} net income ${fmtCompact(+p.net_income)}</title></line>`;
