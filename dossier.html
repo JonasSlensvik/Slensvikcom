@@ -19,8 +19,8 @@
 <script src="assets/dossier-model.js?v=20261228d"></script>
 <script src="assets/dossier-peers.js?v=20261227a"></script>
 <script src="assets/dossier-assume.js?v=20261227d"></script>
-<script src="assets/report-lines.js?v=20261229a"></script>
-<script src="assets/dossier-outlook.js?v=20261229a"></script>
+<script src="assets/report-lines.js?v=20261229b"></script>
+<script src="assets/dossier-outlook.js?v=20261229b"></script>
 <script src="assets/dossier-meet.js?v=20261228a"></script>
 <script src="assets/since-report.js?v=20261227e"></script>
 <script src="assets/playbooks.js?v=20261228b"></script>
@@ -2480,7 +2480,7 @@ function buildLikert(rt) {
     if (P.length < 3) return '';
     const W = 560, H = 120, L = 6, R = 6, T = 14, B = 18, n = P.length, slot = (W - L - R) / n, bw = Math.min(34, slot * 0.62);
     const vmax = Math.max(...P.map(p => Math.max(+p.revenue || 0, +p.ebitda || 0, +p.net_income || 0)));
-    const vmin = Math.min(0, ...P.map(p => Math.min(+p.ebitda || 0, +p.net_income || 0)));
+    const vmin = Math.min(0, ...P.map(p => Math.min(+p.revenue || 0, +p.ebitda || 0, +p.net_income || 0)));
     const Y = v => T + (1 - (v - vmin) / ((vmax - vmin) || 1)) * (H - T - B);
     let g = `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.14)"/>`;
     P.forEach((p, i) => {

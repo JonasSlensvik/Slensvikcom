@@ -27,9 +27,10 @@
   let styled = false; const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); };
 
   /* nine quarters and the coming one, each line on its own scale; last year's same quarter is the lighter one */
+  const qi = (s) => { const [q, y] = String(s).split(' '); return +y * 4 + +q[1]; };
   function mini(H, next, lab, ccy, came) {
-    const all = H.concat([[lab, next]]), W = 212, Ht = 46, v = all.map((h) => +h[1]), hi = Math.max(0, ...v), lo = Math.min(0, ...v), span = hi - lo || 1, Y = (x) => 2 + (1 - (x - lo) / span) * (Ht - 4), cw = W / 10, w = cw - 5, off = 10 - all.length;
-    return `<svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none" role="img" aria-label="Its last ${H.length} quarters and the next">` + all.map((h, k) => { const x = cw * (k + off) + 2.5, a = Y(Math.max(0, h[1])), b = Y(Math.min(0, h[1])), last = k === all.length - 1, ly = k === all.length - 5;
+    const end = qi(lab), all = H.filter((h) => end - qi(h[0]) <= 9 && end > qi(h[0])).concat([[lab, next]]), W = 212, Ht = 46, v = all.map((h) => +h[1]), hi = Math.max(0, ...v), lo = Math.min(0, ...v), span = hi - lo || 1, Y = (x) => 2 + (1 - (x - lo) / span) * (Ht - 4), cw = W / 10, w = cw - 5;
+    return `<svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none" role="img" aria-label="Its last ${all.length - 1} quarters and the next">` + all.map((h) => { const back = end - qi(h[0]), x = cw * (9 - back) + 2.5, a = Y(Math.max(0, h[1])), b = Y(Math.min(0, h[1])), last = !back, ly = back === 4;
       return `<g><title>${esc(h[0])}: ${ccy} ${num(h[1])} million${last && !came ? ', expected' : ''}</title><rect x="${x - 2.5}" y="0" width="${cw}" height="${Ht}" fill="transparent"/><rect x="${x}" y="${a.toFixed(1)}" width="${w}" height="${Math.max(1.5, b - a).toFixed(1)}" rx="2" fill="${last ? (came ? '#e8edf6' : 'url(#rlNext)') : ly ? '#4d8fbd' : '#27506f'}"${last && !came ? ' stroke="#4fc3f7" stroke-width="1" vector-effect="non-scaling-stroke"' : ''}/></g>`; }).join('') + `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.28)" vector-effect="non-scaling-stroke"/></svg>`;
   }
 
@@ -49,7 +50,7 @@
   function next(r, name) {
     const L = (r.lines || []).filter((z) => fin(z.v)), c = r.ccy || 'NOK', lab = `${r.period} ${r.fiscal_year}`, was = `${r.period} ${r.fiscal_year - 1}`, ly = L.reduce((t, z) => t + (+z.ly || 0), 0), end = L.reduce((t, z) => t + +z.v, 0), S = stairs(ly, L.map((z) => z.v - (+z.ly || 0)));
     const big = L.slice().sort((a, b) => Math.abs(b.v - (+b.ly || 0)) - Math.abs(a.v - (+a.ly || 0)))[0], d = big.v - (+big.ly || 0), g = ly > 0 ? 100 * (end / ly - 1) : null, M = esc(r.measure);
-    const lead = `For that to come true ${M} has to be <b>${mill(end, c)}</b>${fin(g) ? Math.abs(g) < 1.5 ? ', about the same as a year ago' : `, ${num(Math.abs(g))} % ${g > 0 ? 'more' : 'less'} than a year ago` : ''}. The biggest change is <b>${esc(big.name)}</b>: ${num(big.v)} million against ${num(+big.ly || 0)}.`;
+    const lead = `For that to come true ${M} has to be <b>${mill(end, c)}</b>${fin(g) && Math.abs(g) < 150 ? Math.abs(g) < 1.5 ? ', about the same as a year ago' : `, ${num(Math.abs(g))} % ${g > 0 ? 'more' : 'less'} than a year ago` : `, against ${num(ly)} a year ago`}. The biggest change is <b>${esc(big.name)}</b>: ${num(big.v)} million against ${num(+big.ly || 0)}.`;
     return `<p class="rl-p">${lead}</p><div class="rl-g"><div class="rl-r top"><div>Millions of ${esc({ NOK: 'kroner', USD: 'dollars', EUR: 'euros' }[c] || c)}</div><div>Nine quarters, and the next</div><div class="rl-v">We expect</div><div class="rl-v">A year ago</div><div>From ${was} to ${lab}</div></div>
       <div class="rl-r sum"><div class="rl-n">${was}</div><div class="rl-m"></div><div class="rl-v"></div><div class="rl-v dim rl-ly">${num(ly)}</div><div class="rl-c">${S.mark(ly)}</div></div>${rowsOf(L, (z) => +z.ly || 0, (z) => +z.v, S, c, lab, false)}
       <div class="rl-r sum end"><div class="rl-n">${lab}, expected</div><div class="rl-m"></div><div class="rl-v">${num(end)}</div><div class="rl-v dim rl-ly"></div><div class="rl-c">${S.mark(end)}</div></div></div>
