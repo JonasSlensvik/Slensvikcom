@@ -112,7 +112,7 @@
     const f = v.pb_fair, coe = f && f.coe / 100, g = f && f.g / 100, roe = f ? ntm / f.bvps : null;
     const fair = (k) => roe > g ? (roe - g) / (k - g) * f.bvps : null;
     const pb = f && fair(coe) != null ? { low: fair(coe + 0.01), mid: fair(coe), high: fair(coe - 0.01), roe, mult: (roe - g) / (coe - g) } : null;
-    // a cyclical (value.cycle, the tanker template): a year at the 2025–26 average rates × the sector's P/E, plus what the
+    // a cyclical (value.cycle, the tanker template): a year at a whole cycle's average rates × the sector's P/E, plus what the
     // horizon's quarters (what-ifs included) earn above that
     const c = v.cycle, pe = v.peers_pe;
     const excess = c && c.eps_q ? r.quarters.reduce((t, q, i) => t + (+q.eps + wi[i].eps - (+c.eps_q[qLab(q.fy, q.period)] || 0)), 0) : null;
@@ -222,7 +222,7 @@
     const v = r.value || {}, price = S.price != null ? S.price : v.price, rows = [];
     if (D.pb) rows.push({ label: 'Fair P/B from ROE', sub: `ROE ${num(100 * D.pb.roe, 1)}% · CoE ${num(v.pb_fair.coe, 1)} ± 1 · g ${num(v.pb_fair.g, 1)} → ${num(D.pb.mult, 2)}× book ${num(v.pb_fair.bvps, 0)}`, b: D.pb });
     const hz = (r.meta || {}).horizon || [];
-    if (D.cycle) rows.push({ label: 'At 2025–26 average rates', sub: `EPS ${num(v.cycle.eps_year, 2)} a year × ${num(v.peers_pe.p25, 1)}–${num(v.peers_pe.p75, 1)}× · + the boom ${D.cycle.excess >= 0 ? '+' : '−'}${num(Math.abs(D.cycle.excess), 0)} to ${esc(hz.slice(-1)[0] || 'the horizon')}`, b: D.cycle });
+    if (D.cycle) rows.push({ label: `At ${v.cycle.span || '2025–26'} average rates`, sub: `EPS ${num(v.cycle.eps_year, 2)} a year × ${num(v.peers_pe.p25, 1)}–${num(v.peers_pe.p75, 1)}× · + the boom ${D.cycle.excess >= 0 ? '+' : '−'}${num(Math.abs(D.cycle.excess), 0)} to ${esc(hz.slice(-1)[0] || 'the horizon')}`, b: D.cycle });
     if (D.own) rows.push({ label: 'Own P/E band', sub: `${v.own_band.n} quarter-ends · ${num(v.own_band.p25, 1)}–${num(v.own_band.p75, 1)}×`, b: D.own });
     if (D.peers) rows.push({ label: 'Sector forward P/E', sub: `${v.peers_pe.n} ${esc(v.peers_pe.sector)} peers · ${num(v.peers_pe.p25, 1)}–${num(v.peers_pe.p75, 1)}×${D.cycle ? ' · on peak-rate EPS' : ''}`, b: D.peers });
     // a guided dividend (value.dividend, the energy template): the cash the company says it pays, against today's price
@@ -297,7 +297,7 @@
      sliders. Every row shows next year's EPS and the value it gives; a click applies it to the whole section.
        priced goods (Hydro, salmon, oil and gas): the prices on the day the company last reported · last year's, quarter by quarter ·
          the product's 12-month low and high (inputs and currencies left at today's)
-       tankers: the booked quarter's rates for the whole horizon · an average year (the model's 2025–26 average) · 2025's own
+       tankers: the booked quarter's rates for the whole horizon · an average year (a whole cycle's, in today's money) · 2025's own
          reported rates, quarter by quarter (api.shipping_guidance)
        banks: two cuts, one more hike, loan losses at the bank's worst quarter on record (api.bank_metrics), the cuts and the losses
      A scenario's shift per quarter = its level ÷ the level the quarter carries − 1 (levelIn), so the seen part of a quarter stays. */
@@ -330,7 +330,7 @@
       const hold = set((c, d) => { const v = +(d.path || {})[labs[0]]; return fin(v) ? Q.map(() => v) : null; });
       if (hold) out.push({ id: 'hold', name: `${labs[0].slice(0, 2)}’s rates last all next year`, src: D.map((d) => `${cls(d)} ${usd(+(d.path || {})[labs[0]])}`).join(', ') + ' a day', shifts: hold });
       const av = set((c) => fin(avg[c]) ? Q.map(() => avg[c] / 1000) : null);
-      if (av) out.push({ id: 'avg', name: 'An average year from now on', src: names.map((c) => `${c} $${num(avg[c], 0)}`).join(', ') + ' a day, the 2025–26 average', shifts: av });
+      if (av) out.push({ id: 'avg', name: 'An average year from now on', src: names.map((c) => `${c} $${num(avg[c], 0)}`).join(', ') + ` a day, the average of ${((r.value || {}).cycle || {}).span || '2025–26'} in today’s money`, shifts: av });
       const h = await safeGet(`shipping_guidance?ticker=eq.${encodeURIComponent(r.ticker)}&reported_tce=not.is.null&select=segment,reported_q,reported_tce`) || [];
       const at = (c, p) => { const x = h.find((q) => q.segment === c && q.reported_q === `2025${p}`); return x ? +x.reported_tce / 1000 : null; };
       const y25 = set((c) => { const v = Q.map((q) => at(c, q.period)); return v.slice(1).every(fin) ? v.map((x) => x || 0) : null; });
@@ -374,7 +374,7 @@
     const L = SC.list; if (!L || !L.length) return '';
     const base = derived(r, whatIf(r, {}, 0)), price = S.price != null ? S.price : (r.value || {}).price, fy = base.years.slice(-1)[0]; if (!fy) return '';
     const path = onCurve(r) ? groups(r).filter((g) => g.ds[0].curve).slice(0, 2).map((g) => `${esc(g.label.replace(/ \(.*\)$/, ''))} ${fades(r, g)}`).join(', ') : '';
-    const rows = [{ id: null, name: (r.meta || {}).template === 'tankers' ? 'Our own path' : path ? 'The futures market’s prices' : 'Today’s prices', src: (r.meta || {}).template === 'tankers' ? 'rates fade halfway each quarter toward an average year' : path ? `${path}, from ${qLab(r.quarters[1].fy, r.quarters[1].period)} to ${qLab(r.quarters.slice(-1)[0].fy, r.quarters.slice(-1)[0].period)}` : 'held flat from here on', D: base }]
+    const rows = [{ id: null, name: (r.meta || {}).template === 'tankers' ? 'Our own path' : path ? 'The futures market’s prices' : 'Today’s prices', src: (r.meta || {}).template === 'tankers' ? 'rates go back toward an average year as fast as they have before' : path ? `${path}, from ${qLab(r.quarters[1].fy, r.quarters[1].period)} to ${qLab(r.quarters.slice(-1)[0].fy, r.quarters.slice(-1)[0].period)}` : 'held flat from here on', D: base }]
       .concat(L.map((s) => Object.assign({}, s, { D: derived(r, whatIf(r, s.shifts, s.extra || 0)) })));
     const E = rows.map((x) => x.D.years.slice(-1)[0].eps_w), con = fin(fy.consensus_eps) ? +fy.consensus_eps : null, all = E.concat(con != null ? [con] : [], [0]), lo = Math.min(...all), hi = Math.max(...all), X = (v) => ((v - lo) / (hi - lo || 1) * 100).toFixed(2);
     const vb0 = valueBand(rows[0].D), tag0 = vb0 ? vb0[1].mid : null;
@@ -481,7 +481,7 @@
     const r = row(); if (!r) return;
     const wi = whatIf(r), D = derived(r, wi), on = active(), price = S.price != null ? S.price : (r.value || {}).price;
     const fyN = D.years.slice(-1)[0], gapN = fyN ? vsPct(fyN.eps_w, fyN.consensus_eps) : null;
-    $('mdLede').innerHTML = fyN ? `${on ? 'With the moves below' : onCurve(r) ? 'At what the futures market pays for each month ahead,' : "At today's prices"} ${esc(window.INTEL.niceName((r.meta || {}).name || r.ticker, r.ticker))} earns <b>${num(fyN.eps_w, 2)}</b> a share in ${fyN.fy}` +
+    $('mdLede').innerHTML = fyN ? `${on ? 'With the moves below' : onCurve(r) ? 'At what the futures market pays for each month ahead,' : (r.meta || {}).template === 'tankers' ? (S.variant === 'futures' ? 'If today’s rates last,' : 'If rates go back to normal the way they have before,') : "At today's prices"} ${esc(window.INTEL.niceName((r.meta || {}).name || r.ticker, r.ticker))} earns <b>${num(fyN.eps_w, 2)}</b> a share in ${fyN.fy}` +
       `${fin(fyN.consensus_eps) ? `, ${gapN < 0 ? 'below' : 'above'} the analysts' ${num(fyN.consensus_eps, 2)} (${pctSpan(gapN)})` : ''}. ` +
       `${valueBand(D) ? `At ${TAG[valueBand(D)[0]] || 'its peers’ usual P/E'} that would cost ${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)} NOK; the share costs ${num(price, 2)}.` : ''}` : '';
     $('mdKpis').innerHTML = kpis(r, D);

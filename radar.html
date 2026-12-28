@@ -2475,7 +2475,7 @@ function drModel(md, isin) {
   const v = m.value || {}, h = (m.meta || {}).horizon || [];
   // the headline value, as on the dossier: a bank's fair P/B from ROE, a cyclical's average-rate value, else the own P/E band, else the sector's
   const vb = v.pb_fair && v.pb_fair.mid != null ? ['a fair price-to-book for its ROE', v.pb_fair]
-    : v.cycle ? ["the 2025–26 average rates at its sector's P/E, plus the boom's extra earnings,", v.cycle] : v.own ? ['its own P/E band', v.own]
+    : v.cycle ? ["a whole cycle's average rates at its sector's P/E, plus the boom's extra earnings,", v.cycle] : v.own ? ['its own P/E band', v.own]
     : v.peers ? ["its sector's forward P/E", v.peers] : null;
   return drNcStrip('', rows, 'EPS, NOK') +
     `<div class="note" style="margin-top:4px">Next twelve months' EPS ${f2((m.ntm || {}).eps)}${vb ? `; at ${vb[0]} that would cost ${Math.round(vb[1].low)}–${Math.round(vb[1].high)} NOK, and the share costs ${f2(v.price)}` : ''}. ` +
