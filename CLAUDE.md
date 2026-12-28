@@ -34,10 +34,12 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   here; a new measurement becomes part of an answer or a fact, never another verdict.** "This season" = `Reading.season` everywhere. Off every page since then: the long
   and short calls (conviction v4), v1 positioning, dark "accumulation / distribution", "worth" and "our value" (now *price tags to compare with*).
 - **The sky on the globe** (`assets/sky.js`, 2026-12-28; Jonas: "can I see the weather, satellite heat, etc on the globe?"): clouds, rain and heat on the graphics card (WebGL, one picture kept
-  until the view changes), the wind as moving streaks, drawn in world.js `draw()` after the night side and before the lanes, so names and ships stay on top. Pictures come straight from
+  until the view changes), the wind as moving streaks (a second WebGL canvas; ribbons that remember where on earth they have been), drawn in world.js `draw()` after the night side and before the lanes, so names and ships stay on top. Pictures come straight from
   Live Cloud Maps (CC0; **"Contains modified EUMETSAT data" must stay on the page**) and NASA GIBS; wind and heat from `api.globe_layers`. The globe itself draws the week's earthquakes
   and the wells. Buttons keep what a reader turned off (`localStorage['world.off']`); country colouring starts at *Nothing*, because it fought with the weather. No WebGL: the strongest
   hot spots by hand, no clouds or rain. **Headless checks need `GL=1`** with ENEXT `page_shots.py --keep` (plain headless Chrome has no WebGL). Hooks: `window.__sky`, `__globe`.
+  **Nothing on the globe may move by the picture, only by the clock, and what lies on the ground keeps its place on earth** (Jonas, 28 Dec: "every time I zoom in or move it the graphics accelerates":
+  the wind took a fixed step for every picture of a moving globe, and the lanes' dashes were counted from the edge of the visible line). Dragging follows the hand 1:1 at every zoom.
 - **Out in the world** (`assets/watch.js`, 2026-12-28; ENEXT docs/watch.md; Jonas: "less of an input required from me"). `api.world_cases` holds the engine's sentences (seen, means,
   worth, record); the pages only draw them. `Watch.tour` = the World page's first screen (cards beside the globe, which flies to each case until someone takes the wheel;
   `GLOBE.point` ties the line to the place; `SPOT` gives prices a place; `?static=1` stands still), `Watch.board` = company by company, `Watch.company` = the dossier's *Out in the

@@ -429,7 +429,8 @@
     let spinning = !REDUCE, lastTouch = 0, vx = 0, vy = 0;
     let feats = [], mesh = null, fill = () => null;
     let hoverKey = null, stars = null, starsFar = null;
-    let raf = 0, lastDraw = 0, inView = true;
+    let raf = 0, lastDraw = 0, inView = true, cost = 14, turn = 0;      // cost: ms a picture takes, averaged; turn: how far the idle spin has got up to speed
+    let laneAt = 0, drawnAt = 0;           // how far the beads have come along the lanes, in degrees
     let chokes = [], hazards = [], beacons = [], hots = [], assets = [], ships = [], planes = [], farms = [], quakes = [], wells = [], sky = null;
     const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true, farms: true, ships: true, planes: true, quakes: true, wells: true };
     const t0 = performance.now();
@@ -458,7 +459,8 @@
 
     function draw(now) {
       if (W < 50) return;
-      const s = (now - t0) / 1000;
+      const s = (now - t0) / 1000, gone = drawnAt ? clamp((now - drawnAt) / 1000, 0, 0.1) : 0;
+      drawnAt = Math.max(drawnAt, now);
       place();
       const [cx, cy] = proj.translate();
       ctx.clearRect(0, 0, W, H);
@@ -512,18 +514,38 @@
       }
       // the weather and the heat (assets/sky.js): over the land, under everything that has a name
       if (sky) sky.draw(ctx, { lon: -rot[0], lat: -rot[1], R, cx, cy, W, H, zoom }, now);
-      // lanes
+      // lanes: beads that travel at 16 px a second. A bead's place is kept in degrees along its lane, so turning or zooming the
+      // globe takes it along with the sea and never pushes it; zooming in, new beads fade in between the old ones
       if (over.lanes && zoom < 16) {
-        ctx.save();
-        ctx.globalAlpha = zoom > 6 ? clamp(1 - Math.log2(zoom / 6) / Math.log2(16 / 6), 0, 1) : 1;
-        ctx.setLineDash([1.6, 7.5]);
-        ctx.lineDashOffset = REDUCE ? 0 : -(s * 16) % 1000;
-        ctx.lineCap = 'round';
+        const deg = R * D2R, lev = Math.floor(Math.log2(deg / 7)), more = Math.log2(deg / 7) - lev, gap = 0.625 / Math.pow(2, lev);
+        if (!REDUCE) laneAt += gone * 16 / deg;
+        frameMatrix();
+        const M = FM, see = zoom > 6 ? clamp(1 - Math.log2(zoom / 6) / Math.log2(16 / 6), 0, 1) : 1, ink = {};
         for (const ln of LANES) {
-          const st = worstStatus(ln.via);
+          const st = worstStatus(ln.via), B = ln.vec || (ln.vec = beadLine(ln.pts)), two = ink[st] || (ink[st] = [[], []]);
+          let x0 = 0, y0 = 0, on0 = false;
+          for (let i = 0, k = 0; k < B.length; i++, k += 3) {
+            const x = M[3] + M[0] * B[k] + M[1] * B[k + 1] + M[2] * B[k + 2], y = M[7] + M[4] * B[k] + M[5] * B[k + 1] + M[6] * B[k + 2];
+            const on = M[8] * B[k] + M[9] * B[k + 1] + M[10] * B[k + 2] > 0.02 && x > -40 && x < W + 40 && y > -40 && y < H + 40;
+            if (i && on && on0) {
+              const len = Math.hypot(x - x0, y - y0) || 1, ux = 0.8 * (x - x0) / len, uy = 0.8 * (y - y0) / len, from = (i - 1) * LANE_STEP;
+              for (let j = Math.ceil((from - laneAt) / gap), d; (d = j * gap + laneAt - from) < LANE_STEP; j++) {
+                const f = d / LANE_STEP, px = x0 + (x - x0) * f, py = y0 + (y - y0) * f;
+                two[j & 1].push(px - ux, py - uy, px + ux, py + uy);
+              }
+            }
+            x0 = x; y0 = y; on0 = on;
+          }
+        }
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 1.3;
+        for (const st in ink) {
           ctx.strokeStyle = st === 'disrupted' ? 'rgba(240,96,96,0.62)' : st === 'surging' ? 'rgba(245,166,35,0.6)' : 'rgba(126,210,250,0.5)';
-          ctx.lineWidth = 1.3;
-          ctx.beginPath(); path({ type: 'LineString', coordinates: ln.pts }); ctx.stroke();
+          ink[st].forEach((L, odd) => {
+            ctx.globalAlpha = see * (odd ? more : 1);
+            ctx.beginPath();
+            for (let i = 0; i < L.length; i += 4) { ctx.moveTo(L[i], L[i + 1]); ctx.lineTo(L[i + 2], L[i + 3]); }
+            ctx.stroke();
+          });
         }
         ctx.restore();
       }
@@ -798,7 +820,17 @@
       const col = (ll) => { const q = r(ll), l = q[0] * D2R, f = q[1] * D2R; return [Math.cos(f) * Math.cos(l), Math.cos(f) * Math.sin(l), Math.sin(f)]; };
       const ex = col([0, 0]), ey = col([90, 0]), ez = col([0, 90]);   // where the axes go; orthographic: x' = y, y' = z
       const [tx, ty] = proj.translate(), k = proj.scale();
-      FM = [ex[1] * k, ey[1] * k, ez[1] * k, tx, -ex[2] * k, -ey[2] * k, -ez[2] * k, ty];
+      FM = [ex[1] * k, ey[1] * k, ez[1] * k, tx, -ex[2] * k, -ey[2] * k, -ez[2] * k, ty, ex[0], ey[0], ez[0]];     // the last three: towards the reader
+    }
+    const LANE_STEP = 0.5;
+    function beadLine(pts) {               // a lane as unit vectors, one every half degree along it
+      const out = []; let at = 0;          // at: how far into this leg the next one falls
+      for (let i = 1; i < pts.length; i++) {
+        const len = d3.geoDistance(pts[i - 1], pts[i]) / D2R, go = d3.geoInterpolate(pts[i - 1], pts[i]);
+        for (; at <= len; at += LANE_STEP) { const [l, f] = go(at / len), c = Math.cos(f * D2R); out.push(c * Math.cos(l * D2R), c * Math.sin(l * D2R), Math.sin(f * D2R)); }
+        at -= len;
+      }
+      return Float64Array.from(out);
     }
     function fastRings(g, rings, closed) {
       const [a0, a1, a2, tx, b0, b1, b2, ty] = FM;
@@ -953,10 +985,8 @@
       return ui.slice();
     }
     const coasting = () => (Math.abs(vx) + Math.abs(vy)) * R > 2.9;   // still gliding after a drag (> 0.05 px a frame)
-    function moving(now) {
-      return !!rotTo || !!anchor || Math.abs(zoomTo / zoom - 1) > 0.002 || coasting() ||
-             !!(drag && drag.moved) || pinch != null || (spinning && zoom < 1.3 && now - lastTouch > 3500);
-    }
+    const steered = () => !!rotTo || !!anchor || Math.abs(zoomTo / zoom - 1) > 0.002 || coasting() || !!(drag && drag.moved) || pinch != null;
+    const moving = (now) => steered() || (spinning && zoom < 1.3 && now - lastTouch > 3500);
     // Zooming in goes toward a point: the place under the cursor (or between two fingers) stays under it while the
     // zoom eases. Zooming out with the wheel or a button goes about the centre.
     let anchor = null;                     // { p: [lon, lat], px: [x, y] }
@@ -1000,29 +1030,36 @@
       return st;
     }
 
+    // Everything here goes by the clock, not by the picture, so the globe turns, glides and zooms at the same pace on a slow
+    // machine and a fast one. Thirty pictures a second do for beads and wind; while somebody steers it, sixty if they are cheap.
     function tick(now) {
       raf = requestAnimationFrame(tick);
-      if (now - lastDraw < 33) return;
-      const dt = Math.min(0.1, (now - (lastDraw || now)) / 1000);
+      if (now - lastDraw < (cost < 9 && steered() ? 15 : 31)) return;
+      const dt = Math.min(0.2, (now - (lastDraw || now)) / 1000), f = dt * 30;       // f: how many thirtieths of a second have passed
+      const share = (k) => 1 - Math.pow(1 - k, f);
       lastDraw = now;
       let zt = zoomTo;
+      const idle = spinning && zoom < 1.3 && now - lastTouch > 3500 && !rotTo && !drag && !coasting();
+      turn = idle ? turn + (1 - turn) * share(0.05) : 0;                 // the idle spin gets up to speed gently
       if (rotTo) {
         const d0 = rotTo[0] - rot[0], d1 = rotTo[1] - rot[1], left = Math.hypot(d0, d1);
         if (left * R < 17) { rot = rotTo.slice(); rotTo = null; }          // within ~0.3 px
         else {
-          const step = Math.min(0.12 * left, 25 / zoom);                     // never more than a slice of the view a frame
+          const step = Math.min(share(0.12) * left, 25 * f / zoom);          // never more than a slice of the view at a time
           rot[0] += (d0 / left) * step; rot[1] += (d1 / left) * step;
           zt = Math.min(zoomTo, Math.max(1, 40 / (left - step)));          // far to go: pull back first, dive in on arrival
         }
       } else if (coasting() && !(drag && drag.moved) && !pinch) {          // a fling glides on once the pointer lets go
-        const k = zoom < 2 ? 0.93 : 0.88;
-        rot[0] += vx; rot[1] = clamp(rot[1] + vy, -LAT, LAT); vx *= k; vy *= k;
-      } else if (spinning && zoom < 1.3 && now - lastTouch > 3500) {
-        rot[0] += 3.2 * dt;
+        const k = Math.pow(zoom < 2 ? 0.93 : 0.88, f);
+        rot[0] += vx * f; rot[1] = clamp(rot[1] + vy * f, -LAT, LAT); vx *= k; vy *= k;
+      } else if (idle) {
+        rot[0] += 3.2 * dt * turn;
       }
-      zoom = Math.abs(zt / zoom - 1) < 0.002 ? zt : Math.exp(Math.log(zoom) + (Math.log(zt) - Math.log(zoom)) * 0.2);
+      zoom = Math.abs(zt / zoom - 1) < 0.002 ? zt : Math.exp(Math.log(zoom) + (Math.log(zt) - Math.log(zoom)) * share(0.2));
       if (anchor) { if (!holdAnchor(anchor) || zoom === zoomTo) anchor = null; }
+      const t1 = performance.now();
       draw(now);
+      cost += (performance.now() - t1 - cost) * 0.08;
     }
     function start() {
       if (REDUCE || document.hidden || !inView) { draw(performance.now()); return; }
@@ -1134,8 +1171,8 @@
           const r0 = rot.slice();
           // zoomed in, the place you grabbed stays under the pointer (a map); at the whole globe, a spin
           if (!(zoom >= 2 && drag.p && holdAnchor({ p: drag.p, px: [e.clientX - r.left, e.clientY - r.top] }))) {
-            const k = 0.26 / zoom;
-            rot[0] += dx * k; rot[1] = clamp(rot[1] - dy * k, -LAT, LAT);
+            const k = 1 / (R * D2R);                                       // the middle of the globe follows the hand, on any screen, near the poles too
+            rot[0] += dx * k / Math.max(0.3, Math.cos(rot[1] * D2R)); rot[1] = clamp(rot[1] - dy * k, -LAT, LAT);
           }
           const tnow = performance.now(), per = 33 / Math.max(8, tnow - (drag.t || tnow - 33));   // per frame, not per event
           vx = clamp((rot[0] - r0[0]) * per * 0.5, -6, 6); vy = clamp((rot[1] - r0[1]) * per * 0.5, -6, 6);
