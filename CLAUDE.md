@@ -109,6 +109,10 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (kept in `localStorage['slv.model.key']` once typed). `optimiser.js` is ENEXT's `optimise.py` line for line: change both, then run
     `research/portfolio/same_answer.py`. QA with `?sample=1`; test hook `window.ModelBook`.
   - No login by design; Jonas confirmed on 27 Dec 2026 that portfolios stay open for now. The door says a portfolio is public.
+  - **Trades go in as today's shares** (2026-12-28): the page doesn't follow splits by itself. A trade from before a split is entered at today's price per share: 10 bought at
+    500, then split into five = 10 at 100 on the day of the trade and 40 at 100 on the ex-date, so dividends before it still count 10. A spin-off is a purchase of the new share
+    at its part of the cost (the old share's price is lowered by the same), a buy-out a sale at the price paid. The row's note says what really happened. Brokerage isn't counted.
+    A company that has left the exchange gets a line in `ISIN_MAP` with `gone:1`: a name, and no link to an empty dossier (`tkName`).
 - **The dossier in four chapters** (2026-12-28): the reading under the name (`#reading`), then *The next report*, *A normal year*, *Around it* and *The accounts*. The inline `CHAPTERS`
   after `</main>` puts the sections in order, writes the headings (class `chap`: `.ch` belongs to since-report.js) and keeps the link bar in step with the sections that
   show; modules no longer add links themselves. The section notes below are still right about what each one holds, not about the order; the Radar Book figure, v1's evidence, the

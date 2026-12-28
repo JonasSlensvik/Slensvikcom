@@ -708,7 +708,7 @@ input[type=range].wi-slider::-moz-range-thumb {
 .txn-ctx-exit { background: var(--red-dim);   color: var(--red); }
 .txn-since { font-family: var(--mono); font-size: 10.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .txn-since.up { color: var(--green); } .txn-since.dn { color: var(--red); }
-.txn-note { color: var(--text-dim); font-size: 11px; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.txn-note { color: var(--text-dim); font-size: 11px; font-style: italic; flex: 1 1 240px; min-width: 0; line-height: 1.45; }
 .txn-row { flex-wrap: wrap; }
 
 /* ═══ Reduced motion: kill every always-on animation ═══════════════════════ */
@@ -1279,7 +1279,9 @@ const PERIODS = ['5D','1M','3M','6M','1Y','ALL'];
 const HIST_DAYS = 1100;   // price-history fetch window (3y — powers 1Y/ALL views)
 
 // ── ISIN lookup (subset — full map on markedsradar) ───────────────────────
-const ISIN_MAP = {'NO0010859580':{t:'ABS'},'SE0015193412':{t:'AKOBO'},'NO0003021909':{t:'ABG'},'NO0010715394':{t:'ABL'},'NO0010840515':{t:'ACR'},'NO0003078107':{t:'AFG'},'NO0003572802':{t:'AFK'},'NO0010215684':{t:'AKAST'},'NO0010886625':{t:'AKBM'},'NO0010234552':{t:'AKER'},'NO0010921232':{t:'AKH'},'NO0010345853':{t:'AKRBP'},'NO0010716582':{t:'AKSO'},'NO0003097503':{t:'AKVA'},'BMG0451H2087':{t:'ARCH'},'NO0013464750':{t:'ASA'},'NO0004822503':{t:'ATEA'},'NO0010073489':{t:'AUSS'},'BMG0670A1099':{t:'AUTO'},'NO0010633951':{t:'B2I'},'FO0000000179':{t:'BAKKA'},'NO0010890965':{t:'BEWI'},'NO0010379266':{t:'BNOR'},'NO0003110603':{t:'BONHR'},'NO0010360266':{t:'BOUV'},'NO0010657505':{t:'BRG'},'BMG0702P1086':{t:'BWE'},'SGXZ69436764':{t:'BWLPG'},'BMG1738J1247':{t:'BWO'},'NO0010923121':{t:'CAPSL'},'NO0013219535':{t:'CAVEN'},'NO0010876642':{t:'CLOUD'},'BE0003816338':{t:'CMBTO'},'SE0014731154':{t:'CONTX'},'NO0013647693':{t:'DFENS'},'NO0010161896':{t:'DNB'},'NO0003921009':{t:'DNO'},'NO0012851874':{t:'DOFG'},'NO0010263023':{t:'EIOF'},'NO0010722283':{t:'ELABS'},'NO0010816093':{t:'ELK'},'NO0010815673':{t:'ELMRA'},'NO0011002586':{t:'ELO'},'NO0010358484':{t:'EMGS'},'NO0012555459':{t:'ENDUR'},'NO0010716418':{t:'ENTRA'},'NO0010735343':{t:'EPR'},'NO0010096985':{t:'EQNR'},'NO0010708605':{t:'EQVA'},'CY0200352116':{t:'FRO'},'NO0010748866':{t:'GENT'},'NO0010582521':{t:'GJF'},'NO0010365521':{t:'GSF'},'SGXZ53070850':{t:'HAFNI'},'NO0011082075':{t:'HAUTO'},'NO0010029804':{t:'HELG'},'NO0003067902':{t:'HEX'},'NO0010904923':{t:'HPUR'},'BMG4660A1036':{t:'HSHP'},'NO0010892359':{t:'HYPRO'},'NO0013536078':{t:'IDEX'},'NO0001118':{t:'ITERA'},'BMG5137R1088':{t:'JIN'},'NO0010833262':{t:'KCC'},'NO0010743545':{t:'KID'},'NO0003079709':{t:'KIT'},'NO0003033102':{t:'KOA'},'NO0013536151':{t:'KOG'},'NO0010894231':{t:'LINK'},'NO0003096208':{t:'LSG'},'NO0010159684':{t:'MEDI'},'NO0010187032':{t:'MGN'},'NO0006390301':{t:'MING'},'NO0003054108':{t:'MOWI'},'NO0010791353':{t:'MPCC'},'NO0010734338':{t:'MULTI'},'DK0060520450':{t:'NAPA'},'NO0010205966':{t:'NAVA'},'NO0010081235':{t:'NEL'},'NO0005052605':{t:'NHY'},'NO0003049405':{t:'NKR'},'NO0003055501':{t:'NOD'},'NO0010856511':{t:'NORBT'},'NO0003399909':{t:'ODF'},'BMG671801022':{t:'ODL'},'MHY641771016':{t:'OET'},'NO0010816895':{t:'OKEA'},'NO0003733800':{t:'ORK'},'NO0010708910':{t:'ZAL'},'NO0010213936':{t:'ZAP'},'NO0012470089':{t:'TOM'},'NO0003053308':{t:'SCANA'},'NO0010715139':{t:'SCATC'},'NO0003053605':{t:'STB'},'NO0010098247':{t:'STRO'},'LU0075646355':{t:'SUBC'},'NO0003078800':{t:'TGS'},'NO0003096208':{t:'LSG'},'NO0011202772':{t:'VAR'},'NO0005806802':{t:'VEI'},'NO0010736879':{t:'VEND'},'NO0010571680':{t:'WAWI'},'NO0010208051':{t:'YAR'},'NO0010713936':{t:'ZAP'}};
+const ISIN_MAP = {'NO0010859580':{t:'ABS'},'SE0015193412':{t:'AKOBO'},'NO0003021909':{t:'ABG'},'NO0010715394':{t:'ABL'},'NO0010840515':{t:'ACR'},'NO0003078107':{t:'AFG'},'NO0003572802':{t:'AFK'},'NO0010215684':{t:'AKAST'},'NO0010886625':{t:'AKBM'},'NO0010234552':{t:'AKER'},'NO0010921232':{t:'AKH'},'NO0010345853':{t:'AKRBP'},'NO0010716582':{t:'AKSO'},'NO0003097503':{t:'AKVA'},'BMG0451H2087':{t:'ARCH'},'NO0013464750':{t:'ASA'},'NO0004822503':{t:'ATEA'},'NO0010073489':{t:'AUSS'},'BMG0670A1099':{t:'AUTO'},'NO0010633951':{t:'B2I'},'FO0000000179':{t:'BAKKA'},'NO0010890965':{t:'BEWI'},'NO0010379266':{t:'BNOR'},'NO0003110603':{t:'BONHR'},'NO0010360266':{t:'BOUV'},'NO0010657505':{t:'BRG'},'BMG0702P1086':{t:'BWE'},'SGXZ69436764':{t:'BWLPG'},'BMG1738J1247':{t:'BWO'},'NO0010923121':{t:'CAPSL'},'NO0013219535':{t:'CAVEN'},'NO0010876642':{t:'CLOUD'},'BE0003816338':{t:'CMBTO'},'SE0014731154':{t:'CONTX'},'NO0013647693':{t:'DFENS'},'NO0010161896':{t:'DNB'},'NO0003921009':{t:'DNO'},'NO0012851874':{t:'DOFG'},'NO0010263023':{t:'EIOF'},'NO0010722283':{t:'ELABS'},'NO0010816093':{t:'ELK'},'NO0010815673':{t:'ELMRA'},'NO0011002586':{t:'ELO'},'NO0010358484':{t:'EMGS'},'NO0012555459':{t:'ENDUR'},'NO0010716418':{t:'ENTRA'},'NO0010735343':{t:'EPR'},'NO0010096985':{t:'EQNR'},'NO0010708605':{t:'EQVA'},'CY0200352116':{t:'FRO'},'NO0010748866':{t:'GENT'},'NO0010582521':{t:'GJF'},'NO0010365521':{t:'GSF'},'SGXZ53070850':{t:'HAFNI'},'NO0011082075':{t:'HAUTO'},'NO0010029804':{t:'HELG'},'NO0003067902':{t:'HEX'},'NO0010904923':{t:'HPUR'},'BMG4660A1036':{t:'HSHP'},'NO0010892359':{t:'HYPRO'},'NO0013536078':{t:'IDEX'},'NO0001118':{t:'ITERA'},'BMG5137R1088':{t:'JIN'},'NO0010833262':{t:'KCC'},'NO0010743545':{t:'KID'},'NO0003079709':{t:'KIT'},'NO0003033102':{t:'KOA'},'NO0013536151':{t:'KOG'},'NO0010894231':{t:'LINK'},'NO0003096208':{t:'LSG'},'NO0010159684':{t:'MEDI'},'NO0010187032':{t:'MGN'},'NO0006390301':{t:'MING'},'NO0003054108':{t:'MOWI'},'NO0010791353':{t:'MPCC'},'NO0010734338':{t:'MULTI'},'DK0060520450':{t:'NAPA'},'NO0010205966':{t:'NAVA'},'NO0010081235':{t:'NEL'},'NO0005052605':{t:'NHY'},'NO0003049405':{t:'NKR'},'NO0003055501':{t:'NOD'},'NO0010856511':{t:'NORBT'},'NO0003399909':{t:'ODF'},'BMG671801022':{t:'ODL'},'MHY641771016':{t:'OET'},'NO0010816895':{t:'OKEA'},'NO0003733800':{t:'ORK'},'NO0010708910':{t:'ZAL'},'NO0010213936':{t:'ZAP'},'NO0012470089':{t:'TOM'},'NO0003053308':{t:'SCANA'},'NO0010715139':{t:'SCATC'},'NO0003053605':{t:'STB'},'NO0010098247':{t:'STRO'},'LU0075646355':{t:'SUBC'},'NO0003078800':{t:'TGS'},'NO0003096208':{t:'LSG'},'NO0011202772':{t:'VAR'},'NO0005806802':{t:'VEI'},'NO0010736879':{t:'VEND'},'NO0010571680':{t:'WAWI'},'NO0010208051':{t:'YAR'},'NO0010713936':{t:'ZAP'},
+  // off the exchange, so not in api.instruments: old trades still need a name, and there is no dossier to link to
+  'NO0010890304':{t:'ACC',gone:1},'NO0010808892':{t:'CRAYN',gone:1}};
 const TICKER_TO_ISIN = Object.fromEntries(Object.entries(ISIN_MAP).map(([k,v])=>[v.t, k]));
 const resolveIsin = q => {
   q = q.trim().toUpperCase();
@@ -1287,6 +1289,7 @@ const resolveIsin = q => {
   return fullTickerToIsin[q] || TICKER_TO_ISIN[q] || q;
 };
 const ticker = isin => instrumentsMap[isin]?.ticker || (ISIN_MAP[isin] || {}).t || isin.slice(-6);
+const tkName = (isin, tk) => (ISIN_MAP[isin] || {}).gone ? escapeHtml(tk) : INTEL.tkLink(isin, tk);
 
 const fmtNOK = v => v == null ? '—' : (v < 0 ? '−' : '') + 'NOK ' + Math.abs(v).toLocaleString('en-GB', { maximumFractionDigits: 0 });
 const fmtPct = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%';
@@ -1676,7 +1679,7 @@ function closedTradeRowHtml(t) {
         ? `<span class="badge badge-dim" title="Tagged to ${t.signalEntryDate} but no matching conviction_entries row found">◈ ${t.signalEntryDate}</span>`
         : '<span class="badge badge-dim">—</span>');
   return `<tr>
-    <td>${INTEL.tkLink(t.isin, tk)}</td>
+    <td>${tkName(t.isin, tk)}</td>
     <td style="color:var(--text-dim)">${dt}</td>
     <td class="r">${fmtNum(t.qty, t.qty % 1 === 0 ? 0 : 4)}</td>
     <td class="r">${fmtNum(t.avgCostBasis)}</td>
@@ -5088,7 +5091,7 @@ function renderTransactionLog() {
     return `<div class="txn-row">
       ${typeEl}
       <span class="txn-ctx ${TAG_CLS[tag]}">${tag}</span>
-      <span style="font-family:var(--mono);font-size:12px;color:var(--text-bright);min-width:48px">${INTEL.tkLink(t.isin, tk)}</span>
+      <span style="font-family:var(--mono);font-size:12px;color:var(--text-bright);min-width:48px">${tkName(t.isin, tk)}</span>
       <span style="color:var(--text-dim)">${fmtNum(qty, qty % 1 === 0 ? 0 : 4)} sh @ ${fmtNum(px)}</span>
       <span style="color:var(--text-dim)">= ${fmtNOK(notional)}</span>
       ${sinceEl}
