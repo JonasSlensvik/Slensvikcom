@@ -13,9 +13,10 @@
 <script src="assets/intel.js?v=20261228a"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/watch.js?v=20261228b" defer></script>
+<script src="assets/watch.js?v=20261228c" defer></script>
 <script src="assets/sky.js?v=20261228b" defer></script>
-<script src="assets/world.js?v=20261228c" defer></script>
+<script src="assets/price-path.js?v=20261228a" defer></script>
+<script src="assets/world.js?v=20261228d" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -755,10 +756,13 @@ table.ht { width: 100%; border-collapse: collapse; }
   <section class="sec" id="commodities">
     <div class="sec-title">
       <h2><span class="g">◈</span>Commodities &amp; volatility</h2>
-      <p>Front-month futures (Yahoo), LME official aluminium (Westmetall) and implied-volatility gauges; the percentile
-        places today's level inside five years of history.</p>
+      <p>The tiles follow the nearest futures contract (Yahoo), whose price also changes when it moves on to the next month; LME official aluminium
+        (Westmetall) and implied-volatility gauges. Below them, what the market pays for delivery in the months and years ahead: the prices our company models stand on.</p>
     </div>
     <div class="tiles" id="cmdTiles"></div>
+    <h3 class="muted" style="font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;margin:22px 0 10px">What the market pays for the months ahead</h3>
+    <div id="cmdPaths"></div><div id="cmdPathKey"></div>
+    <div id="cmdYears"></div>
     <h3 class="muted" style="font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;margin:22px 0 10px">Implied volatility</h3>
     <div class="tiles" id="volTiles"></div>
   </section>

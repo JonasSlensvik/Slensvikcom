@@ -33,6 +33,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   blue, never "cheap" or "buy"), **around it** (facts, no verdict). `Reading.strip / tone / mini / season`. **Any page that says something about a company takes it from
   here; a new measurement becomes part of an answer or a fact, never another verdict.** "This season" = `Reading.season` everywhere. Off every page since then: the long
   and short calls (conviction v4), v1 positioning, dark "accumulation / distribution", "worth" and "our value" (now *price tags to compare with*).
+- **Forward prices** (`assets/price-path.js`, 2026-12-28; ENEXT docs/nowcast.md → Forward prices): the past year in blue, what the futures market pays for each month ahead in amber, a month ago dashed.
+  The oil, gas and fertiliser models stand on the amber line (drivers with `curve: true`), so the dossier shows it (`#mdPaths`), says "at what the futures market pays", and has "today's prices, held flat" as a
+  scenario; a scenario then states each quarter's own price instead of scaling the path. World → Commodities shows the curves and Norges Bank's prices by year (`PricePath.years`). Never write "at today's prices" about these seven.
 - **The sky on the globe** (`assets/sky.js`, 2026-12-28; Jonas: "can I see the weather, satellite heat, etc on the globe?"): clouds, rain and heat on the graphics card (WebGL, one picture kept
   until the view changes), the wind as moving streaks (a second WebGL canvas; ribbons that remember where on earth they have been), drawn in world.js `draw()` after the night side and before the lanes, so names and ships stay on top. Pictures come straight from
   Live Cloud Maps (CC0; **"Contains modified EUMETSAT data" must stay on the page**) and NASA GIBS; wind and heat from `api.globe_layers`. The globe itself draws the week's earthquakes

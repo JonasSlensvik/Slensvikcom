@@ -2162,6 +2162,10 @@
     const cmd = S.boardList.filter((r) => (r.asset_class === 'commodity' && (r.source === 'yahoo' || r.series_id === 'cmd.lme_al'))
       || r.asset_class === 'shipping');
     $('#cmdTiles').innerHTML = cmd.map((r) => tile(r, { chgKey: 'chg_1d', extra: (x) => `${esc(chg(x, x.chg_1m))} 1M` })).join('');
+    if (window.PricePath && !renderCommodities.paths) {          // the futures curves, once: they change twice a day
+      renderCommodities.paths = true; $('#cmdPathKey').innerHTML = PricePath.KEY();
+      PricePath.draw($('#cmdPaths'), ['cmd.brent', 'cmd.ttf', 'cmd.natgas', 'cmd.copper'].map((sid) => ({ sid })), { until: new Date(Date.now() + 750 * 864e5).toISOString().slice(0, 10) }).then((n) => { $('#cmdPathKey').hidden = !n; }); PricePath.years($('#cmdYears'));
+    }
     const vol = S.boardList.filter((r) => r.asset_class === 'vol');
     $('#volTiles').innerHTML = vol.map((r) => tile(r, { chgKey: 'chg_1d',
       extra: (x) => (isNum(x.pctile_5y) ? `${fmt(x.pctile_5y * 100, 0)}th pct 5y` : '') })).join('');

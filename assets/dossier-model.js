@@ -79,6 +79,9 @@
   const knownIn = (d, lab) => d.known && fin(d.known[lab]) ? +d.known[lab] : 0;
   const levelIn = (r, d, lab) => { const p = (d.path || {})[lab]; return fin(p) && ((r.meta || {}).template === 'tankers' || knownIn(d, lab) < 0.05) ? +p : +d.latest; };
 
+  // the oil, gas and fertiliser models carry what the futures market pays for each month ahead, not today's price (ENEXT worldintel/curves.py)
+  const onCurve = (r) => Object.values(r.drivers || {}).some((d) => d.curve);
+
   /* ── what-ifs: Δ EBITDA and EPS per forward quarter. A shift is one number for every quarter (a slider) or one per quarter
      (a scenario); `extra` = MNOK added to each quarter's profit outside the drivers (a bank's losses in a scenario) ── */
   function whatIf(r, shifts = S.shifts, extra = shifts === S.shifts ? S.extra : 0) {
@@ -285,7 +288,7 @@
   /* ── drivers and what-ifs ── */
   // +10 % (a rate +0.25 pp) on the average forward quarter, MNOK; and "397 → 119" for a driver whose path moves by itself
   const per10 = (r, g) => { const Q = r.quarters.slice(1); return Q.reduce((t, q) => t + g.ds.reduce((a, d) => a + (+d.sens) * (g.pp ? g.step : levelIn(r, d, qLab(q.fy, q.period)) * g.step), 0), 0) / Math.max(1, Q.length); };
-  const fades = (r, g) => { if ((r.meta || {}).template !== 'tankers' || r.quarters.length < 3) return ''; const L = r.quarters.slice(1).map((q) => levelIn(r, g.ds[0], qLab(q.fy, q.period))); return `${((g.ds[0].items || [{}])[0].segment || '')} ${num(L[0], 0)} → ${num(L[L.length - 1], 0)}`; };
+  const fades = (r, g) => { const tk = (r.meta || {}).template === 'tankers'; if (!(tk || g.ds[0].curve) || r.quarters.length < 3) return ''; const L = r.quarters.slice(1).map((q) => levelIn(r, g.ds[0], qLab(q.fy, q.period))), dp = L[0] < 20 ? 2 : 0; return `${tk ? ((g.ds[0].items || [{}])[0].segment || '') + ' ' : ''}${num(L[0], dp)} → ${num(L[L.length - 1], dp)}`; };
   // what the slider stands on when a scenario has set the classes one by one: their average move
   const shiftOf = (g) => { const own = g.ds.map((d) => S.shifts['d:' + d.k]).filter((v) => v != null); return own.length ? own[0].map((_, i) => own.reduce((t, v) => t + v[i], 0) / own.length) : S.shifts[g.key] || 0; };
 
@@ -345,11 +348,16 @@
     // a level in the model's terms: a calibrated driver sits a fixed mark-up above its series
     const model = (d, x) => { const now = lev(d, today); return x == null || now == null ? null : d.calibrate ? +d.latest + (x - now) : x * (+d.latest / now); };
     // `season` = the scenario states the quarter's own level; otherwise it scales whatever path the quarter has (salmon's season stays)
-    const make = (f, pickG, season) => { const sh = {}, txt = []; for (const g of G) { if (pickG && !pickG(g)) continue; const d = g.ds[0], v = Q.map((q, i) => { const x = model(d, f(d, q, i)); return x == null ? 0 : x / (season ? levelIn(r, d, labs[i]) : +d.latest) - 1; });
+    const cv = onCurve(r), make = (f, pickG, own) => { const season = own || cv, sh = {}, txt = []; for (const g of G) { if (pickG && !pickG(g)) continue; const d = g.ds[0], v = Q.map((q, i) => { const x = model(d, f(d, q, i)); return x == null ? 0 : x / (season ? levelIn(r, d, labs[i]) : +d.latest) - 1; });
       if (v.some((x) => Math.abs(x) > 0.004)) { sh[g.key] = v; const k = v.length > 1 ? 1 : 0; txt.push([g, season ? levelIn(r, d, labs[k]) * (1 + v[k]) : +d.latest * (1 + v[k])]); } } return { sh, txt }; };
     const say = (t) => t.slice(0, 4).map(([g, x]) => `${esc(g.label.replace(/ \+ mark-up$/, '').replace(/ \(.*\)$/, ''))} ${num(x, x < 20 ? 2 : 0)}`).join(', ');
     const last = (rep || []).filter((x) => x.report_session && x.report_session < today).slice(-1)[0];
-    if (last) { const m = make((d) => lev(d, last.report_session)); if (Object.keys(m.sh).length) out.push({ id: 'rep', name: `Prices when it last reported, ${dLabel(last.report_session)}`, src: say(m.txt), shifts: m.sh }); }
+    if (cv) {                                                      // the base is the futures curve, so "today's price, held flat" is a scenario like the others
+      const m = make((d) => lev(d, today)); if (Object.keys(m.sh).length) out.push({ id: 'flat', name: 'Today’s prices, held flat', src: say(m.txt), shifts: m.sh });
+      const sh = {}, txt = []; for (const g of G) { const d = g.ds[0], v = d.rep && Q.map((q, i) => fin(d.rep[labs[i]]) ? d.rep[labs[i]] / levelIn(r, d, labs[i]) - 1 : 0); if (!v || !v.some((x) => Math.abs(x) > .004)) continue; sh[g.key] = v; const L = Q.map((q, i) => d.rep[labs[i]]).slice(1); txt.push(`${esc(g.label.replace(/ \(.*\)$/, ''))} ${num(L[0], L[0] < 20 ? 2 : 0)} → ${num(L[L.length - 1], L[0] < 20 ? 2 : 0)}`); }
+      const on = G.map((g) => g.ds[0].rep_date).filter(Boolean)[0]; if (Object.keys(sh).length) out.push({ id: 'rep', name: `What the market paid when it last reported, ${dLabel(on)}`, src: txt.join(', '), shifts: sh });
+    }
+    if (last && !cv) { const m = make((d) => lev(d, last.report_session)); if (Object.keys(m.sh).length) out.push({ id: 'rep', name: `Prices when it last reported, ${dLabel(last.report_session)}`, src: say(m.txt), shifts: m.sh }); }
     const ly = make((d, q) => { const [a, b] = QS[q.period] || []; return a ? avgIn(d, `${q.fy - 1}-${a}`, `${q.fy - 1}-${b}`) : null; }, null, true);
     if (Object.keys(ly.sh).length) out.push({ id: 'ly', name: 'Last year’s prices, quarter by quarter', src: `${labs[1] || labs[0]} at ${say(ly.txt)}`, shifts: ly.sh });
     // the product's own price at its extremes: what earns the money, not the inputs or the currencies
@@ -365,7 +373,8 @@
   function scenarioTable(r) {
     const L = SC.list; if (!L || !L.length) return '';
     const base = derived(r, whatIf(r, {}, 0)), price = S.price != null ? S.price : (r.value || {}).price, fy = base.years.slice(-1)[0]; if (!fy) return '';
-    const rows = [{ id: null, name: (r.meta || {}).template === 'tankers' ? 'Our own path' : 'Today’s prices', src: (r.meta || {}).template === 'tankers' ? 'rates fade halfway each quarter toward an average year' : 'held flat from here on', D: base }]
+    const path = onCurve(r) ? groups(r).filter((g) => g.ds[0].curve).slice(0, 2).map((g) => `${esc(g.label.replace(/ \(.*\)$/, ''))} ${fades(r, g)}`).join(', ') : '';
+    const rows = [{ id: null, name: (r.meta || {}).template === 'tankers' ? 'Our own path' : path ? 'The futures market’s prices' : 'Today’s prices', src: (r.meta || {}).template === 'tankers' ? 'rates fade halfway each quarter toward an average year' : path ? `${path}, from ${qLab(r.quarters[1].fy, r.quarters[1].period)} to ${qLab(r.quarters.slice(-1)[0].fy, r.quarters.slice(-1)[0].period)}` : 'held flat from here on', D: base }]
       .concat(L.map((s) => Object.assign({}, s, { D: derived(r, whatIf(r, s.shifts, s.extra || 0)) })));
     const E = rows.map((x) => x.D.years.slice(-1)[0].eps_w), con = fin(fy.consensus_eps) ? +fy.consensus_eps : null, all = E.concat(con != null ? [con] : [], [0]), lo = Math.min(...all), hi = Math.max(...all), X = (v) => ((v - lo) / (hi - lo || 1) * 100).toFixed(2);
     const vb0 = valueBand(rows[0].D), tag0 = vb0 ? vb0[1].mid : null;
@@ -378,7 +387,7 @@
   /* what the past month's prices did to next year's profit, before anyone touches a slider: the engine's own case (assets/watch.js, api.world_cases) */
   async function drawMonth() {
     const el = $('mdMonth'), W = window.Watch; if (!el || !W) return; const c = (await W.all().catch(() => [])).find((x) => x.isin === S.isin && x.kind === 'price'); if (!c || !$('mdMonth')) return; const P = ((c.facts || {}).parts || []).filter((p) => Math.abs(p.eff) >= .1); W.style();
-    $('mdMonth').innerHTML = `<div class="rp-sub-h">What the past month did</div><p>${esc(c.seen)} ${esc(c.means || '')} ${esc(c.worth || '')}</p>${W.bars(P.map((p) => ({ label: p.label, chg: p.pp ? `${sgn(p.chg, 2)} pts` : `${sgn(p.chg)} %`, v: p.eff })), (v) => `${sgn(v, 1)} %`)}`; $('mdMonth').hidden = false;
+    $('mdMonth').innerHTML = `<div class="rp-sub-h">What the past month did</div><p>${esc(c.seen)} ${esc(c.means || '')} ${esc(c.worth || '')}</p>${W.bars(P.map((p) => ({ label: p.when ? `${p.label} ${p.when}` : p.label, chg: W.chg(p), v: p.eff })), (v) => `${sgn(v, 1)} %`)}`; $('mdMonth').hidden = false;
   }
   async function drawScenarios() {
     const r = row(), el = $('mdSc'); if (!r || !el) return;
@@ -392,19 +401,19 @@
       const s = meanOf(shiftOf(g)), one = {}; one[g.key] = g.step;
       const e10 = whatIf(r, one), dFy = fyN ? r.quarters.reduce((t, q, i) => t + (q.fy === fyN.fy ? e10[i].eps : 0), 0) : null;
       return `<div class="md-wi-card"><div class="h"><span>${esc(g.label)}</span><small>${fades(r, g) ? `${fades(r, g)} ${esc(g.unit)}` : `${num(g.latest, g.latest < 20 ? 3 : 0)} ${esc(g.unit)} · ${dLabel(g.last_obs)}`}</small></div>
-        <input type="range" min="${-g.range}" max="${g.range}" step="${g.pp ? 25 : 1}" value="${Math.round(s * 100)}" data-g="${esc(g.key)}" aria-label="${esc(g.label)}, change from today's level in ${g.pp ? 'basis points' : 'percent'}">
+        <input type="range" min="${-g.range}" max="${g.range}" step="${g.pp ? 25 : 1}" value="${Math.round(s * 100)}" data-g="${esc(g.key)}" aria-label="${esc(g.label)}, change from ${g.ds[0].curve ? 'the futures market’s prices' : 'today’s level'} in ${g.pp ? 'basis points' : 'percent'}">
         <div class="rd"></div>
         <div class="ef">${g.pp ? '+0.25 pp' : '+10 %'} → ${sgn(per10(r, g))} MNOK ${mWord(r)} a quarter${dFy != null ? ` · FY${fyN.fy} EPS ${sgn(dFy, 2)}` : ''} · 1σ a quarter ±${num(g.swing)} MNOK${g.guided ? ` · next quarter guided (${num(g.guided[1], 0)}–${num(g.guided[2], 0)})` : ''}</div></div>`;
     }).join('')}</div>`;
   }
   function driverTable(r, G) {
     const hz = (r.meta && r.meta.horizon) || r.quarters.map((q) => qLab(q.fy, q.period));
-    return `<div class="md-tbl-wrap"><table class="rp-tbl md-tbl md-drv"><thead><tr><th>Driver</th><th class="num">From here on</th><th>Path by quarter<small> · underline: share of the pricing window already seen</small></th><th class="num">+10 % (a rate +0.25 pp), MNOK/q</th><th class="num">1σ/q</th></tr></thead><tbody>${
+    return `<div class="md-tbl-wrap"><table class="rp-tbl md-tbl md-drv"><thead><tr><th>Driver</th><th class="num">${onCurve(r) ? 'Now' : 'From here on'}</th><th>Path by quarter<small> · underline: share of the pricing window already seen</small></th><th class="num">+10 % (a rate +0.25 pp), MNOK/q</th><th class="num">1σ/q</th></tr></thead><tbody>${
       G.map((g) => g.ds.map((d, j) => `<tr><td class="nm">${j ? '<span style="color:var(--text4)">└ </span>' : ''}${esc(short(d.label) + (d.calibrate ? ' + mark-up' : ''))}<small style="display:block">${esc(d.label)} · ${esc((d.series || []).join(', '))}</small></td>` +
         `<td class="num">${num(d.latest, +d.latest < 20 ? 3 : 0)} <small>${esc(d.unit)}</small></td>` +
         `<td><span class="md-path">${hz.map((h) => `<span style="--k:${Math.round(100 * (+(d.known || {})[h] || 0))}%" title="${esc(h)}: ${Math.round(100 * (+(d.known || {})[h] || 0))}% of the window seen">${fin((d.path || {})[h]) ? num((d.path || {})[h], +d.latest < 20 ? 2 : 0) : '—'}</span>`).join('')}</span></td>` +
         `<td class="num">${sgn((+d.sens) * (d.unit === '%' ? 0.25 : (+d.latest) * 0.1))}</td><td class="num">${j ? '' : '±' + num(g.swing)}</td></tr>`).join('')).join('')}</tbody></table></div>
-      <div class="rp-note">Columns: ${hz.map(esc).join(' · ')}. Each quarter averages the driver over the window the company prices on (its lag); days not yet seen carry today's level, so later quarters are today's prices held flat (LME uses the 3-month price).</div>`;
+      <div class="rp-note">Columns: ${hz.map(esc).join(' · ')}. Each quarter averages the driver over the window the company prices on (its lag); ${onCurve(r) ? 'days not yet seen carry what the futures market pays for delivery that month; a price without a futures market stays at today’s.' : "days not yet seen carry today's level, so later quarters are today's prices held flat (LME uses the 3-month price)."}</div>`;
   }
 
   /* ── below EBITDA, net debt, the record ── */
@@ -447,11 +456,12 @@
   function paint() {
     const r = row(); if (!r) return;
     const G = groups(r), order = ((r.meta || {}).variants || []).map((x) => x[0]);
-    const vars = Object.keys(S.rows).sort((a, b) => (a === 'guided' ? -1 : b === 'guided' ? 1 : order.indexOf(a) - order.indexOf(b)));
+    const vars = Object.keys(S.rows).filter((k) => k === S.variant || !order.length || order.includes(k)).sort((a, b) => (a === 'guided' ? -1 : b === 'guided' ? 1 : order.indexOf(a) - order.indexOf(b)));
     const lab = (k) => vLabel(r, k), nG = Math.min(3, G.length);
     $('mdBody').innerHTML = `<div class="md-top"><div class="md-lede" id="mdLede"></div>${vars.length > 1 ? `<div class="md-seg" role="group" aria-label="Model variant">${vars.map((k) => `<button data-v="${esc(k)}" class="${k === S.variant ? 'on' : ''}" aria-pressed="${k === S.variant}">${esc(lab(k))}</button>`).join('')}</div>` : ''}</div>
       <div id="mdKpis"></div><div class="md-legend" id="mdLegend"></div><div class="md-chart" id="mdChart"></div>
       <div class="md-cols"><div><div class="rp-sub-h">The years</div><div id="mdYears"></div></div><div><div class="rp-sub-h">Price tags to compare with</div><div id="mdValue"></div></div></div>
+      <div id="mdPaths" hidden></div>
       <div class="md-month" id="mdMonth" hidden></div>
       <div class="md-sc-wrap" hidden><div class="rp-sub-h">Scenarios <small style="text-transform:none;letter-spacing:.03em;color:var(--text3)">· each defined by data; click one to put the whole section on it</small></div><div id="mdSc"></div></div>
       <div class="md-wi-res" id="mdWiRes"></div>
@@ -459,14 +469,19 @@
       <div class="rp-sub-h">Segments by quarter <small style="text-transform:none;letter-spacing:.03em;color:var(--text4)">· pick a forecast quarter to see what moves it</small></div><div id="mdSeg"></div>
       <div class="rp-sub-h">Every driver</div>${driverTable(r, G)}
       <div class="md-cols"><div><div class="rp-sub-h">Below ${mWord(r)}${(r.net_debt || []).length ? ' · net debt' : ''}</div>${belowBlock(r)}</div><div><div class="rp-sub-h">The record</div>${recordBlock(r)}</div></div>
-      <div class="rp-note">How it works: quarter 1 is the nowcast (the company's guidance, its published sensitivities applied to the World page's prices, judgment where nothing prices a segment, each with its basis). Later quarters roll the same bridge with today's prices held flat, each segment's usual seasonal change and the next quarter's one-offs reversed; EPS through the company's fitted EBITDA→EPS lines, with an explicit P&amp;L bridge beside it. Value: next twelve months' EPS × the company's own P/E at its quarter-ends over five years (25th–75th percentile) and × its sector's forward P/E. Frozen every day, graded on each report. Model ${esc(r.model_version)}, card ${esc(r.card_version)}, run ${dLabel(r.asof_date)}.</div>`;
-    update();
+      <div class="rp-note">How it works: quarter 1 is the nowcast (the company's guidance, its published sensitivities applied to the World page's prices, judgment where nothing prices a segment, each with its basis). Later quarters roll the same bridge ${onCurve(r) ? 'at what the futures market pays for each month' : "with today's prices held flat"}, each segment's usual seasonal change and the next quarter's one-offs reversed; EPS through the company's fitted EBITDA→EPS lines, with an explicit P&amp;L bridge beside it. Value: next twelve months' EPS × the company's own P/E at its quarter-ends over five years (25th–75th percentile) and × its sector's forward P/E. Frozen every day, graded on each report. Model ${esc(r.model_version)}, card ${esc(r.card_version)}, run ${dLabel(r.asof_date)}.</div>`;
+    update(); drawPaths(r);
+  }
+  /* the prices the model stands on: the past year and what the futures market pays ahead (assets/price-path.js) */
+  async function drawPaths(r) {
+    const el = $('mdPaths'), D = groups(r).map((g) => g.ds[0]).filter((d) => d.curve); if (!el || !D.length || !window.PricePath) return; el.hidden = false; el.innerHTML = `<div class="rp-sub-h">The prices it stands on</div><div></div>${PricePath.KEY()}`;
+    const q = r.quarters.slice(-1)[0], n = await PricePath.draw(el.children[1], D.map((d) => ({ sid: d.series[0] })), { until: `${q.fy + 1}-01-31` }); if (row() === r) el.hidden = !n;
   }
   function update() {
     const r = row(); if (!r) return;
     const wi = whatIf(r), D = derived(r, wi), on = active(), price = S.price != null ? S.price : (r.value || {}).price;
     const fyN = D.years.slice(-1)[0], gapN = fyN ? vsPct(fyN.eps_w, fyN.consensus_eps) : null;
-    $('mdLede').innerHTML = fyN ? `${on ? 'With the moves below' : "At today's prices"} ${esc(window.INTEL.niceName((r.meta || {}).name || r.ticker, r.ticker))} earns <b>${num(fyN.eps_w, 2)}</b> a share in ${fyN.fy}` +
+    $('mdLede').innerHTML = fyN ? `${on ? 'With the moves below' : onCurve(r) ? 'At what the futures market pays for each month ahead,' : "At today's prices"} ${esc(window.INTEL.niceName((r.meta || {}).name || r.ticker, r.ticker))} earns <b>${num(fyN.eps_w, 2)}</b> a share in ${fyN.fy}` +
       `${fin(fyN.consensus_eps) ? `, ${gapN < 0 ? 'below' : 'above'} the analysts' ${num(fyN.consensus_eps, 2)} (${pctSpan(gapN)})` : ''}. ` +
       `${valueBand(D) ? `At ${TAG[valueBand(D)[0]] || 'its peers’ usual P/E'} that would cost ${num(valueBand(D)[1].low, 0)}–${num(valueBand(D)[1].high, 0)} NOK; the share costs ${num(price, 2)}.` : ''}` : '';
     $('mdKpis').innerHTML = kpis(r, D);
@@ -484,7 +499,7 @@
       const g = groups(r).find((x) => x.key === el.dataset.g), raw = g ? shiftOf(g) : 0, varies = Array.isArray(raw) && Math.max(...raw.slice(1)) - Math.min(...raw.slice(1)) > 0.01, sh = Array.isArray(raw) ? meanOf(raw.slice(1)) : raw, rd = el.parentNode.querySelector('.rd');
       if (+el.value !== Math.round(sh * 100)) el.value = Math.round(sh * 100);
       if (g && rd) rd.innerHTML = g.pp ? `<span>${sh ? sgn(sh, 2) + ' pp' : 'today'}</span><span>${num(g.latest + sh, 2)} %</span>`
-        : `<span>${sh ? sgn(sh * 100, 0) + '%' + (varies ? ' on average' : '') : fades(r, g) ? 'our own path' : 'today'}</span><span>${varies ? 'its own level each quarter' : fades(r, g) ? (sh ? `${num(levelIn(r, g.ds[0], qLab(r.quarters[1].fy, r.quarters[1].period)) * (1 + sh), 0)} ${esc(g.unit)} next quarter` : '') : `${num(g.latest * (1 + sh), g.latest < 20 ? 3 : 0)} ${esc(g.unit)}`}</span>`;
+        : `<span>${sh ? sgn(sh * 100, 0) + '%' + (varies ? ' on average' : '') : g.ds[0].curve ? 'the futures market’s prices' : fades(r, g) ? 'our own path' : 'today'}</span><span>${varies ? 'its own level each quarter' : fades(r, g) ? (sh ? `${num(levelIn(r, g.ds[0], qLab(r.quarters[1].fy, r.quarters[1].period)) * (1 + sh), 0)} ${esc(g.unit)} next quarter` : '') : `${num(g.latest * (1 + sh), g.latest < 20 ? 3 : 0)} ${esc(g.unit)}`}</span>`;
     });
     $('mdSeg').innerHTML = segTable(r, wi) + bridge(r);
     drawChart();

@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
 <script src="assets/intel.js?v=20261228a"></script>
-<script src="assets/reading.js?v=20261228b"></script>
+<script src="assets/reading.js?v=20261228c"></script>
 <script src="assets/radar-reading.js?v=20261228b" defer></script>
 <script src="assets/radar-models.js?v=20261228b" defer></script>
 <script src="assets/radar-season.js?v=20261228a" defer></script>
@@ -2531,7 +2531,7 @@ async function openReport(isin) {
     `<div class="dr-sec" id="drSince" hidden><h4><span>Since the last report</span><small>what has moved · facts, not a score</small></h4><div id="drSinceBody"></div></div>` +
     `<div class="dr-sec" id="drAssume" hidden><h4><span>What the price assumes</span><small>price ÷ earnings or book, turned around</small></h4><p id="drAssumeText"></p><a class="dr-md-more" href="${INTEL.dossierHref(isin)}#secAssume">The landscape on the dossier →</a></div>` +
     (nc.length ? `<div class="dr-sec" id="drNowcast"><h4><span>What the prices say</span><small>nowcast from the prices we watch · against consensus</small></h4>${drNowcast(nc, ncAttr, ncHist)}</div>` : '') +
-    (md.length && drModel(md, isin) ? `<div class="dr-sec" id="drModel"><h4><span>The model</span><small>the years at today's prices · against consensus</small></h4>${drModel(md, isin)}</div>` : '') +
+    (md.length && drModel(md, isin) ? `<div class="dr-sec" id="drModel"><h4><span>The model</span><small>the years ahead · against the analysts</small></h4>${drModel(md, isin)}</div>` : '') +
     `<div class="dr-sec"><h4><span>Short sellers</span><small>disclosed short interest, % of shares</small></h4>${lwc
       ? (siNow ? drKv('Latest disclosure', `${(+siNow.short_pct).toFixed(2)}% · ${erDate(siNow.position_date, false)}${r.si_change != null ? ` · ${erSigned(r.si_change, 2)} pp in the run-up` : ''}`) +
                  `<div class="note" style="margin-top:6px">The step line in the chart's bottom pane, on the same time axis as the price.</div>`
