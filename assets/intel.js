@@ -116,7 +116,7 @@
   }
 
   /* The exchange shouts company names and cuts them at 18 characters. NAMES has the cut ones in full, by ticker. */
-  const NAMES = { SALM: 'SalMar', GJF: 'Gjensidige', WAWI: 'Wallenius Wilhelmsen', PROT: 'Protector Forsikring', NOD: 'Nordic Semiconductor', OET: 'Okeanis Eco Tankers', WWI: 'Wilh. Wilhelmsen A', WWIB: 'Wilh. Wilhelmsen B',
+  const NAMES = { SALM: 'SalMar', BNOR: 'BlueNord', CMBTO: 'CMB.TECH', GJF: 'Gjensidige', WAWI: 'Wallenius Wilhelmsen', PROT: 'Protector Forsikring', NOD: 'Nordic Semiconductor', OET: 'Okeanis Eco Tankers', WWI: 'Wilh. Wilhelmsen A', WWIB: 'Wilh. Wilhelmsen B',
     SWON: 'SoftwareOne', NONG: 'SpareBank 1 Nord-Norge', PUBLI: 'Public Property Invest', NAS: 'Norwegian', MPCC: 'MPC Container Ships', AFK: 'Arendals Fossekompani', COSH: 'Constellation Oil Services', PLSV: 'Paratus Energy Services',
     KCC: 'Klaveness Combination Carriers', RING: 'SpareBank 1 Ringerike Hadeland', LINK: 'Link Mobility', CLOUD: 'Cloudberry Clean Energy', GKP: 'Gulf Keystone Petroleum', OUTLT: 'Outlet Group', HELG: 'SpareBank 1 Helgeland',
     SNM: 'ShaMaran Petroleum', ENH: 'SED Energy', ANDF: 'Andfjord Salmon', IWS: 'Integrated Wind Solutions', ENVIP: 'Envipco', NOAP: 'Nordic Aqua Partners', DFENS: 'Fjord Defence', KOA: 'Kongsberg Automotive', MDATA: 'Magnora Data Center',
