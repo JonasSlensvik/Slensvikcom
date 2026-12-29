@@ -71,8 +71,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   - **The wall** = its own money: amber line what it must have, blue what stands above what the authorities expect (`U` = metres of wall per point). **The sky** = `Operations.aurora`, the same northern lights as the company maps; weeks without data are a hole (`gaps`).
   - Five scenes (town, money, trouble, wall, storm), the tour with captions, then under the picture: the path of a rate move (`drawPath`), the case for and against with dots for every listed bank (`#bankCase`, `drawCase`), its home ground (`#bankHome`, `drawHome`, a map in SVG). No verdict of its own: the
     reading keeps that. Never "cheap", "buy" or "sell".
-  - WebGL 2 without a library. A slow graphics card steps down by itself (`Q`) to a still picture; without WebGL 2 the panels stand alone. Only the clock moves things.
-  - QA: `?static=1`, `?ops=lite|full`; hooks in `window.__town` (`go(scene)`, `visit('fish')`, `tour()`, `S`). Headless needs `GL=1` and one tab at a time: a tab in the background draws nothing.
+  - Two drawings of one plan: `TownGL.stage` (WebGL 2, no library) and `TownGL.flat` (a plain canvas, no graphics card needed: about 60 ms for the largest town). The graphics card is timed directly at the start (`took`); over 110 ms a picture, or no WebGL 2, gives the flat one. Never judge
+    by a single slow picture: a page that is loading isn't a slow card. Only the clock moves things. A change to one drawing is looked at in both.
+  - QA: `?ops=full` = the 3D one whatever the card (headless Chrome needs it, and `GL=1`, and one tab at a time: a tab in the background draws nothing), `?ops=lite` = the flat one, `?static=1` stands still; hooks in `window.__town` (`go(scene)`, `visit('fish')`, `tour()`, `S`).
 - `radar.html (formerly markedsradar.html)` — what the next reports are likely to bring, rebuilt around the reading 2026-12-28. Order: **Horizon** (orbital hero:
   ring = days to the report, size = an ordinary report day, colour = our forecast, small red dots = warning signs) → **The season** (`assets/radar-season.js`: every filed date to
   the season's end as a skyline, same colours; a row a day on phones; the five-week board folded under it) → **Five weeks ahead** (`api.report_radar` rows on a shared
