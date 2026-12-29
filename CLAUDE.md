@@ -308,12 +308,14 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     block the bank's own table gets wrong; flagged CR6 classes (Jyske's mid-2026 mortgages) are drawn dashed and kept out of ranges.
     `window.BankModels.profile(id)` fills the drawer's models panel. Runbooks: `../ENEXT/docs/banks-nordic.md` → "One page, every
     IRB entity", `docs/banks.md` → Capital.
-  - `assets/banks-long.js` (2026-12-27): **07 The long game** (`#long`, Norway only): four sliders (policy rate, fewer employees through AI, loan
+  - `assets/bank-towns.js` (2026-12-30): **07 Thirty towns** (`#towns`, Norway only; ENEXT docs/bank-town.md): every listed bank as the town it has lent to, small still pictures from `TownGL.flat` (one at a time, about 45 ms each; never thirty WebGL contexts), read when the chapter comes near. Eight questions
+    (`Q`): only the windows that answer stay lit (window state 4 = faint), and the towns line up by the answer. The middle bank leaves out Kraft Bank and Instabank, as on the dossiers. Never a question that ranks what a buyer earns. Hook: `BankTowns.ask('fish')`.
+  - `assets/banks-long.js` (2026-12-27): **08 The long game** (`#long`, Norway only): four sliders (policy rate, fewer employees through AI, loan
     losses, losses on construction and property) and five ready-made futures move every listed bank's return on equity in the page, from
     `api.long_view_latest`'s `normal` and `slopes`; the map's fan is what a buyer earns a year at that price to book; the seven questions as a rank
     table. **The list ranks who a future suits (points of ROE), never the buyer's return:** a numbered list of that would be a public buy list. A
     bank whose loans by industry aren't read is left out of a property bust (`unknown`), not shown as the winner.
-  - `assets/banks-norway.js` (the former inline script): **08 Norway in depth**, folded away under SE/DK/FI/IS ("Show it anyway"
+  - `assets/banks-norway.js` (the former inline script): **09 Norway in depth**, folded away under SE/DK/FI/IS ("Show it anyway"
     → `#norway.force`): **Ladder** (policy rate → unsecured debt → liens → car loans (SSB stopped the series in 2022, drawn dashed)
     → mortgages, business bankruptcies as the parallel rung, then **Inside the banks** (T-33: savings banks' stage 3 / stage 2
     allowances over their loans, bp, 3-month average, `cr.no.ecl_savings_s3`/`_s2` ÷ `cr.no.loans_savings`, coloured by its y/y

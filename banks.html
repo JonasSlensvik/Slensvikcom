@@ -16,6 +16,7 @@
 <script src="assets/banks-nordic.js?v=20261227a" defer></script>
 <script src="assets/banks-models.js?v=20261202b" defer></script>
 <script src="assets/banks-norway.js?v=20261227a" defer></script>
+<script src="assets/bank-towns.js?v=20261230a" defer></script>
 <script src="assets/banks-long.js?v=20261227c" defer></script>
 
 <style>
@@ -759,7 +760,7 @@ table.md-meth td { text-align: left; }
     </div>
     <div class="rail-links">
       <a href="#overview">Overview</a><a href="#markets">Markets</a><a href="#results">Results</a><a href="#league">League</a>
-      <a href="#capital">Capital</a><a href="#models">Models</a><a href="#long" class="rl-no">The long game<span class="no">NO</span></a><a href="#norway" class="rl-no">Norway in depth<span class="no">NO</span></a><a href="#method">Method</a>
+      <a href="#capital">Capital</a><a href="#models">Models</a><a href="#towns" class="rl-no">Thirty towns<span class="no">NO</span></a><a href="#long" class="rl-no">The long game<span class="no">NO</span></a><a href="#norway" class="rl-no">Norway in depth<span class="no">NO</span></a><a href="#method">Method</a>
     </div>
     <span class="rail-asof" id="railAsof"></span>
   </nav>
@@ -852,9 +853,19 @@ table.md-meth td { text-align: left; }
     <div id="mdModels" aria-live="polite"><div class="panel"><div class="empty">Loading the models …</div></div></div>
   </section>
 
-  <!-- ═══ 07 THE LONG GAME (assets/banks-long.js; ENEXT docs/long-game.md) ══ -->
-  <section class="chapter" id="long" aria-label="The long game">
+  <!-- ═══ 07 THIRTY TOWNS (assets/bank-towns.js; ENEXT docs/bank-town.md) ══ -->
+  <section class="chapter" id="towns" aria-label="Thirty towns">
     <div class="ch-head"><span class="ch-num" aria-hidden="true">07</span>
+      <div class="ch-tt"><h2>Thirty towns: what each bank has lent to</h2>
+        <p>Every listed Norwegian bank drawn as the town it has lent to. A lit window is a fixed number of kroner, a red one is a loan in trouble, and the
+          sea wall is the bank's own money. Ask a question: only the windows that answer it stay lit, and the towns line up by the answer.</p></div>
+      <span class="cov no"><i></i>Norway only · <b>30 listed banks</b></span></div>
+    <div class="panel" id="btBox"><div class="empty">Building the towns …</div></div>
+  </section>
+
+  <!-- ═══ 08 THE LONG GAME (assets/banks-long.js; ENEXT docs/long-game.md) ══ -->
+  <section class="chapter" id="long" aria-label="The long game">
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">08</span>
       <div class="ch-tt"><h2>The long game: set the future yourself</h2>
         <p>What each listed Norwegian bank should earn in a normal year, against what its share costs. It starts from the last four quarters and takes one
           question at a time: gains and one-offs, interest rates, loan losses given the industries it lends to, staff and AI, and spare capital. Pull the
@@ -863,9 +874,9 @@ table.md-meth td { text-align: left; }
     <div class="panel" id="lgBox"><div class="empty">Loading the long game …</div></div>
   </section>
 
-  <!-- ═══ 08 NORWAY IN DEPTH (assets/banks-norway.js) ═════════════════════ -->
+  <!-- ═══ 09 NORWAY IN DEPTH (assets/banks-norway.js) ═════════════════════ -->
   <section class="chapter" id="norway" aria-label="Norway in depth">
-    <div class="ch-head"><span class="ch-num" aria-hidden="true">08</span>
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">09</span>
       <div class="ch-tt"><h2>Norway in depth</h2>
         <p>What only Norway has yet: the credit-stress ladder and three decades of its rungs, sector stress, what the listed banks lend to by
           industry, the prices they post on Finansportalen, what Finanstilsynet found, and the households. These read Norwegian registers and
@@ -1045,7 +1056,7 @@ table.md-meth td { text-align: left; }
 
   <!-- ═══ 08 METHOD ════════════════════════════════════════════════════════ -->
   <section class="chapter" id="method" aria-label="Method and sources">
-    <div class="ch-head"><span class="ch-num" aria-hidden="true">08</span>
+    <div class="ch-head"><span class="ch-num" aria-hidden="true">10</span>
       <div class="ch-tt"><h2>Method and sources</h2></div><span class="cov"><i></i><b>EBA · national statistics · reports</b></span></div>
     <div class="panel method">
       <p><b>Nordic banks.</b> Every Nordic bank's Pillar 3 as filed to the European Banking Authority's Pillar 3 data hub (since
