@@ -578,6 +578,12 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     draft must fail, the even-spread instructions are re-counted by a small reader of the Norwegian text (~20k assertions), and
     the colourwork suite plants three-colour rounds, long floats and a name colour carried round the body.
 
+**Fleets on the globe (2026-12-29).** `api.fleet_last` (a view on `api.company_ops`): every ship of nine shipping companies at its last port, loaded 1.5 s after the rest. Ships in the same port bunch round it like seeds (`f.n`), filled when they lie there, a ring
+when they have left. The route is drawn only for the ship under the pointer (`GLOBE.showWay`). The words "Powered by Global Fishing Watch" with the link must stay under the globe and in the switch's title.
+
+**The private model's orders (2026-12-29).** `Optimiser.orders` turns the mix into whole shares with the broker's own fee, and must be given the same prices as the weights were made with (`price(isin)` in `model-book.js`), or shares nobody trades look traded.
+The kind of account, the broker and how much to sell are remembered in the browser (`slv.model.account`). Any change to `optimiser.js` goes into ENEXT's `worldintel/portfolio/optimise.py` too: `research/portfolio/same_answer.py` must say SAME.
+
 ## Useful API views
 
 - World Intel: `api.world_board` (every series + snapshot metrics), `api.world_brief`, `api.world_regime`,

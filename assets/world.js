@@ -431,8 +431,8 @@
     let hoverKey = null, stars = null, starsFar = null;
     let raf = 0, lastDraw = 0, inView = true, cost = 14, turn = 0;      // cost: ms a picture takes, averaged; turn: how far the idle spin has got up to speed
     let laneAt = 0, drawnAt = 0;           // how far the beads have come along the lanes, in degrees
-    let chokes = [], hazards = [], beacons = [], hots = [], assets = [], ships = [], planes = [], farms = [], quakes = [], wells = [], sky = null;
-    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true, farms: true, ships: true, planes: true, quakes: true, wells: true };
+    let chokes = [], hazards = [], beacons = [], hots = [], assets = [], ships = [], planes = [], farms = [], quakes = [], wells = [], fleet = [], fleetOn = null, sky = null;
+    const over = { night: true, lanes: true, choke: true, hazards: true, beacons: true, hot: true, assets: true, farms: true, ships: true, fleet: true, planes: true, quakes: true, wells: true };
     const t0 = performance.now();
 
     function place() {
@@ -650,6 +650,25 @@
               !boxes.some((p) => bx[0] < p[2] && bx[2] > p[0] && bx[1] < p[3] && bx[3] > p[1])) {
             placed.push(bx); boxes.push(bx); ctx.fillStyle = zoom > 1.9 ? 'rgba(210,222,240,0.9)' : a.color; ctx.textAlign = 'left'; ctx.fillText(lab, x + 7, y + 3);
           }
+        }
+      }
+      // the shipping companies' own ships at their last port anywhere (Global Fishing Watch, up to four days old): ships in the same port bunch round it like seeds, so a busy port is a
+      // large bunch. Filled: it lies there; a ring: it has left, and nobody knows where it is now. The way it came is drawn for the ship under the pointer only
+      if (over.fleet && zoom < 40) {
+        const k = Math.min(zf, 1.5), r = 1.7 * k;
+        if (fleetOn && fleetOn.way && fleetOn.way.length > 1) {
+          const W4 = fleetOn.way.map((w) => [w[0], w[1]]), at = Math.min(1, REDUCE ? 1 : (now - fleetOn.t0) / 700);
+          ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = fleetOn.ink; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.85; ctx.setLineDash([2, 5]); ctx.beginPath();
+          const upto = at * (W4.length - 1); for (let i = 0; i < upto; i++) { const f = Math.min(1, upto - i); path({ type: 'LineString', coordinates: [W4[i], f < 1 ? d3.geoInterpolate(W4[i], W4[i + 1])(f) : W4[i + 1]] }); } ctx.stroke(); ctx.setLineDash([]);
+          for (const w of fleetOn.way.slice(0, -1)) { if (!visible(w)) continue; const [x, y] = proj(w); ctx.beginPath(); ctx.arc(x, y, 2.4 * k, 0, Math.PI * 2); ctx.fillStyle = '#050a14'; ctx.fill(); ctx.stroke(); if (w[3]) label(w[3], x, y, '500 9px IBM Plex Mono, monospace', 'rgba(210,222,240,0.92)', 7, 5); }
+          ctx.restore();
+        }
+        for (const f of fleet) {
+          if (!visible(f.c)) { f.px = null; continue; }
+          const q = proj(f.c), d = f.n ? 2.35 * k * Math.sqrt(f.n) : 0, x = q[0] + d * Math.cos(f.n * 2.39996), y = q[1] + d * Math.sin(f.n * 2.39996);
+          if (!onScreen(x, y)) { f.px = null; continue; }
+          f.px = [x, y]; ctx.beginPath(); ctx.arc(x, y, f === fleetOn ? r + 1.4 : r, 0, Math.PI * 2);
+          if (f.here || f === fleetOn) { ctx.fillStyle = f.ink; ctx.fill(); } else { ctx.strokeStyle = f.ink; ctx.lineWidth = 1; ctx.stroke(); }
         }
       }
       // ships in Norwegian waters (Kystverket AIS): a dot, cargo ice-blue, tanker amber; zoomed in, a hull along the
@@ -1085,6 +1104,7 @@
       if (over.planes) { const p = near(planes, lim); if (p) return { kind: 'plane', item: p }; }
       if (over.farms) { const f = near(farms, lim * 0.8); if (f) return { kind: 'farm', item: f }; }
       if (over.ships) { const v = near(ships, lim * 0.8); if (v) return { kind: 'ship', item: v }; }
+      if (over.fleet) { const v = near(fleet, COARSE ? 13 : 6); if (v) return { kind: 'fleet', item: v }; }
       if (over.choke) { const c = near(chokes, lim); if (c) return { kind: 'choke', item: c }; }
       if (over.beacons) { const b = near(beacons, lim); if (b) return { kind: 'beacon', item: b }; }
       if (over.quakes) { const q = near(quakes, lim); if (q) return { kind: 'quake', item: q }; }
@@ -1240,6 +1260,7 @@
       get zoom() { return zoom; },
       pick: (x, y) => pickAt(x, y),                             // test hooks: the place under a pixel, the land detail
       get detail() { return { loaded: Object.keys(LOD).filter((k) => LOD[k]), ms: Object.assign({}, slowMs), places: places.length }; },
+      get fleet() { return fleet; },
       get state() { return { pts: pts.size, pinch: !!pinch, drag: !!drag, anchor: !!anchor, engaged }; },
       setMarkers(m) {
         const ph = () => Math.random();
@@ -1250,12 +1271,14 @@
         if (m.assets) assets = m.assets.map((a) => Object.assign({ ph: ph() }, a));
         if (m.ships) ships = m.ships.slice();
         if (m.farms) farms = m.farms.slice();
+        if (m.fleet) { fleet = m.fleet.slice(); fleetOn = null; }
         if (m.planes) planes = m.planes.slice();
         if (m.quakes) quakes = m.quakes.map((q) => Object.assign({ ph: ph(), days: (Date.now() - new Date(q.at)) / 864e5 }, q)).filter((q) => q.days < 7.5).sort((a, b) => a.mag - b.mag);
         if (m.wells) wells = m.wells.slice();
         draw(performance.now());
       },
       setOverlay(k, v) { over[k] = v; draw(performance.now()); },
+      showWay(f) { if (f === fleetOn) return; fleetOn = f; if (f) f.t0 = performance.now(); if (!raf) draw(performance.now()); },
       setSky(x) { sky = x; draw(performance.now()); },
       overlays: over,
       focus(lonlat, z = 1.6) { rotTo = [near0(-lonlat[0]), clamp(-lonlat[1], -LAT, LAT)]; zoomTo = clamp(z, 1, ZMAX); anchor = null; lastTouch = performance.now();
@@ -1465,7 +1488,7 @@
     // [key, name, what it is]; the first four are the sky's (assets/sky.js), the rest the globe's own. What a reader turns off stays off
     const T = [['clouds', 'Clouds', 'What weather satellites see, every three hours. Contains modified EUMETSAT data, through Live Cloud Maps'], ['rain', 'Rain', 'Measured by NASA’s rain satellites about five hours ago; snow is pale violet'], ['wind', 'Wind', 'Ten metres up, from NOAA’s model for this hour; amber from gale, red from storm'],
       ['heat', 'Heat', 'Every hot spot two NASA satellites saw in the last 24 hours: fires, flares, smelters, volcanoes'], ['quakes', 'Earthquakes', 'Magnitude 4.5 and up, the last seven days (USGS)'], ['hazards', 'Disasters', 'Orange and red alerts (GDACS)'], ['assets', 'Companies', 'Plants, fields, mines and rigs of Oslo-listed companies'], ['wells', 'Wells', 'Exploration wells being drilled on the Norwegian shelf (Sodir)'],
-      ['farms', 'Salmon farms', ''], ['ships', 'Ships', 'Cargo ships and tankers in Norwegian waters (Kystverket)'], ['planes', 'Aircraft', ''], ['lanes', 'Sea lanes', ''], ['choke', 'Chokepoints', ''], ['beacons', 'Markets', ''], ['hot', 'Hotspots', 'Where the news is violent (GDELT)'], ['night', 'Night', '']];
+      ['farms', 'Salmon farms', ''], ['ships', 'Ships', 'Cargo ships and tankers in Norwegian waters (Kystverket)'], ['fleet', 'Fleets', 'Every ship of nine shipping companies on Oslo Børs at its last port, up to four days old. Powered by Global Fishing Watch'], ['planes', 'Aircraft', ''], ['lanes', 'Sea lanes', ''], ['choke', 'Chokepoints', ''], ['beacons', 'Markets', ''], ['hot', 'Hotspots', 'Where the news is violent (GDELT)'], ['night', 'Night', '']];
     let off = []; try { off = JSON.parse(localStorage.getItem('world.off') || '[]'); } catch (e) { /* a private window starts with everything on */ }
     for (const [k, lab, what] of T) {
       const b = document.createElement('button'), mine = SKY && k in SKY.on, set = (on) => { if (mine) { SKY.on[k] = on; if (GLOBE) GLOBE.redraw(); } else if (GLOBE) GLOBE.setOverlay(k, on); };
@@ -1513,6 +1536,7 @@
   /* hover card + click → drawer */
   function globeHover(h, x, y) {
     const fly = $('#flyout');
+    if (GLOBE && GLOBE.showWay) GLOBE.showWay(h && h.kind === 'fleet' ? h.item : null);
     if (!h) { fly.style.display = 'none'; return; }
     let html = '';
     if (h.kind === 'country') {
@@ -1560,6 +1584,11 @@
       html = `<div class="fn">${esc(v.name || 'MMSI ' + v.mmsi)}</div><div class="fr">${esc(v.ship_class)} · ${isNum(+v.sog) ? fmt(+v.sog, 1) + ' kn' : '—'}</div>
         ${v.destination ? fr('Destination (AIS)', esc(v.destination)) : ''}
         <div class="hint">Kystverket AIS · seen ${esc(new Date(v.at).toLocaleTimeString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' }))}</div>`;
+    } else if (h.kind === 'fleet') {
+      const f = h.item, dd = (t) => dShort(pDate(String(t).slice(0, 10)));
+      html = `<div class="fn">${esc(f.ship)}</div><div class="fr">${esc(f.company)} · ${FLEET_KIND[f.kind]}</div>
+        <div style="color:var(--text2);max-width:270px;white-space:normal">${f.here ? `In ${esc(f.port)} since ${esc(dd(f.a))}.` : `Left ${esc(f.port)} on ${esc(dd(f.b))}. Where it is now isn’t in the open data.`}${f.way && f.way.length > 1 ? ` Before that: ${esc(f.way.slice(0, -1).reverse().map((w) => w[3]).filter((x, i, a) => x && x !== a[i - 1]).join(', '))}.` : ''}</div>
+        <div class="hint">Seen by satellite up to ${esc(dd(f.upto))} · ${COARSE ? 'tap again' : 'click'} for ${esc(f.ticker)}</div>`;
     } else if (h.kind === 'plane') {
       const p = h.item;
       html = `<div class="fn">${esc(p.callsign || p.reg)}</div><div class="fr">${esc(p.operator)} · ${esc(p.reg)} · ${esc(p.type)}</div>
@@ -1611,6 +1640,9 @@
       if (COARSE && lastTapKey !== h.item.asset_id) { lastTapKey = h.item.asset_id; return; }
       document.getElementById('companies').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth' });
       flashAsset(h.item.asset_id);
+    } else if (h.kind === 'fleet') {
+      if (COARSE && lastTapKey !== 'fleet' + h.item.id) { lastTapKey = 'fleet' + h.item.id; return; }
+      location.href = 'dossier.html?isin=' + h.item.isin;
     } else if (h.kind === 'farm') {
       if (COARSE && lastTapKey !== h.item.asset_id) { lastTapKey = h.item.asset_id; return; }
       if (DOSSIER[h.item.ticker]) location.href = 'dossier.html?isin=' + DOSSIER[h.item.ticker] + '#secPhys';
@@ -2853,7 +2885,7 @@
       const f = d && FEATS.find((x) => docForFeature(x) === d);
       return { c: f ? f.c : null, spike: h.spike };
     }).filter((h) => h.c);
-    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots, assets: assetMarkers(), ships: S.ships, planes: S.planes, farms: S.farms, quakes: S.quakes, wells: S.wells });
+    GLOBE.setMarkers({ chokes: S.choke, hazards: S.hazards, beacons: beaconData(), hots, assets: assetMarkers(), ships: S.ships, planes: S.planes, farms: S.farms, quakes: S.quakes, wells: S.wells, fleet: S.fleet || [] });
   }
 
   /* ═══ LOAD & REFRESH ═════════════════════════════════════════════════════ */
@@ -2879,6 +2911,7 @@
     const ok = (i) => (res[i].status === 'fulfilled' ? res[i].value : null);
     api(`quakes?at=gte.${iso(addDays(new Date(), -7))}&select=at,mag,depth_km,lat,lon,place,url`).then((r) => { S.quakes = r || []; if (GLOBE) GLOBE.setMarkers({ quakes: S.quakes }); }).catch(() => {});
     api('wells?completion=is.null&lat=not.is.null&select=well,prospect,operator,entry,lat,lon,owners,url').then((r) => { S.wells = r || []; if (GLOBE) GLOBE.setMarkers({ wells: S.wells }); }).catch(() => {});
+    if (!S.fleetAt || Date.now() - S.fleetAt > 36e5) { S.fleetAt = Date.now(); setTimeout(() => api('fleet_last?select=ticker,isin,company,upto,id,ship,port,lat,lon,a,b,here,way&order=port').then(fleets).catch(() => {}), 1500); }
     if (ok(0)) { S.boardList = ok(0); S.board = new Map(S.boardList.map((r) => [r.series_id, r])); }
     if (ok(1)) S.brief = ok(1);
     if (ok(2)) S.regime = ok(2);
@@ -2903,6 +2936,15 @@
     const failed = res.filter((r) => r.status === 'rejected').length;
     if (failed === res.length) throw new Error('API unreachable');
   }
+  // the fleets worldwide: three inks for nine companies (tankers as in the ship layer, car carriers, the rest), and each ship's place in the bunch round its port
+  const FLEET_KIND = { tank: 'tankers', car: 'car carriers', dry: 'containers and bulk' }, FLEET_OF = { FRO: 'tank', HAFNI: 'tank', OET: 'tank', ODF: 'tank', SNI: 'tank', HAUTO: 'car', WAWI: 'car', MPCC: 'dry', CMBTO: 'dry' };
+  const FLEET_INK = { tank: 'rgba(245,166,35,0.95)', car: 'rgba(196,160,255,0.95)', dry: 'rgba(126,210,250,0.95)' };
+  function fleets(rows) {
+    const seen = new Map(), L = (rows || []).filter((f) => isNum(f.lat) && isNum(f.lon)).sort((a, b) => (b.here - a.here) || (a.ticker < b.ticker ? -1 : 1));
+    S.fleet = L.map((f) => { const k = f.port + Math.round(f.lat) + '/' + Math.round(f.lon), g = seen.get(k) || { n: 0, c: [f.lon, f.lat] }; const kind = FLEET_OF[f.ticker] || 'dry', o = Object.assign({}, f, { kind, ink: FLEET_INK[kind], n: g.n, c: g.c }); g.n++; seen.set(k, g); return o; });
+    if (GLOBE) GLOBE.setMarkers({ fleet: S.fleet });
+  }
+
   async function loadGeoGlobal() {
     try { S.geoGlobal = await api('world_tension_global?order=obs_date.desc&limit=181'); } catch (e) { S.geoGlobal = []; }
   }

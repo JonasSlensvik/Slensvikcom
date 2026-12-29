@@ -16,7 +16,7 @@
 <script src="assets/watch.js?v=20261229b" defer></script>
 <script src="assets/sky.js?v=20261228b" defer></script>
 <script src="assets/price-path.js?v=20261228a" defer></script>
-<script src="assets/world.js?v=20261228d" defer></script>
+<script src="assets/world.js?v=20261229e" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -136,7 +136,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
 .sky-src { flex: 1; font-size: 10px; line-height: 1.5; color: var(--text4); padding-top: 9px; } .sky-src a { color: var(--text3); }
 .tg[data-k="lanes"]::before { height: 0; border-top: 2px dotted var(--ice); vertical-align: 3px; } .tg[data-k="choke"]::before { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 7px solid var(--ice); }
 .tg[data-k="hazards"]::before { border: 1.5px solid var(--red); border-radius: 50%; } .tg[data-k="assets"]::before { background: var(--s2); transform: rotate(45deg) scale(.85); } .tg[data-k="farms"]::before { background: #fa8072; border-radius: 50%; } .tg[data-k="ships"]::before { background: #7ed2fa; border-radius: 50%; }
-.tg[data-k="planes"]::before { background: #f0f4fa; clip-path: polygon(50% 0, 100% 100%, 50% 70%, 0 100%); } .tg[data-k="beacons"]::before { background: var(--green); border-radius: 50%; } .tg[data-k="hot"]::before { background: rgba(240,96,96,.75); border-radius: 50%; } .tg[data-k="night"]::before { background: #0b0f17; border: 1px solid var(--text3); border-radius: 50%; } .tg-no::before { display: none; }
+.tg[data-k="fleet"]::before { background: radial-gradient(circle at 28% 32%, #f5a623 0 26%, transparent 30%), radial-gradient(circle at 74% 34%, #c4a0ff 0 26%, transparent 30%), radial-gradient(circle at 50% 78%, #7ed2fa 0 26%, transparent 30%); } .tg[data-k="planes"]::before { background: #f0f4fa; clip-path: polygon(50% 0, 100% 100%, 50% 70%, 0 100%); } .tg[data-k="beacons"]::before { background: var(--green); border-radius: 50%; } .tg[data-k="hot"]::before { background: rgba(240,96,96,.75); border-radius: 50%; } .tg[data-k="night"]::before { background: #0b0f17; border: 1px solid var(--text3); border-radius: 50%; } .tg-no::before { display: none; }
 .toggles { position: absolute; right: 16px; bottom: 16px; z-index: 4; display: flex; gap: 4px; flex-wrap: wrap;
            justify-content: flex-end; max-width: 560px; }
 .tg { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; color: var(--text3);
@@ -578,7 +578,7 @@ table.ht { width: 100%; border-collapse: collapse; }
     <div class="flyout" id="flyout"></div>
   </section>
   <div style="display:flex;justify-content:flex-end;gap:18px;margin:-6px 0 8px">
-    <span class="sky-src">Clouds: contains modified EUMETSAT data, through <a href="https://github.com/matteason/live-cloud-maps" target="_blank" rel="noopener">Live Cloud Maps</a> · Rain: NASA GPM, through GIBS · Wind: NOAA GFS, through PacIOOS · Heat: NASA FIRMS · Earthquakes: USGS</span>
+    <span class="sky-src">Clouds: contains modified EUMETSAT data, through <a href="https://github.com/matteason/live-cloud-maps" target="_blank" rel="noopener">Live Cloud Maps</a> · Rain: NASA GPM, through GIBS · Wind: NOAA GFS, through PacIOOS · Heat: NASA FIRMS · Earthquakes: USGS · Fleets: <a href="https://globalfishingwatch.org" target="_blank" rel="noopener">Powered by Global Fishing Watch</a></span>
     <button class="table-toggle" id="ctableBtn" aria-expanded="false" aria-controls="ctable">◫ Country table view</button>
   </div>
   <div class="ctable-wrap" id="ctable"></div>
