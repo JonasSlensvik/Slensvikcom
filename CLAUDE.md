@@ -65,6 +65,14 @@ backend architecture, scheduled jobs, DB access, and working agreements.
   - The land: MapLibre GL 6.23.1 **from our own `assets/lib/`** (a module that loads its worker from the same site; BSD-3) over OpenFreeMap, Mapterhorn's terrain and NASA's night lights: free, no key, credited in `.ops-src`. A slow graphics card loses the mountains
     by itself (`S.lite`, judged in the opening move). 404s from tiles.mapterhorn.com over open sea are normal. "Powered by Global Fishing Watch" stays under every fleet.
   - QA: `?ops=lite` (no mountains, quick), `?ops=full` (never judged), `?static=1`; hooks in `window.__ops` (`go(scene)`, `visit({site})`, `S.T`). Headless needs `GL=1`.
+- **A bank as the town it has lent to** (`assets/bank-town.js`, `window.BankTown`, over `assets/town-gl.js`, `window.TownGL`, 2026-12-30; ENEXT docs/bank-town.md; Jonas: "do the same for them … arriving at a useful conclusion about each bank"): the top of the
+  dossier for the thirty listed Norwegian banks (`api.bank_town`, one document each; `dossier.html` asks BankTown first, then Operations). **Every word and number comes from the document; this file only draws.**
+  - **A window is a fixed number of kroner lent, a red one a loan in trouble.** `TownGL.plan(doc)` places houses, blocks, farms, quays and hulls (seeded by the ticker, so a town never moves) until each industry has exactly the windows the document says. Never add a lit window for looks.
+  - **The wall** = its own money: amber line what it must have, blue what stands above what the authorities expect (`U` = metres of wall per point). **The sky** = `Operations.aurora`, the same northern lights as the company maps; weeks without data are a hole (`gaps`).
+  - Five scenes (town, money, trouble, wall, storm), the tour with captions, then under the picture: the path of a rate move (`drawPath`), the case for and against with dots for every listed bank (`#bankCase`, `drawCase`), its home ground (`#bankHome`, `drawHome`, a map in SVG). No verdict of its own: the
+    reading keeps that. Never "cheap", "buy" or "sell".
+  - WebGL 2 without a library. A slow graphics card steps down by itself (`Q`) to a still picture; without WebGL 2 the panels stand alone. Only the clock moves things.
+  - QA: `?static=1`, `?ops=lite|full`; hooks in `window.__town` (`go(scene)`, `visit('fish')`, `tour()`, `S`). Headless needs `GL=1` and one tab at a time: a tab in the background draws nothing.
 - `radar.html (formerly markedsradar.html)` — what the next reports are likely to bring, rebuilt around the reading 2026-12-28. Order: **Horizon** (orbital hero:
   ring = days to the report, size = an ordinary report day, colour = our forecast, small red dots = warning signs) → **The season** (`assets/radar-season.js`: every filed date to
   the season's end as a skyline, same colours; a row a day on phones; the five-week board folded under it) → **Five weeks ahead** (`api.report_radar` rows on a shared
@@ -128,7 +136,7 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     500, then split into five = 10 at 100 on the day of the trade and 40 at 100 on the ex-date, so dividends before it still count 10. A spin-off is a purchase of the new share
     at its part of the cost (the old share's price is lowered by the same), a buy-out a sale at the price paid. The row's note says what really happened. Brokerage isn't counted.
     A company that has left the exchange gets a line in `ISIN_MAP` with `gone:1`: a name, and no link to an empty dossier (`tkName`).
-- **The dossier in four chapters** (2026-12-28): the reading under the name (`#reading`), then *The next report*, *A normal year*, *Around it* and *The accounts*. The inline `CHAPTERS`
+- **The dossier in four chapters** (2026-12-28): the reading under the name (`#reading`; a bank has `#bankHead` before it and `#bankCase`, `#bankHome` after it), then *The next report*, *A normal year*, *Around it* and *The accounts*. The inline `CHAPTERS`
   after `</main>` puts the sections in order, writes the headings (class `chap`: `.ch` belongs to since-report.js) and keeps the link bar in step with the sections that
   show; modules no longer add links themselves. The section notes below are still right about what each one holds, not about the order; the Radar Book figure, v1's evidence, the
   value band on the price tape and the dark-pool side are gone.

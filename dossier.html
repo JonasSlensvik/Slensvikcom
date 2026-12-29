@@ -14,7 +14,8 @@
 <script src="assets/intel.js?v=20261229b"></script>
 <script src="assets/reading.js?v=20261228d"></script>
 <script src="assets/watch.js?v=20261229b"></script>
-<script src="assets/operations.js?v=20261229e"></script>
+<script src="assets/operations.js?v=20261230a"></script>
+<script src="assets/bank-town.js?v=20261230a"></script>
 <script src="assets/dossier-report.js?v=20261228a"></script>
 <script src="assets/price-path.js?v=20261228a"></script>
 <script src="assets/dossier-model.js?v=20261228d"></script>
@@ -612,7 +613,11 @@
   </div>
 
   <!-- THE READING — three questions, one answer each, the same on every page (assets/reading.js, api.company_reading; ENEXT docs/reading.md) -->
+  <div id="bankHead" hidden></div>
   <div id="reading"></div>
+  <!-- A BANK'S CASE AND ITS HOME GROUND — assets/bank-town.js (api.bank_town; ENEXT docs/bank-town.md). Only the listed Norwegian banks have them. -->
+  <div id="bankCase" hidden></div>
+  <div id="bankHome" hidden></div>
 
   <!-- WHERE THE WORLD AND THE COMPANY MEET — assets/dossier-meet.js (T-99) -->
   <div class="mt" id="meet" hidden></div>
@@ -1037,7 +1042,9 @@ Promise.all([safeGet(`ticker_intel?isin=eq.${Q}`), safeGet(`latest_price?isin=eq
   if (p != null) $('hPrice').textContent = fmtNum(p, p < 10 ? 3 : 2);
   if (ch != null) { $('hChg').textContent = `${fmtPct(ch)} · 1D`; $('hChg').className = 'hp-chg ' + (ch > 0 ? 'up' : ch < 0 ? 'down' : ''); }
 });
-const opsP = window.Operations ? Operations.render(ISIN, $('ops')).catch(e => { console.error('operations', e); return null; }) : Promise.resolve(null);
+/* a bank is drawn as the town it has lent to (assets/bank-town.js); everybody else by the map of what they own (assets/operations.js). One of them, or neither */
+const opsP = (window.BankTown ? BankTown.render(ISIN, $('ops'), { head: $('bankHead'), case: $('bankCase'), home: $('bankHome') }).catch(e => { console.error('bank-town', e); return null; }) : Promise.resolve(null))
+  .then(d => d || (window.Operations ? Operations.render(ISIN, $('ops')).catch(e => { console.error('operations', e); return null; }) : null));
 INTEL.recent(ISIN);                          // ⌘K opens on the companies looked at last
 
 /* the report sections (assets/dossier-report.js) fetch on their own, in parallel; the price tape takes its report
