@@ -55,11 +55,11 @@
 
   function variance(w, S, n) { let v = 0; for (let i = 0; i < n; i++) { if (!w[i]) continue; let s = 0; const o = i * n; for (let j = 0; j < n; j++) s += S[o + j] * w[j]; v += w[i] * s; } return v; }
 
-  /* p: { n, mu, S, lo, hi, cost, start, borrow, risk | gamma, maxShort, maxSell, minSize, cash }. p.ready keeps the heavy step between calls. */
+  /* p: { n, mu, S, lo, hi, cost, start, borrow, risk | gamma, maxShort, maxSell, minSize, minTrade, cash }. p.ready keeps the heavy step between calls. */
   function best(p, guess) {
-    const n = p.n, keep = new Uint8Array(n).fill(1), ready = p.ready || (p.ready = prepare(p.S, n)); let z = null, u = null, more = 0, dear = 0, at = guess;
+    const n = p.n, keep = new Uint8Array(n).fill(1), stay = new Uint8Array(n), ready = p.ready || (p.ready = prepare(p.S, n)); let z = null, u = null, more = 0, dear = 0, at = guess;
     const one = (g) => {                                                       // one caution; shorts past their ceiling make borrowing dearer until they just fit
-      const lo = F.from(p.lo, (v, i) => keep[i] ? v : 0), hi = F.from(p.hi, (v, i) => keep[i] ? v : 0), top = p.maxShort;
+      const lo = F.from(p.lo, (v, i) => stay[i] ? p.start[i] : keep[i] ? v : 0), hi = F.from(p.hi, (v, i) => stay[i] ? p.start[i] : keep[i] ? v : 0), top = p.maxShort;
       const go = (extra) => { ({ z, u } = solve(p, g, lo, hi, F.from(p.borrow, (v) => v + extra), z, u, ready, dear)); let s = 0; for (let i = 0; i < n; i++) if (z[i] < 0) s -= z[i]; return s; };
       if (top == null) { go(0); return z; }
       if (more > 0 && Math.abs(go(more) - top) <= .004) return z;
@@ -86,11 +86,19 @@
       if (sold(w) > top + .006) { dear = b; w = atRisk(); } return w;
     };
     let w = within();
-    while (p.minSize > 0) {                                                    // new or changed positions under the smallest size go, smallest first; an old one left alone may stay
-      const small = []; for (let i = 0; i < n; i++) { const v = Math.abs(w[i]); if (i !== p.cash && keep[i] && !(p.fixed && p.fixed[i]) && v > 1e-6 && v < p.minSize && Math.abs(w[i] - p.start[i]) > 1e-4) small.push(i); } if (!small.length) break;
-      small.sort((i, j) => Math.abs(w[i]) - Math.abs(w[j]) || i - j).slice(0, Math.max(1, (small.length + 1) >> 1)).forEach((i) => { keep[i] = 0; }); z = u = null; more = 0; w = within();
+    while (p.minSize > 0 || p.minTrade > 0) {                                  // new or changed positions under the smallest size go, smallest first; an old one left alone may stay
+      const small = [], tiny = [], move = (i) => Math.abs(w[i] - p.start[i]), half = (L, by) => L.sort((i, j) => by(i) - by(j) || i - j).slice(0, Math.max(1, (L.length + 1) >> 1));
+      for (let i = 0; i < n; i++) { const v = Math.abs(w[i]); if (i !== p.cash && keep[i] && !stay[i] && !(p.fixed && p.fixed[i]) && v > 1e-6 && v < p.minSize && move(i) > 1e-4) small.push(i); }
+      if (small.length) half(small, (i) => Math.abs(w[i])).forEach((i) => { keep[i] = 0; });
+      else { for (let i = 0; i < n; i++) if (i !== p.cash && !stay[i] && !(p.fixed && p.fixed[i]) && move(i) > 1e-4 && move(i) < p.minTrade) tiny.push(i); half(tiny, move).forEach((i) => { stay[i] = 1; }); }      // a trade so small that its fee eats it is not made
+      if (!small.length && !tiny.length) break; z = u = null; more = 0; w = within();
     }
-    w = F.from(w, (v) => Math.abs(v) < 1e-6 ? 0 : v); let s = 0; for (const v of w) s += v; for (let i = 0; i < n; i++) w[i] /= s; return { w, gamma: at };
+    w = F.from(w, (v) => Math.abs(v) < 1e-6 ? 0 : v); let s = 0; for (const v of w) s += v; for (let i = 0; i < n; i++) w[i] /= s;
+    if (p.minTrade > 0) {                                                      // what isn't traded is exactly what one has; the rest shares what is left
+      const near = w.map((v, i) => i !== p.cash && Math.abs(v - p.start[i]) < p.minTrade ? 1 : 0); let rest = 1, have = 0; for (let i = 0; i < n; i++) if (near[i]) { w[i] = p.start[i]; rest -= w[i]; } else have += w[i];
+      if (have > 1e-9) { for (let i = 0; i < n; i++) if (!near[i]) w[i] *= rest / have; } else if (p.cash != null) w[p.cash] = rest;
+    }
+    return { w, gamma: at };
   }
 
   /* a year's covariance between the companies in C, from the document's four movers, industries and pairs; cash last, without risk */
@@ -101,15 +109,34 @@
     return S;
   }
 
-  /* the optimiser's inputs from the document. o: held {isin: weight}, shorts, most, least, borrow, shortAll, risk, never (Set), keep (Set: hold as it is), mu(c) */
+  /* what a trade costs an account of a certain size at a certain broker, as worldintel/portfolio/account.py. a: { least, rate, total, ask } */
+  const feeOf = (a, amount) => amount > 0 ? Math.max(a.least, a.rate * amount) : 0;
+  function account(B, P, a) {
+    const u = B.account, r = B.rules, n = P.cash; P.C.forEach((c, i) => { P.cost[i] = r.lazy * (c.cost - r.fee + Math.max(a.rate, a.least / (u.usual * a.total))); if (a.ask && !c.ask && !P.fixed[i]) P.hi[i] = Math.min(P.hi[i], Math.max(P.start[i], 0)); });
+    P.minTrade = a.least / u.waste / a.total; if (a.ask) P.mu[n] = -B.rf / 100; return P;                    // cash in an aksjesparekonto earns nothing
+  }
+  /* the orders from what one owns ({isin: number of shares}) to a mix, in whole shares: sales first, never more bought than the sales and the cash can pay. price(c): the same
+     price as the one the weights were made with, or a share nobody trades would look traded */
+  function orders(B, shares, cash, w, a, price = (c) => c.px) {
+    const by = new Map(B.companies.map((c) => [c.i, c])), value = {}; let total = cash; for (const i in shares) { const c = by.get(i); if (c && price(c) && shares[i] > 0) { value[i] = shares[i] * price(c); total += value[i]; } } const out = [];
+    for (const i of new Set([...Object.keys(value), ...Object.keys(w)])) {
+      const c = by.get(i), from = value[i] || 0, to = (w[i] || 0) * total; if (!c || !price(c) || Math.abs(to - from) < 1e-5 * total || (!c.buy && value[i] && to >= from) || to < 0) continue;
+      const n = to <= 0 ? shares[i] || 0 : Math.round(Math.abs(to - from) / price(c)); if (n) out.push({ c, px: price(c), sell: to < from, n, all: to <= 0, of: from / total, to: to / total });
+    }
+    const cost = (o) => { o.amount = o.n * o.px; o.fee = feeOf(a, o.amount); o.gap = o.amount * (o.c.cost - B.rules.fee); }; out.forEach(cost); const room = cash + out.reduce((s, o) => s + (o.sell ? o.amount - o.fee : 0), 0);
+    for (let k = 0; k < 400; k++) { const buys = out.filter((o) => !o.sell && o.n > 0); if (!buys.length || buys.reduce((s, o) => s + o.amount + o.fee, 0) <= room) break; const o = buys.reduce((x, y) => y.amount > x.amount ? y : x); o.n -= 1; cost(o); }
+    const L = out.filter((o) => o.n > 0).sort((x, y) => (y.sell - x.sell) || y.amount - x.amount); return { total, orders: L, fees: L.reduce((s, o) => s + o.fee, 0), gap: L.reduce((s, o) => s + o.gap, 0), left: room - L.reduce((s, o) => s + (o.sell ? 0 : o.amount + o.fee), 0) };
+  }
+
+  /* the optimiser's inputs from the document. o: held {isin: weight}, shorts, most, least, borrow, shortAll, risk, never (Set), keep (Set: hold as it is), mu(c), account (above) */
   function problem(B, o = {}) {
     const r = B.rules, held = o.held || {}, C = B.companies.filter((c) => c.buy || Math.abs(held[c.i] || 0) > 1e-9), n = C.length, N = n + 1, most = o.most ?? r.most, mu = o.mu || ((c) => c.mu), P = { C, n: N, cash: n, mu: new F(N), S: covariance(B, C, true), lo: new F(N), hi: new F(N), cost: new F(N), start: new F(N), borrow: new F(N), fixed: new Uint8Array(N), risk: o.risk ?? Math.sqrt(B.ff[0][0]), maxShort: o.shorts ? o.shortAll ?? r.short_all : null, maxSell: o.maxSell ?? null, minSize: o.least ?? r.least };
     let rest = 1; C.forEach((c, i) => {
       const w = held[c.i] || 0, no = o.never && o.never.has(c.i), fix = o.keep && o.keep.has(c.i); rest -= w; P.mu[i] = (mu(c) - B.rf) / 100; P.start[i] = w; P.cost[i] = (o.lazy ?? r.lazy) * c.cost; P.borrow[i] = o.borrow ?? r.borrow; P.fixed[i] = fix ? 1 : 0;
       P.lo[i] = fix ? w : o.shorts && c.short && !no ? -r.short_each : 0; P.hi[i] = fix ? w : no || !c.buy ? 0 : most; if (!o.shorts && !fix) P.lo[i] = Math.min(P.lo[i], Math.min(w, 0));
     });
-    P.hi[n] = 1; P.start[n] = rest; return P;
+    P.hi[n] = 1; P.start[n] = rest; return o.account && B.account ? account(B, P, o.account) : P;
   }
 
-  root.Optimiser = { best, problem, covariance, variance, prepare, settle, solve };
+  root.Optimiser = { best, problem, covariance, variance, prepare, settle, solve, orders, feeOf };
 })(typeof window === 'undefined' ? this : window);
