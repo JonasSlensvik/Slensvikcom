@@ -56,7 +56,7 @@
     { href: 'galton.html',      label: 'Galton',      glyph: '◆', group: 'Oslo stocks', note: 'A weekly long-short book, live since June' },
     { href: 'world.html',       label: 'World',       glyph: '⊕', group: 'World and rates', top: true, note: 'Markets, central banks, conflict, shipping and Norway, on a globe' },
     { href: 'banks.html',       label: 'Banks',       glyph: '◧', group: 'World and rates', top: true, note: 'Every Nordic bank: results, capital, models and prices' },
-    { href: 'playbooks.html',   label: 'Playbooks',   glyph: '☷', group: 'World and rates', note: 'What can be seen in each industry before the companies report' },
+    { href: 'playbooks.html',   label: 'Playbooks',   glyph: '☷', group: 'World and rates', note: 'What can be seen in each industry before the companies report, and who has work and who is running dry' },
     { href: 'fastrente.html',   label: 'Fastrente',   glyph: '▥', group: 'World and rates', note: 'Should you lock your student-loan rate this time?' },
     { href: 'learn.html',       label: 'Learn',       glyph: '✦', group: 'More', note: 'Courses on models you can take apart' },
     { href: 'traffic.html',     label: 'Traffic',     glyph: '◉', group: 'More', note: 'Who reads the site' },
