@@ -438,6 +438,39 @@
             return { v: `${r.length} in force <small>${red ? `${red} orange or red` : 'all yellow'} · ${esc(r[0].peril)}</small>`, d: r[0].updated_at };
           } },
       ] },
+    { id: 'customers', name: 'Living off customers', glyph: '♣', tickers: 'TEL · ORK · NOD · TOM',
+      match: (c) => ['TEL', 'ORK', 'NOD', 'TOM'].includes(c.ticker),
+      drives: 'What customers pay, and how much of it is kept. The price counts on growth, so the question is whether a company does what it has promised.',
+      lines: [
+        { name: 'Nordic’s own range for the next quarter', src: 'Nordic’s reports since 2019, and where in its range sales ended (api.tree_ahead)', only: ['NOD'],
+          lead: 'Sales up to three months before the report', status: 'in sample', test: '31 quarters: above the middle in 24, by 2.4 % in the typical one. For each per cent above it the share did 0.8 % better on the day; graded from Q4 2026 (T-152)', href: 'playbooks.html#wood',
+          read: async () => {
+            const r = await get('company_tree?select=a:doc->ahead&ticker=eq.NOD'), a = r && r[0] && r[0].a; if (!a) return null;
+            return { v: `USD ${nf(a.v)} m <small>expected in ${esc(a.q)}; its range is ${nf(a.lo)}–${nf(a.hi)}</small>`, d: null, dLabel: a.date ? `report ${day(a.date)}` : '' };
+          } },
+        { name: 'What Tomra says about its orders', src: 'Its order books, and how much of them it says becomes sales in the next quarter (api.tree_ahead)', only: ['TOM'],
+          lead: 'Sales up to three months before the report', status: 'in sample', test: 'As much or more came in 34 of 44 cases since 2014. Since 2024 the typical miss is 2–3 %, a third of our own rule’s; graded from Q4 2026 (T-152)', href: 'playbooks.html#wood',
+          read: async () => {
+            const r = await get('company_tree?select=a:doc->ahead&ticker=eq.TOM'), a = r && r[0] && r[0].a; if (!a) return null;
+            return { v: `EUR ${nf(a.v)} m <small>expected in ${esc(a.q)}; ${nf(a.was)} a year before</small>`, d: null, dLabel: a.date ? `report ${day(a.date)}` : '' };
+          } },
+        { name: 'Wireless chips sold from Taiwan', src: 'Realtek’s monthly sales, told by the tenth of the month after (api.tree_facts)', only: ['NOD'],
+          lead: 'Demand for chips like Nordic’s, two months ahead', status: 'in sample', test: 'Little use: what it tells, Nordic’s own last quarter has told already. Kept as a sign of the weather in the industry', href: 'playbooks.html#wood',
+          read: async () => {
+            const r = await get('tree_facts?ticker=eq.NOD&what=eq.taiwan&select=at,v'), x = r && r[0]; if (!x) return null;
+            return { v: `${sgn(x.v.chg)} <small>in ${esc(x.v.months)} against a year before</small>`, d: x.at };
+          } },
+        { name: 'Own shares bought back', src: 'The weekly messages on NewsWeb (api.tree_facts)', only: ['TEL', 'ORK'],
+          lead: 'How much of the company each share is', status: 'untested', test: 'Read by rule every week since January 2026', href: 'playbooks.html#wood',
+          read: async (ctx) => {
+            const r = await get(`tree_facts?ticker=eq.${ctx ? ctx.ticker : 'ORK'}&what=like.bb:*&select=at,v&order=at.desc&limit=1`), x = r && r[0]; if (!x) return null;
+            return { v: `NOK ${nf(x.v.week_nok / 1e6)} m <small>${ctx ? '' : 'Orkla, '}in the last week told; ${nf(x.v.nok / 1e9, 1)} bn under the programme</small>`, d: x.at };
+          } },
+        { name: 'Days until Britain begins with deposits', src: 'British law: 1 October 2027. 25,000 machines in the first round', only: ['TOM'],
+          lead: 'Tomra’s first machines', status: 'untested', test: 'Nine countries have begun since 2022. Spain and Greece missed their dates', href: 'playbooks.html#wood',
+          read: async () => { const n = Math.ceil((Date.parse('2027-10-01') - Date.now()) / 864e5); return n > 0 ? { v: `${nf(n)} days <small>Tomra says it has about 40 % of the first machines so far</small>`, d: null, dLabel: '1 October 2027' } : null; } },
+        byDivision(['TEL', 'ORK', 'NOD', 'TOM']),
+      ] },
   ];
 
   const ST = { 'untested': 'st-u', 'in sample': 'st-s', 'live': 'st-l' };

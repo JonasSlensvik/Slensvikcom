@@ -20,6 +20,7 @@
 <script src="assets/order-lake.js?v=20270101a"></script>
 <script src="assets/holding-sun.js?v=20270101a"></script>
 <script src="assets/insurer-light.js?v=20270101a"></script>
+<script src="assets/company-tree.js?v=20270101a"></script>
 <script src="assets/dossier-report.js?v=20261228a"></script>
 <script src="assets/price-path.js?v=20261228a"></script>
 <script src="assets/dossier-model.js?v=20261228d"></script>
@@ -29,7 +30,7 @@
 <script src="assets/dossier-outlook.js?v=20261229b"></script>
 <script src="assets/dossier-meet.js?v=20270101a"></script>
 <script src="assets/since-report.js?v=20261227e"></script>
-<script src="assets/playbooks.js?v=20270101b"></script>
+<script src="assets/playbooks.js?v=20270101c"></script>
 <style>
   /* Design tokens live in assets/intel.css (shared design system). */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1049,13 +1050,14 @@ Promise.all([safeGet(`ticker_intel?isin=eq.${Q}`), safeGet(`latest_price?isin=eq
   if (p != null) $('hPrice').textContent = fmtNum(p, p < 10 ? 3 : 2);
   if (ch != null) { $('hChg').textContent = `${fmtPct(ch)} · 1D`; $('hChg').className = 'hp-chg ' + (ch > 0 ? 'up' : ch < 0 ? 'down' : ''); }
 });
-/* a bank is drawn as the town it has lent to (assets/bank-town.js), a company that lives off an order book as the lake it is (assets/order-lake.js), one that is worth what it owns as a planet system (assets/holding-sun.js), an insurer as a lighthouse on its rock (assets/insurer-light.js), everybody else by the map of what they own (assets/operations.js). One of them, or none: all five are asked at once, so the last one doesn't wait for the others */
-for (const t of ['bank_town', 'order_lake', 'holding_sun', 'insurer_light', 'company_ops']) INTEL.once(`${t}?isin=eq.${Q}&select=at,doc`).catch(() => {});
+/* a bank is drawn as the town it has lent to (assets/bank-town.js), a company that lives off an order book as the lake it is (assets/order-lake.js), one that is worth what it owns as a planet system (assets/holding-sun.js), an insurer as a lighthouse on its rock (assets/insurer-light.js), one that lives off its customers as a tree at night (assets/company-tree.js), everybody else by the map of what they own (assets/operations.js). One of them, or none: all six are asked at once, so the last one doesn't wait for the others */
+for (const t of ['bank_town', 'order_lake', 'holding_sun', 'insurer_light', 'company_tree', 'company_ops']) INTEL.once(`${t}?isin=eq.${Q}&select=at,doc`).catch(() => {});
 const opsP = (window.BankTown ? BankTown.render(ISIN, $('ops'), { head: $('bankHead'), case: $('bankCase'), home: $('bankHome') }).catch(e => { console.error('bank-town', e); return null; }) : Promise.resolve(null))
   .then(d => d || (window.OrderLake ? OrderLake.render(ISIN, $('ops'), { head: $('bankHead'), case: $('bankCase'), home: $('bankHome') }).catch(e => { console.error('order-lake', e); return null; }) : null))
   .then(d => d || (window.HoldingSun ? HoldingSun.render(ISIN, $('ops'), { head: $('bankHead'), case: $('bankCase'), home: $('bankHome') }).catch(e => { console.error('holding-sun', e); return null; }) : null))
   .then(d => { if (d && d.owns) worthOwned(); return d; })
   .then(d => d || (window.InsurerLight ? InsurerLight.render(ISIN, $('ops'), { head: $('bankHead'), case: $('bankCase'), home: $('bankHome') }).catch(e => { console.error('insurer-light', e); return null; }) : null))
+  .then(d => d || (window.CompanyTree ? CompanyTree.render(ISIN, $('ops'), { head: $('bankHead'), case: $('bankCase'), home: $('bankHome') }).catch(e => { console.error('company-tree', e); return null; }) : null))
   .then(d => d || (window.Operations ? Operations.render(ISIN, $('ops')).catch(e => { console.error('operations', e); return null; }) : null));
 INTEL.recent(ISIN);                          // ⌘K opens on the companies looked at last
 
