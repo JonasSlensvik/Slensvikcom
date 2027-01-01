@@ -30,9 +30,11 @@
 
   // the radar's window: 35 days counted from the last session, not from today
   const soon = (n) => !!n.r.next_report && (Date.parse(n.r.next_report) - Date.parse(S.last)) / 864e5 <= 35;
+  // from New Year to the first close, "this year" is still last year's: then it is named
+  const past = () => { const y = String(S.last || '').slice(0, 4); return y && y !== String(new Date().getFullYear()) ? y : ''; };
   const VIEWS = {
     today: { label: 'The last session', val: (n) => n.r.r1d, unit: '%', x: (v) => Math.sign(v) * Math.sqrt(clamp(Math.abs(v), 0, 9) / 9), ticks: [-9, -4, -1, 0, 1, 4, 9], tf: (t) => `${sg(t, 0)} %`, col: (n) => ret(n.r.r1d, 4) },
-    year: { label: 'This year', val: (n) => n.r.rytd, unit: '%', x: (v) => clamp(Math.log(1 + clamp(v, -90, 900) / 100) / Math.log(3), -1, 1), ticks: [-67, -50, -25, 0, 33, 100, 200], tf: (t) => `${sg(t, 0)} %`, col: (n) => ret(n.r.rytd, 60) },
+    year: { get label() { return past() ? `In ${past()}` : 'This year'; }, val: (n) => n.r.rytd, unit: '%', x: (v) => clamp(Math.log(1 + clamp(v, -90, 900) / 100) / Math.log(3), -1, 1), ticks: [-67, -50, -25, 0, 33, 100, 200], tf: (t) => `${sg(t, 0)} %`, col: (n) => ret(n.r.rytd, 60) },
     sector: { label: 'By sector', val: (n) => n.r.r1d, unit: '%', cluster: true, col: (n) => ret(n.r.r1d, 4) },
     reports: { label: 'Next reports', val: (n) => n.r.days_to_report, unit: 'days', x: (v) => clamp(v, 0, 70) / 35 - 1, ticks: [0, 14, 28, 42, 56, 70], tf: null, col: (n) => n.code === 'good' ? UP : n.code === 'weak' ? DN : n.code === 'even' ? [164, 173, 191] : mix(MIDC, [30, 38, 54], 0.45) },
     priced: { label: 'What prices assume', val: (n) => n.grow, unit: '% a year', x: (v) => clamp(v / 25, -1, 1), ticks: [-20, -10, 0, 10, 20], tf: (t) => t === 0 ? 'stand still' : `${sg(t, 0)} % a year`, col: (n) => !fin(n.grow) ? MIDC : mix(MIDC, n.grow >= 0 ? ICE : AMB, Math.pow(clamp(Math.abs(n.grow) / 14, 0, 1), 0.7)) },
@@ -146,7 +148,7 @@
     }
     if (name === 'year') {
       const v = R.map((r) => r.rytd).filter(fin), m = med(v), o = by((n) => n.r.rytd), ix = extra.osebxYtd;
-      return `This year <b>${v.filter((x) => x > 0).length}</b> of ${v.length} shares are up. The median is <b>${sg(m)} %</b>${fin(ix) ? ` and Oslo Børs <b>${sg(ix)} %</b>${ix > m + 6 ? ': the largest companies did the lifting' : ''}` : ''}. ${L(o[0])} leads the large ones with ${sg(o[0].r.rytd, 0)} %.`;
+      return `${VIEWS.year.label} <b>${v.filter((x) => x > 0).length}</b> of ${v.length} shares ${past() ? 'rose. The median was' : 'are up. The median is'} <b>${sg(m)} %</b>${fin(ix) ? ` and Oslo Børs <b>${sg(ix)} %</b>${ix > m + 6 ? ': the largest companies did the lifting' : ''}` : ''}. ${L(o[0])} ${past() ? 'led' : 'leads'} the large ones with ${sg(o[0].r.rytd, 0)} %.`;
     }
     if (name === 'sector') {
       const m = S.marks.filter((q) => fin(q.v)).slice().sort((a, b) => b.v - a.v);
@@ -178,7 +180,7 @@
   function showTip(n, touch) {
     S.hover = n; const r = n.r, V = VIEWS[S.view];
     const extraLine = S.view === 'priced' && fin(n.grow) ? `the price assumes ${sg(n.grow)} % a year` : S.view === 'reports' && r.next_report ? `reports ${day(r.next_report, { weekday: 'short', day: 'numeric', month: 'short' })}${fin(n.chance) ? ` · ${n.chance} % chance of a beat` : ''}` : r.next_report ? `next report ${day(r.next_report, { day: 'numeric', month: 'short' })}` : '';
-    tip.innerHTML = `<b>${esc(n.t)}</b> <span>${esc(nice(r))}</span><div><i class="${r.r1d > 0 ? 'u' : r.r1d < 0 ? 'd' : ''}">${sg(r.r1d)} %</i> last session · <i class="${r.rytd > 0 ? 'u' : r.rytd < 0 ? 'd' : ''}">${sg(r.rytd, 0)} %</i> this year</div>
+    tip.innerHTML = `<b>${esc(n.t)}</b> <span>${esc(nice(r))}</span><div><i class="${r.r1d > 0 ? 'u' : r.r1d < 0 ? 'd' : ''}">${sg(r.r1d)} %</i> last session · <i class="${r.rytd > 0 ? 'u' : r.rytd < 0 ? 'd' : ''}">${sg(r.rytd, 0)} %</i> ${VIEWS.year.label.replace(/^[TI]/, (c) => c.toLowerCase())}</div>
       <small>NOK ${num(r.price_nok, r.price_nok < 10 ? 2 : r.price_nok < 100 ? 1 : 0)} · ${n.m >= 1000 ? num(n.m / 1000, n.m >= 1e5 ? 0 : 1) + ' bn' : num(n.m, 0) + ' m'}${extraLine ? ' · ' + extraLine : ''}</small>${touch ? '<em>Tap again to open the dossier</em>' : ''}`;
     tip.hidden = false; cv.style.cursor = 'pointer';
     const w = tip.offsetWidth, h = tip.offsetHeight, x = clamp(n.x - w / 2, 4, S.W - w - 4), above = n.y - n.dr - h - 12;
@@ -222,6 +224,7 @@
     }).sort((a, b) => b.m - a.m);
     if (S.N.length < 20) return false;
     S.last = S.N.map((n) => n.r.price_date).filter(Boolean).sort().pop();
+    if (past()) S.chips.forEach((c) => { if (c.dataset.v === 'year') c.textContent = VIEWS.year.label; });
     S.ready = true; wire(); show(S.want, true);
     if ('IntersectionObserver' in window) new IntersectionObserver((es) => { S.on = es[0].isIntersecting; if (S.on) kick(); }, { rootMargin: '80px' }).observe(cv);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });

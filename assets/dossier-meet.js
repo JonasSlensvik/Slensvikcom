@@ -73,7 +73,7 @@
     if (hs && hs.month && fin(hs.month.holds) && Math.abs(hs.month.holds) >= .05) W.push({ v: `${sg(hs.month.holds)} %`, d: fin(hs.month.share) ? `the share ${sg(hs.month.share)} %` : '', dir: Math.abs(hs.month.holds) < 1 ? 0 : Math.sign(hs.month.holds), t: 'what its listed shares did to its value in a month', href: '#ops' });
     const pm = owns ? null : med(picked.peers.map((p) => +p.pe_fwd > 0 ? p.pe_fwd : null));
     if (pm && picked.peers.filter((p) => +p.pe_fwd > 0).length >= 4) W.push({ v: `${num(pm)}×`, d: fin(me.pe_fwd) && me.pe_fwd > 0 ? `it trades at ${num(me.pe_fwd)}×` : '', t: `next year’s earnings, its ${picked.peers.length} peers`, href: '#secPeers' });
-    if (W.length < 3 && B['eq.osebx']) W.push({ v: `${sg(B['eq.osebx'].chg_ytd)} %`, d: fin(me.rytd) ? `the share ${sg(me.rytd)} %` : '', t: 'Oslo Børs this year', href: 'world.html#norway' });
+    if (W.length < 3 && B['eq.osebx']) W.push({ v: `${sg(B['eq.osebx'].chg_ytd)} %`, d: fin(me.rytd) ? `the share ${sg(me.rytd)} %` : '', t: `Oslo Børs ${String(B['eq.osebx'].last_date || '').slice(0, 4) < String(new Date().getFullYear()) ? `in ${B['eq.osebx'].last_date.slice(0, 4)}` : 'this year'}`, href: 'world.html#norway' });
 
     // from the company: what the analysts expect, what our model has, what a normal year pays, how the last report went
     if (fin(me.pe_fwd) && me.pe_fwd !== 0 && +me.eps_n >= 1) { const e = me.price_nok / me.pe_fwd;
