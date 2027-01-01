@@ -107,13 +107,18 @@
   function overview() {
     if (ov) return ov;
     try { const c = JSON.parse(sessionStorage.getItem(OV_KEY) || 'null'); if (c && Date.now() - c.t < 9e5 && c.rows.length > 20) return (ov = Promise.resolve(c.rows)); } catch (e) { /* storage blocked */ }
-    ov = safeGet('stock_overview_now?select=*').then((rows) => rows && rows.length > 20 ? rows : safeGet('stock_overview?select=*')).then((rows) => {
+    const beside = once('price_beside?select=isin,v,what');
+    ov = safeGet('stock_overview_now?select=*').then((rows) => rows && rows.length > 20 ? rows : safeGet('stock_overview?select=*')).then(async (rows) => {
       if (!rows) { ov = null; return rows; }
+      for (const b of await beside || []) { const r = rows.find((x) => x.isin === b.isin); if (r) { r.beside = b.v; r.beside_what = b.what; } }
       try { sessionStorage.setItem(OV_KEY, JSON.stringify({ t: Date.now(), rows })); } catch (e) { /* full or blocked */ }
       return rows;
     });
     return ov;
   }
+
+  /* How many years' profit the price stands for. What the price holds beside the profit, a part of another company that isn't in the earnings (api.price_beside), is taken off first: it is there already and need not be earned. */
+  const peFwd = (r) => r && Number.isFinite(+r.pe_fwd) && r.pe_fwd != null ? (r.beside > 0 && +r.price_nok > r.beside ? +r.pe_fwd * (1 - r.beside / +r.price_nok) : +r.pe_fwd) : null;
 
   /* The exchange shouts company names and cuts them at 18 characters. NAMES has the cut ones in full, by ticker. */
   const NAMES = { SALM: 'SalMar', BNOR: 'BlueNord', CMBTO: 'CMB.TECH', GJF: 'Gjensidige', WAWI: 'Wallenius Wilhelmsen', PROT: 'Protector Forsikring', NOD: 'Nordic Semiconductor', OET: 'Okeanis Eco Tankers', WWI: 'Wilh. Wilhelmsen A', WWIB: 'Wilh. Wilhelmsen B',
@@ -731,7 +736,7 @@
     return e * slope;
   }
 
-  window.INTEL = { API, PAGES, driverEps, safeGet, once, overview, niceName, recent, fmtNum, fmtPct, fmtNOK, fmtCompact, dossierHref, selskapHref,
+  window.INTEL = { API, PAGES, driverEps, safeGet, once, overview, peFwd, niceName, recent, fmtNum, fmtPct, fmtNOK, fmtCompact, dossierHref, selskapHref,
                    tkLink, chartDefaults, injectNav, liveNumber, openPalette,
                    toggleDensity, mood,
                    analystRead, finHealth, healthBand,

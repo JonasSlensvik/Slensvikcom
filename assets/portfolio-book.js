@@ -179,7 +179,7 @@
   function assumes(o) {
     const G = window.DossierAssume; if (!G) return null;
     if (FIN.test(o.industry || '')) return fin(o.pb) && +o.pb > 0 ? `a return on equity of <b>${num(G.roeIn(+o.pb, 0.091) * 100, 1)} %</b> for ever${fin(o.roe) ? `; the last year gave ${num(o.roe, 1)} %` : ''}` : null;
-    if (!fin(o.pe_fwd) || !(+o.pe_fwd > 0)) return null; const r = G.growthIn(+o.pe_fwd, 0.09), g = r.g * 100;
+    if (!fin(o.pe_fwd) || !(+o.pe_fwd > 0)) return null; const r = G.growthIn(window.INTEL.peFwd(o), 0.09), g = r.g * 100;
     return `profits that ${Math.abs(g) < 0.5 ? '<b>stand still</b>' : `${g > 0 ? 'grow' : 'shrink'} <b>${r.cap ? 'more than ' : ''}${num(Math.abs(g), 0)} % a year</b>`} for ten years`;
   }
   const LINE = { eps: 'next year’s EPS', target: 'target', price: 'share against the market', nowcast: 'our nowcast' };

@@ -53,7 +53,7 @@
       const pb = f && fin(f.bvps) && fin(me.price_nok) ? me.price_nok / f.bvps : fin(me.pb) && me.pb > 0 ? +me.pb : null;
       return pb ? { mode: 'roe', pb, roe: fin(me.roe) ? +me.roe : null, roeModel: f && fin(f.roe) ? +f.roe : null } : null;
     }
-    if (fin(me.pe_fwd) && +me.pe_fwd > 0) return { mode: 'growth', pe: +me.pe_fwd, on: 'next year’s consensus EPS', eps: me.price_nok / me.pe_fwd, fwd: true };
+    if (fin(me.pe_fwd) && +me.pe_fwd > 0) return { mode: 'growth', pe: I.peFwd(me), on: 'next year’s consensus EPS', eps: me.price_nok / me.pe_fwd, fwd: true, beside: me.beside > 0 ? +me.beside : 0 };
     if (!fin(me.pe_fwd) && fin(me.pe_ttm) && +me.pe_ttm > 0) return { mode: 'growth', pe: +me.pe_ttm, on: 'the last four quarters’ EPS', eps: me.price_nok / me.pe_ttm, fwd: false };
     return null;
   }
@@ -69,9 +69,9 @@
       const r = growthIn(B.pe, k);
       out.x = r.g * 100; out.cap = r.cap;
       const s = standStill(B.pe); out.buyer = s == null ? null : s * 100;
-      out.peers = S.peers.filter((p) => !isFinancial(p)).map((p) => ({ p, x: fin(p.pe_fwd) && p.pe_fwd > 0 ? growthIn(+p.pe_fwd, k).g * 100 : null })).filter((q) => fin(q.x));
+      out.peers = S.peers.filter((p) => !isFinancial(p)).map((p) => ({ p, x: fin(p.pe_fwd) && p.pe_fwd > 0 ? growthIn(I.peFwd(p), k).g * 100 : null })).filter((q) => fin(q.x));
       const y = mod && B.fwd && (mod.years || []).slice(-1)[0];
-      if (y && fin(y.eps) && y.eps > 0) { const m = growthIn(me.price_nok / y.eps, k); out.model = { x: m.g * 100, cap: m.cap, eps: +y.eps, fy: y.fy }; }
+      if (y && fin(y.eps) && y.eps > 0) { const m = growthIn((me.price_nok - (B.beside || 0)) / y.eps, k); out.model = { x: m.g * 100, cap: m.cap, eps: +y.eps, fy: y.fy }; }
       else if (y && fin(y.eps)) out.model = { x: null, eps: +y.eps, fy: y.fy };
     }
     out.peerMed = out.peers.length >= 4 ? median(out.peers.map((q) => q.x)) : null;
@@ -89,7 +89,7 @@
       if (fin(R.buyer) && B.roe > 2) facts.push(`If it keeps that up, a buyer today earns <b>${num(R.buyer, 1)} %</b> a year.`);
       return `${px} the price assumes ${esc(me.ticker)} earns <em>${num(R.x, 1)} % on its equity for ever</em>. ${facts.join(' ')}`;
     }
-    const s = [`${px} the price assumes earnings <em>${pace(R.x, R.cap)}${/stand still/.test(pace(R.x, R.cap)) ? ' for ten years' : ', ten years running'}</em>, counted from ${B.on}.`];
+    const s = [`${px} the price assumes earnings <em>${pace(R.x, R.cap)}${/stand still/.test(pace(R.x, R.cap)) ? ' for ten years' : ', ten years running'}</em>, counted from ${B.on}${B.beside ? `, when the NOK ${num(B.beside, 0)} that stand for its part of ${esc(me.beside_what)} are taken off first` : ''}.`];
     if (R.model && fin(R.model.x)) s.push(`Our model has ${num(R.model.eps, 2)} for ${R.model.fy} where the analysts have ${num(B.eps, 2)}: on ours, earnings must ${pace(R.model.x, R.model.cap)}.`);
     else if (R.model) s.push(`Our model has a loss for ${R.model.fy}, so on our numbers no growth rate explains the price.`);
     if (fin(R.buyer)) s.push(`If earnings only stood still, a buyer today would earn <b>${num(R.buyer, 1)} %</b> a year.`);
@@ -108,7 +108,7 @@
       if (R.model && fin(R.model.x)) L.push({ lab: 'Priced in, on our model’s EPS', sub: `${num(R.model.eps, 2)} for ${R.model.fy}, not ${num(B.eps, 2)}`, x: R.model.x, cap: R.model.cap, model: true });
       if (fin(me.eps_growth_fwd) && +me.eps_n >= 2) L.push({ lab: 'Analysts, EPS next year', sub: `${me.eps_n} analysts, one year only`, x: +me.eps_growth_fwd });
       if (fin(me.rev_growth_fwd) && +me.eps_n >= 2) L.push({ lab: 'Analysts, sales next year', sub: 'one year only', x: +me.rev_growth_fwd });
-      if (S.sales) L.push({ lab: `Sales, ${S.sales.y0}–${S.sales.y1}`, sub: 'a year, as reported', x: S.sales.x });
+      if (S.sales) L.push({ lab: `Sales, ${S.sales.y0}–${S.sales.y1}`, sub: S.sales.x < -12 || S.sales.x > 40 ? 'a year, as reported, with what it has sold and bought' : 'a year, as reported', x: S.sales.x });
     }
     if (R.peerMed != null) L.push({ lab: `Priced into ${R.peers.length} peers`, sub: esc(S.basis), x: R.peerMed, dots: R.peers });
     const [lo, hi] = S.axis, X = (v) => clamp((v - lo) / (hi - lo) * 100, 0, 100);

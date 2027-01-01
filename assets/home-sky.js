@@ -219,7 +219,7 @@
     const G = window.DossierAssume, FIN = /^Banks|^Insurance|Financial Conglomerates|Credit Services|Capital Markets|Asset Management/;
     const rnd = seeded();
     S.N = rows.filter((r) => +r.mcap_mnok > 0 && r.ticker).map((r) => {
-      const g = G && fin(r.pe_fwd) && r.pe_fwd > 0 && +r.eps_n >= 2 && !FIN.test(r.industry || '') ? G.growthIn(+r.pe_fwd, 0.09).g * 100 : null, w = extra.read && extra.read.get(r.isin);
+      const g = G && fin(r.pe_fwd) && r.pe_fwd > 0 && +r.eps_n >= 2 && !FIN.test(r.industry || '') ? G.growthIn(window.INTEL.peFwd(r), 0.09).g * 100 : null, w = extra.read && extra.read.get(r.isin);
       return { r, t: r.ticker, m: +r.mcap_mnok, grow: g, code: w ? w.report.code : 'none', chance: w ? w.report.chance : null, x: rnd() * S.W, y: rnd() * S.H, dr: 1.4, a: 0.3, c: MIDC, lag: rnd(), f: 0.6 + rnd() * 0.9, p: rnd() * 6.3 };
     }).sort((a, b) => b.m - a.m);
     if (S.N.length < 20) return false;
