@@ -501,7 +501,7 @@
         { name: 'Days until Britain begins with deposits', src: 'British law: 1 October 2027. 25,000 machines in the first round', only: ['TOM'],
           lead: 'Tomra’s first machines', status: 'untested', test: 'Nine countries have begun since 2022. Spain and Greece missed their dates', href: 'playbooks.html#wood',
           read: async () => { const n = Math.ceil((Date.parse('2027-10-01') - Date.now()) / 864e5); return n > 0 ? { v: `${nf(n)} days <small>Tomra says it has about 40 % of the first machines so far</small>`, d: null, dLabel: '1 October 2027' } : null; } },
-        byDivision(['TEL', 'ORK', 'NOD', 'TOM']),
+        byDivision(['TEL', 'ORK', 'NOD', 'TOM', 'ATEA', 'VEND', 'EPR', 'BRG']),
       ] },
   ];
 
