@@ -1,7 +1,8 @@
 /* reading.js — one reading per company, the same on every page (2026-12-28; ENEXT worldintel/reading.py, docs/reading.md). Three questions:
      the next report   our forecast of it against the analysts (green, grey, red), an ordinary report day, the warning signs on trial
      a normal year     what the share pays a buyer a year, on a ruler against the ordinary pay for owning shares. Always blue: it is not a second
-                       traffic light, so the two can never seem to give opposite verdicts
+                       traffic light, so the two can never seem to give opposite verdicts. A company that is worth what it owns (code 'owns', ENEXT docs/holdings.md) has
+                       that in its place: what a share owns beside what it costs
      around it         facts, no colours and no verdict
    The words and the sentence come ready from api.company_reading, so nothing on the site says it differently.
      Reading.all() → Promise<Map isin → row>   ·   Reading.one(isin)   ·   Reading.strip(row, { links, small })   ·   Reading.tone(row)   ·   Reading.mini(row)
@@ -59,16 +60,22 @@
     return D.length;
   }
 
+  /* what a share owns and what it costs, as two bars from the same wall */
+  function pair(n) {
+    const f = (v) => 'NOK ' + num(v, v >= 99.5 ? 0 : v >= 9.95 ? 1 : 2), top = Math.max(n.v, n.price), X = (v) => 280 * v / top, row = (y, v, col, l) => `<rect x="10" y="${y}" width="${X(v).toFixed(1)}" height="13" rx="3" fill="${col}"/><text x="10" y="${y - 6}" font-size="11.5" fill="var(--text2)">${l}</text><text x="290" y="${y - 6}" text-anchor="end" font-size="12.5" font-weight="700" fill="var(--text1)">${f(v)}</text>`;
+    return `<svg class="ru" viewBox="0 0 300 78" role="img" aria-label="A share owns ${f(n.v)} and costs ${f(n.price)}">${row(18, n.v, '#ffcf7a', n.count === 'ours' ? 'A share owns, as we count it' : 'A share owns')}${row(56, n.price, '#e6edf6', 'It costs')}</svg>`;
+  }
+
   function strip(r, o = {}) {
     if (!r) return ''; style(); const p = r.report, n = r.normal, A = r.around || [], tag = o.links ? 'a' : 'div', to = (h) => o.links ? ` href="${h}"` : '', left = p.date ? Math.round((Date.parse(p.date) - Date.parse(today())) / 864e5) : null;
     const when = p.date ? `${day(p.date)}${left > 0 ? `, in ${left} day${left === 1 ? '' : 's'}` : left === 0 ? ', today' : ''}` : 'no date yet', cap = (s) => s[0].toUpperCase() + s.slice(1);
     const lamps = p.signs == null ? (left > 35 ? 'Warning signs are read from five weeks before' : '') : `${[0, 1, 2].map((k) => `<i class="${k < p.signs ? 'on' : ''}"></i>`).join('')}<span>${p.signs ? `${cap(p.which.join(', '))}. ${p.signs} of 3 warning signs, on trial` : 'None of 3 warning signs, on trial'}</span>`;
     return `<div class="rdg${o.small ? ' s' : ''}">${o.say === false ? '' : `<p class="rdg-say">${esc(r.say)}</p>${band(r)}`}<div class="rdg-g">
       <${tag} class="rdg-c"${to('#secExpect')}><h3>The next report <small>${when}</small></h3>${gauge(p.chance, tone(r))}<b>${cap(esc(p.word))}</b><p>${p.move ? `An ordinary report day moves the share ${num(p.move)} % either way, and which way can’t be told beforehand.` : 'It has reported too few times to say what an ordinary report day is.'}</p>${lamps ? `<div class="rdg-l">${lamps}</div>` : ''}</${tag}>
-      <${tag} class="rdg-c"${to('#secLong')}><h3>A normal year <small>once profits have settled</small></h3>${n.pay == null ? `<p>${cap(esc(n.word))}.</p>` : `${ruler(n)}<b>${n.code === 'loss' ? 'An ordinary year has been a loss' : `Pays a buyer ${num(n.pay)} % a year`}</b><p>${n.code === 'loss' ? 'The price counts on something new.' : cap(esc(n.word)) + '.'}${n.today != null && Math.abs(n.today - n.pay) >= .5 ? ` If ${n.how === 'normal prices' ? 'next year' : 'today'}’s profits lasted: ${num(n.today)} %.` : ''}</p>`}</${tag}>
+      ${n.code === 'owns' ? `<${tag} class="rdg-c"${to('#ops')}><h3>What it owns <small>in place of a normal year</small></h3>${pair(n)}<b>${cap(esc(n.word.split(', ')[0]))}</b><p>${n.word.includes(', ') ? cap(esc(n.word.slice(n.word.indexOf(', ') + 2))) + '. ' : ''}A year’s profit says little about a company like this.</p></${tag}>` : `<${tag} class="rdg-c"${to('#secLong')}><h3>A normal year <small>once profits have settled</small></h3>${n.pay == null ? `<p>${cap(esc(n.word))}.</p>` : `${ruler(n)}<b>${n.code === 'loss' ? 'An ordinary year has been a loss' : `Pays a buyer ${num(n.pay)} % a year`}</b><p>${n.code === 'loss' ? 'The price counts on something new.' : cap(esc(n.word)) + '.'}${n.today != null && Math.abs(n.today - n.pay) >= .5 ? ` If ${n.how === 'normal prices' ? 'next year' : 'today'}’s profits lasted: ${num(n.today)} %.` : ''}</p>`}</${tag}>`}
       <${tag} class="rdg-c"${to('#secFlow')}><h3>Around it <small>facts, not a verdict</small></h3>${A.length ? `<ul class="rdg-a">${A.map((a) => `<li><i>${a.d > 0 ? '↑' : a.d < 0 ? '↓' : '·'}</i><span>${esc(a.t)}</span></li>`).join('')}</ul>` : '<p>Nothing out of the ordinary: no large insider trades, short positions or changes in the estimates.</p>'}</${tag}></div></div>`;
   }
-  const mini = (r) => { if (!r) return ''; style(); const p = r.report, n = r.normal; return `<span class="rdg-m"><i style="background:${tone(r)}"></i>${p.chance == null ? 'no analysts' : `${p.chance} % to beat`}${n.pay == null ? '' : ` · pays ${num(n.pay)} %`}</span>`; };
+  const mini = (r) => { if (!r) return ''; style(); const p = r.report, n = r.normal; return `<span class="rdg-m"><i style="background:${tone(r)}"></i>${p.chance == null ? 'no analysts' : `${p.chance} % to beat`}${n.pay == null ? n.code === 'owns' ? ` · ${num(Math.abs(n.gap), 0)} % ${n.gap >= 0 ? 'under' : 'over'} what it owns` : '' : ` · pays ${num(n.pay)} %`}</span>`; };
   /* "This season", the same everywhere: every report dated from today to the day nearly all (98.5 %) of the next hundred days' reports are in */
   function season(M) {
     const t = today(), far = new Date(Date.parse(t) + 100 * 864e5).toISOString().slice(0, 10), L = [...M.values()].filter((r) => r.report.date && r.report.date >= t && r.report.date <= far).sort((a, b) => a.report.date < b.report.date ? -1 : 1), end = L.length ? L[Math.floor(L.length * .985)].report.date : t, list = L.filter((r) => r.report.date <= end), n = (c) => list.filter((r) => r.report.code === c).length;

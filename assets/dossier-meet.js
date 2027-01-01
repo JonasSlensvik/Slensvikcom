@@ -68,7 +68,10 @@
           t: esc(pol ? 'Norges Bank’s policy rate' : String(x.label || '').replace(/,? ?[\d.]+[- ](month|day)s?[- ](lag|earlier).*$/i, '')) + (x.unit && !pol && !/\//.test(x.label || '') ? ` · ${esc(x.unit)}` : ''), href: '#secModel' });
       }
     }
-    const pm = med(picked.peers.map((p) => +p.pe_fwd > 0 ? p.pe_fwd : null));
+    /* a company that is worth what it owns: its own month on the exchanges in place of a price to earnings, which says little about it */
+    const nr = window.Reading ? ((await Reading.one(isin)) || {}).normal : null, owns = nr && nr.code === 'owns', hs = owns ? (((await I.once(`holding_sun?isin=eq.${encodeURIComponent(isin)}&select=at,doc`).catch(() => null)) || [])[0] || {}).doc : null;
+    if (hs && hs.month && fin(hs.month.holds) && Math.abs(hs.month.holds) >= .05) W.push({ v: `${sg(hs.month.holds)} %`, d: fin(hs.month.share) ? `the share ${sg(hs.month.share)} %` : '', dir: Math.abs(hs.month.holds) < 1 ? 0 : Math.sign(hs.month.holds), t: 'what its listed shares did to its value in a month', href: '#ops' });
+    const pm = owns ? null : med(picked.peers.map((p) => +p.pe_fwd > 0 ? p.pe_fwd : null));
     if (pm && picked.peers.filter((p) => +p.pe_fwd > 0).length >= 4) W.push({ v: `${num(pm)}×`, d: fin(me.pe_fwd) && me.pe_fwd > 0 ? `it trades at ${num(me.pe_fwd)}×` : '', t: `next year’s earnings, its ${picked.peers.length} peers`, href: '#secPeers' });
     if (W.length < 3 && B['eq.osebx']) W.push({ v: `${sg(B['eq.osebx'].chg_ytd)} %`, d: fin(me.rytd) ? `the share ${sg(me.rytd)} %` : '', t: 'Oslo Børs this year', href: 'world.html#norway' });
 
@@ -79,19 +82,19 @@
     if (y && fin(y.eps)) { const g = fin(y.consensus_eps) && y.consensus_eps > 0 ? (y.eps / y.consensus_eps - 1) * 100 : null;
       C.push({ v: num(y.eps, 2), d: g != null ? `${num(Math.abs(g), 0)} % ${g >= 0 ? 'above' : 'below'} the analysts` : '', dir: g == null || Math.abs(g) < 3 ? 0 : Math.sign(g), t: `EPS for all of ${y.fy} in our model, NOK`, href: '#secModel' }); }
     // what a normal year pays, the site's one answer to "what is it worth" (api.company_reading); the model's price tag is a comparison and stays in its section
-    const nr = window.Reading ? ((await Reading.one(isin)) || {}).normal : null;
     if (nr && fin(nr.pay)) C.push({ v: `${num(nr.pay)} %`, d: `ordinary is ${num(nr.ordinary, 0)} %`, dir: 0, t: 'a normal year pays a buyer', href: '#secLong' });
+    else if (nr && nr.code === 'owns') C.push({ v: num(nr.v, nr.v >= 99.5 ? 0 : nr.v >= 9.95 ? 1 : 2), d: `the share costs ${num(Math.abs(nr.gap), 0)} % ${nr.gap >= 0 ? 'less' : 'more'}`, dir: 0, t: `what one share owns, NOK${nr.count === 'ours' ? ', as we count it' : ''}`, href: '#ops' });
     else if (fin(me.target_upside) && +me.target_n >= 2) C.push({ v: num(me.price_nok * (1 + me.target_upside / 100), dpOf(+me.price_nok)), d: `${sg(me.target_upside)} %`, dir: Math.abs(+me.target_upside) < 5 ? 0 : Math.sign(+me.target_upside), t: `the mean target, ${me.target_n} analysts`, href: '#secReport' });
     const rep = (hist || []).filter((h) => h.report_session && fin(h.x_1d)).slice(-1)[0];
     if (C.length < 3 && rep) C.push({ v: `${sg(rep.x_1d * 100)} %`, d: fin(rep.surprise_pct) ? `EPS ${sg(rep.surprise_pct * 100, 0)} % on consensus` : '', dir: Math.abs(rep.x_1d) < 0.01 ? 0 : Math.sign(rep.x_1d), t: `the last report’s day, ${esc(rep.period)} ${rep.fiscal_year}`, href: '#secInto' });
     if (W.length < 2 || C.length < 2) return;
 
-    const say = !A || A.none ? '' : A.mode === 'roe' ? `assumes ${num(A.x)} % on its equity for ever`
+    const say = owns ? `for things ${nr.count === 'ours' ? 'we count as' : 'worth'} NOK ${num(nr.v, nr.v >= 99.5 ? 0 : nr.v >= 9.95 ? 1 : 2)}` : !A || A.none ? '' : A.mode === 'roe' ? `assumes ${num(A.x)} % on its equity for ever`
       : A.cap > 0 ? `assumes earnings grow over ${num(A.x, 0)} % a year for ten years` : A.cap < 0 ? `assumes earnings shrink over ${num(-A.x, 0)} % a year for ten years`
       : Math.abs(A.x) < 0.75 ? 'assumes earnings stand still for ten years' : `assumes earnings ${A.x > 0 ? 'grow' : 'shrink'} ${num(Math.abs(A.x))} % a year for ten years`;
     if (!document.getElementById('mtCss')) { const st = document.createElement('style'); st.id = 'mtCss'; st.textContent = CSS; document.head.appendChild(st); }
     el.innerHTML = `<svg class="mt-l" aria-hidden="true"></svg><div class="mt-s w"><h3>From the world</h3>${W.slice(0, 3).map(chip).join('')}</div>
-      <a class="mt-p" href="${say ? '#secAssume' : '#secChart'}"><small>the price, NOK</small><strong>${num(me.price_nok, me.price_nok < 10 ? 3 : 2)}</strong>${say ? `<em>${say}</em>` : ''}</a>
+      <a class="mt-p" href="${owns ? '#ops' : say ? '#secAssume' : '#secChart'}"><small>the price, NOK</small><strong>${num(me.price_nok, me.price_nok < 10 ? 3 : 2)}</strong>${say ? `<em>${say}</em>` : ''}</a>
       <div class="mt-s c"><h3>From the company</h3>${C.slice(0, 3).map(chip).join('')}</div>`;
     el.hidden = false;
     lines(el);
