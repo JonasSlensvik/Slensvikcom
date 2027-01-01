@@ -10,11 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/intel.css?v=20261227b">
 <script src="assets/intel.js?v=20270101a"></script>
-<script src="assets/playbooks.js?v=20261229a" defer></script>
+<script src="assets/playbooks.js?v=20270101b" defer></script>
 <script src="assets/coverage.js?v=20270101a" defer></script>
 <script src="assets/hero-kit.js?v=20261230a" defer></script>
 <script src="assets/order-lakes.js?v=20261230a" defer></script>
 <script src="assets/holding-suns.js?v=20270101a" defer></script>
+<script src="assets/insurer-lights.js?v=20270101a" defer></script>
 <style>
 /* Playbooks (ENEXT T-60) — page-local layer on assets/intel.css, the World page's shell in miniature. */
 :root { --rail-h: 38px; --panel: rgba(11,15,23,0.72); }
@@ -92,7 +93,7 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
   </header>
 
   <nav class="rail" id="pbRail" aria-label="Industries">
-    <a href="world.html">← World</a><a href="#lakes">The lakes</a><a href="#suns">The suns</a><a href="#coverage">What we know</a>
+    <a href="world.html">← World</a><a href="#lakes">The lakes</a><a href="#suns">The suns</a><a href="#lights">The lights</a><a href="#coverage">What we know</a>
     <span class="asof" id="pbAsof"></span>
   </nav>
 
@@ -118,6 +119,13 @@ header { display: flex; align-items: flex-end; justify-content: space-between; g
     <h2 style="font-family:var(--sans);font-size:24px;font-weight:700;color:var(--text1);letter-spacing:-.01em;margin:0 0 8px">What they own, and what the price pays for</h2>
     <p style="font-family:var(--sans);font-size:15px;line-height:1.6;color:var(--text2);max-width:84ch;margin:0 0 18px">Some companies are worth what they own, not what they make in a year. Each is drawn as a planet system: the sun is the share price, the planets are what it owns, the red star is what it owes, and a planet is lit as far as the price pays for it. Ask a question and they line up by the answer.</p>
     <div id="hsBox"><p style="color:var(--text3)">Lighting the suns …</p></div>
+  </section>
+
+  <!-- the insurers as lighthouses on their rocks: assets/insurer-lights.js, api.insurer_light (ENEXT docs/insurers.md) -->
+  <section id="lights" style="margin:6px 0 46px;scroll-margin-top:52px">
+    <h2 style="font-family:var(--sans);font-size:24px;font-weight:700;color:var(--text1);letter-spacing:-.01em;margin:0 0 8px">What the insurers keep, and what the price counts on</h2>
+    <p style="font-family:var(--sans);font-variant-numeric:lining-nums;font-size:15px;line-height:1.6;color:var(--text2);max-width:84ch;margin:0 0 18px">Customers pay first, and most of it goes out again to accidents and to running the company. Each insurer is drawn as a lighthouse: the rock is 100 kroner high, the sea stands as high as what went out, and the tower is the share price with a floor for every year of profit. Ask a question and the sea moves to the answer.</p>
+    <div id="ilBox"><p style="color:var(--text3)">Lighting the lamps …</p></div>
   </section>
 
   <!-- the inventory: assets/coverage.js, api.company_coverage -->

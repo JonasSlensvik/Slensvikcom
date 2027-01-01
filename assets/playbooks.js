@@ -394,8 +394,32 @@
       ] },
     { id: 'insurers', name: 'Insurers', glyph: '☂', tickers: 'GJF · PROT · STB',
       match: (c) => ['GJF', 'PROT', 'STB'].includes(c.ticker),
-      drives: 'Premiums − claims: storms, floods and frost move a quarter.',
+      drives: 'What customers pay, less claims. When prices rise faster than repairs, claims take less a year later. A storm moves a quarter, hardly the share.',
       lines: [
+        { name: 'What insurance costs against repairs', src: 'Statistics Norway’s prices of insurance, car repairs, spare parts and building, a third each (api.insurer_prices)',
+          lead: 'Claims a year later', status: 'in sample', test: '25 years: each point has meant 0.4 kroner less to claims of every 100 the year after. For 2027 it says 5 less, graded when the figures are in (T-148)', href: 'playbooks.html#lights',
+          read: async (ctx) => {
+            const r = await get(`insurer_light?select=ticker,land:doc->land&ticker=eq.${ctx ? ctx.ticker : 'GJF'}`), L = r && r[0] && r[0].land; if (!L || !L.now) return null; const top = (L.rows || [])[0];
+            return ctx && ctx.ticker === 'PROT' && top ? { v: `${sgn(L.rise)} <small>where it sells, against ${sgn(L.cost)} for what it pays for; ${esc(top[0])} ${sgn(top[2])}</small>`, d: L.now[0] } : { v: `${sgn(L.now[1])} <small>against ${sgn(L.now[2])} for repairs, parts and building in Norway</small>`, d: L.now[0] };
+          } },
+        { name: 'What will have gone out of every 100 kroner', src: 'Our one forecast for the report, division by division, as a share of what customers pay (api.insurer_ahead)', only: ['GJF', 'PROT'],
+          lead: 'The next report', status: 'untested', test: 'Frozen every day, held against the report from Q4 2026 (T-147)', href: 'playbooks.html#lights',
+          read: async (ctx) => {
+            const r = await get(`insurer_light?select=ticker,name:doc->>name,a:doc->ahead&ticker=eq.${ctx ? ctx.ticker : 'GJF'}`), a = r && r[0] && r[0].a; if (!a || a.what !== 'sea') return null;
+            return { v: `${nf(Math.floor(a.v + .5))} <small>${ctx ? '' : esc(r[0].name) + ', '}${esc(a.q)}; ${nf(Math.floor(a.was + .5))} a year before</small>`, d: null, dLabel: a.date ? `report ${day(a.date)}` : '' };
+          } },
+        { name: 'The savings Storebrand looks after', src: 'World shares in kroner and the Swedish krona, three times a day (api.insurer_ahead)', only: ['STB'],
+          lead: 'What it is paid for, a quarter ahead', status: 'in sample', test: 'Off by 1.2 % in the typical quarter since 2017, against 2.6 % for the usual growth; the next report grades it (T-147)', href: 'playbooks.html#lights',
+          read: async () => {
+            const r = await get('insurer_light?select=a:doc->ahead&ticker=eq.STB'), a = r && r[0] && r[0].a; if (!a || a.what !== 'aum') return null;
+            return { v: `NOK ${nf(a.v)} bn <small>at the end of ${esc(a.q)}; ${nf(a.last)} three months before</small>`, d: null, dLabel: a.date ? `report ${day(a.date)}` : '' };
+          } },
+        { name: 'What the last storm cost the country', src: 'Norway’s Natural Perils Pool (api.storm_bills)',
+          lead: 'A quarter’s claims, weeks before the report', status: 'in sample', test: 'Six storms, floods and slides since 2015: in the middle one Gjensidige’s share moved 0.0 % against the exchange the day after', href: 'playbooks.html#lights',
+          read: async () => {
+            const r = await get('storm_bills?nok_m=not.is.null&select=day,event,nok_m&order=day.desc&limit=1'); if (!r || !r[0]) return null;
+            return { v: `NOK ${nf(r[0].nok_m)} m <small>${esc(r[0].event)}</small>`, d: r[0].day };
+          } },
         byDivision(['STB']),
         { name: 'Share of the natural-perils pool', src: 'Each insurer’s part of Norway’s common pool for storm, flood and landslide (api.natpool_key)',
           lead: 'Who pays how much when a storm hits', status: 'untested', test: 'The key is last year’s; no large event since we began (T-65)', href: 'world.html#companies',
