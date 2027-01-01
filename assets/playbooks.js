@@ -438,8 +438,8 @@
             return { v: `${r.length} in force <small>${red ? `${red} orange or red` : 'all yellow'} · ${esc(r[0].peril)}</small>`, d: r[0].updated_at };
           } },
       ] },
-    { id: 'customers', name: 'Living off customers', glyph: '♣', tickers: 'TEL · ORK · NOD · TOM',
-      match: (c) => ['TEL', 'ORK', 'NOD', 'TOM'].includes(c.ticker),
+    { id: 'customers', name: 'Living off customers', glyph: '♣', tickers: 'TEL · ORK · NOD · TOM · ATEA · VEND · EPR · BRG',
+      match: (c) => ['TEL', 'ORK', 'NOD', 'TOM', 'ATEA', 'VEND', 'EPR', 'BRG'].includes(c.ticker),
       drives: 'What customers pay, and how much of it is kept. The price counts on growth, so the question is whether a company does what it has promised.',
       lines: [
         { name: 'Nordic’s own range for the next quarter', src: 'Nordic’s reports since 2019, and where in its range sales ended (api.tree_ahead)', only: ['NOD'],
@@ -454,13 +454,45 @@
             const r = await get('company_tree?select=a:doc->ahead&ticker=eq.TOM'), a = r && r[0] && r[0].a; if (!a) return null;
             return { v: `EUR ${nf(a.v)} m <small>expected in ${esc(a.q)}; ${nf(a.was)} a year before</small>`, d: null, dLabel: a.date ? `report ${day(a.date)}` : '' };
           } },
+        { name: 'What shops like Europris sell', src: 'Statistics Norway, table 07129: what other non-specialised shops in Norway sell, out about a month after (api.tree_facts)', only: ['EPR'],
+          lead: 'The growth of Europris’s own chain, weeks before it reports', status: 'in sample', test: '45 quarters since 2015: 2.8 points off in the typical one against 4.1 for its usual growth. It has told nothing about the share on the day. Graded from Q4 2026 (T-152)', href: 'playbooks.html#wood',
+          read: async () => {
+            const r = await get('tree_facts?ticker=eq.EPR&what=eq.trade&select=at,v'), x = r && r[0], M = x && x.v.months; if (!M) return null;
+            const k = Object.keys(M).sort().pop(), was = M[`${+k.slice(0, 4) - 1}${k.slice(4)}`]; if (!was) return null;
+            return { v: `${sgn(100 * (M[k] / was - 1))} <small>in ${new Date(k + '-15').toLocaleDateString('en-GB', { month: 'long' })} against a year before</small>`, d: x.at };
+          } },
+        { name: 'Atea’s own range for the next quarter', src: 'Its report, and what it has said before (api.report_lines)', only: ['ATEA'],
+          lead: 'Operating profit up to three months before the report', status: 'in sample', test: 'Three ranges before this one: two ended inside, one just above. Too few to say more; graded from Q4 2026 (T-152)', href: 'playbooks.html#wood',
+          read: async () => {
+            const r = await get('company_tree?select=a:doc->ahead&ticker=eq.ATEA'), a = r && r[0] && r[0].a; if (!a || a.lo == null) return null;
+            return { v: `NOK ${nf(a.lo)}–${nf(a.hi)} m <small>in ${esc(a.q)}; ${nf(a.was)} a year before</small>`, d: null, dLabel: a.date ? `report ${day(a.date)}` : '' };
+          } },
+        { name: 'The tonnes Borregaard has told', src: 'Its report: lignin and cellulose in the next quarter, times the last quarter’s price (api.report_lines)', only: ['BRG'],
+          lead: 'Sales up to three months before the report', status: 'in sample', test: 'The tonnes are 4 % off in the typical quarter (26 cases since the end of 2021). The sales they give are 5 % off on average, against 10 for our own rule; graded from Q4 2026 (T-152)', href: 'playbooks.html#wood',
+          read: async () => {
+            const r = await get('company_tree?select=a:doc->ahead&ticker=eq.BRG'), a = r && r[0] && r[0].a; if (!a) return null;
+            return { v: `NOK ${nf(a.v)} m <small>before depreciation expected in ${esc(a.q)}; ${nf(a.was)} a year before</small>`, d: null, dLabel: a.date ? `report ${day(a.date)}` : '' };
+          } },
+        { name: 'Cellulose the EU buys from Norway', src: 'Eurostat, customs code 4702. Only Borregaard makes it here (api.tree_facts)', only: ['BRG'],
+          lead: 'Borregaard’s sales of cellulose, two months after', status: 'in sample', test: 'It follows what Borregaard sells (rank 0.7, 23 quarters), and tells no more than its own words. Shown, not used', href: 'playbooks.html#wood',
+          read: async () => {
+            const r = await get('tree_facts?ticker=eq.BRG&what=eq.eu&select=at,v'), x = r && r[0], M = x && x.v.months; if (!M) return null;
+            const k = Object.keys(M).sort().pop(), was = M[`${+k.slice(0, 4) - 1}${k.slice(4)}`]; if (!was) return null;
+            return { v: `${nf(1000 * M[k])} tonnes <small>in ${new Date(k + '-15').toLocaleDateString('en-GB', { month: 'long' })}, ${sgn(100 * (M[k] / was - 1))} against a year before</small>`, d: x.at };
+          } },
+        { name: 'Job ads on FINN', src: 'Vend’s newsletter some weeks before each report (api.tree_facts)', only: ['VEND'],
+          lead: 'The number of ads in the quarter', status: 'in sample', test: 'It tells how many ads there are. What they bring in our own rule tells as well. Shown, not used', href: 'playbooks.html#wood',
+          read: async () => {
+            const r = await get('tree_facts?ticker=eq.VEND&what=eq.ads&select=at,v'), x = r && r[0]; if (!x || !x.v.jobs) return null;
+            return { v: `${sgn(x.v.jobs[1], 0)} <small>in ${esc(x.v.months)} against a year before${x.v.homes ? `; homes ${sgn(x.v.homes[1], 0)}` : ''}${x.v.cars ? `, cars from dealers ${sgn(x.v.cars[1], 0)}` : ''}</small>`, d: x.at };
+          } },
         { name: 'Wireless chips sold from Taiwan', src: 'Realtek’s monthly sales, told by the tenth of the month after (api.tree_facts)', only: ['NOD'],
           lead: 'Demand for chips like Nordic’s, two months ahead', status: 'in sample', test: 'Little use: what it tells, Nordic’s own last quarter has told already. Kept as a sign of the weather in the industry', href: 'playbooks.html#wood',
           read: async () => {
             const r = await get('tree_facts?ticker=eq.NOD&what=eq.taiwan&select=at,v'), x = r && r[0]; if (!x) return null;
             return { v: `${sgn(x.v.chg)} <small>in ${esc(x.v.months)} against a year before</small>`, d: x.at };
           } },
-        { name: 'Own shares bought back', src: 'The weekly messages on NewsWeb (api.tree_facts)', only: ['TEL', 'ORK'],
+        { name: 'Own shares bought back', src: 'The weekly messages on NewsWeb (api.tree_facts)', only: ['TEL', 'ORK', 'VEND'],
           lead: 'How much of the company each share is', status: 'untested', test: 'Read by rule every week since January 2026', href: 'playbooks.html#wood',
           read: async (ctx) => {
             const r = await get(`tree_facts?ticker=eq.${ctx ? ctx.ticker : 'ORK'}&what=like.bb:*&select=at,v&order=at.desc&limit=1`), x = r && r[0]; if (!x) return null;
