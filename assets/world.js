@@ -114,7 +114,7 @@
 
   const S = {
     board: new Map(), boardList: [], docs: new Map(), brief: [], regime: [], regimeNow: null,
-    hot: [], choke: [], hazards: [], health: [], lastRun: null, geoGlobal: [], assets: [], assetHaz: [], ships: [], planes: [], farms: [], quakes: [], wells: [],
+    hot: [], choke: [], hazards: [], health: [], lastRun: null, assets: [], assetHaz: [], ships: [], planes: [], farms: [], quakes: [], wells: [],
   };
   const B = (id) => S.board.get(id);
 
@@ -1301,7 +1301,7 @@
   }
   const LAYERS = {
     plain: { label: 'Nothing', title: '', sub: '', kind: 'seq', get: () => null, domain: [0, 1], scale: () => BASE_LAND, ticks: [], fmt: () => '' },      // the weather and the cases do the talking (28 Dec 2026)
-    tension: { label: 'Tension', title: 'Violence share of news coverage', sub: 'GDELT · 7 days', kind: 'seq',
+    tension: { label: 'War news', title: 'How much of the news from there is war', sub: 'GDELT · 7 days', kind: 'seq',
       get: (d) => d.tension && d.tension.tension, domain: [0, 100], scale: seqScale('#b9453f', 1.8),
       ticks: [[0, '0'], [50, '50'], [100, '100']], fmt: (v) => fmt(v, 0) + '/100' },
     policy: { label: 'Policy rate', title: 'Central bank policy rate', sub: 'BIS · Norges Bank', kind: 'seq',
@@ -1612,7 +1612,7 @@
     const L = LAYERS[LAYER];
     const hl = (k) => LAYER === k;
     let s = `<div class="fn">${esc(d.name)}</div><div class="fr">${esc([d.region, d.sub].filter(Boolean).join(' · '))}</div>`;
-    s += fr('Tension', t ? `${fmt(t.tension, 0)}/100${isNum(t.spike) ? ' · ' + fmt(t.spike, 1) + '×' : ''}` : '—', hl('tension'));
+    s += fr('War news', t ? `${fmt(t.tension, 0)}/100${isNum(t.spike) ? ' · ' + fmt(t.spike, 1) + '×' : ''}` : '—', hl('tension'));
     if (p) s += fr('Policy rate', `${fmt(p.rate, 2)}%${isNum(p.step_bp) ? ` <span class="${cls(p.step_bp)}">${sgn(p.step_bp, 0, 'bp')}</span>` : ''}`, hl('policy'));
     if (isNum(d.real_rate)) s += fr('Real rate', sgn(d.real_rate, 2, ' pp'), hl('real'));
     if (d.y10) s += fr('10Y yield', fmt(d.y10.v, 2) + '%');
@@ -1633,7 +1633,7 @@
       if (COARSE && lastTapKey !== h.item.key) { lastTapKey = h.item.key; return; }
       if (d) openDrawer(d);
     } else if (h.kind === 'choke') {
-      location.hash = '#shipping';
+      location.hash = '#war';
     } else if (h.kind === 'hazard' && h.item.url) {
       window.open(h.item.url, '_blank', 'noopener');
     } else if (h.kind === 'asset') {
@@ -1658,10 +1658,10 @@
     const t = d.tension;
     if (t) {
       const hs = S.hot.find((h) => h.iso2 === d.iso2);
-      s += `<div class="dr-sec"><h4>Geopolitics · GDELT</h4>${kv('Tension (7d)', fmt(t.tension, 0) + '/100')}
-        ${kv('Spike vs 60-day norm', isNum(t.spike) ? fmt(t.spike, 2) + '×' : '—')}
-        ${kv('Violence articles, 7d', fmt(isNum(t.violence_7d) ? t.violence_7d : t.conflict_7d, 0) + ' of ' + fmt(t.articles_7d, 0))}
-        ${t.rank ? kv('Hotspot rank', '#' + t.rank) : ''}`;
+      s += `<div class="dr-sec"><h4>War in the news</h4>${kv('War news, 0 to 100', fmt(t.tension, 0))}
+        ${isNum(t.share_7d) ? kv('About fighting, threats or troops', `${fmt(t.share_7d * 100, 0)} % of ${fmt(t.articles_7d, 0)} articles in a week`) : ''}
+        ${isNum(t.spike) ? kv('Against its own last two months', fmt(t.spike, 1) + '×') : ''}
+        ${t.rank ? kv('Place among the world’s countries', fmt(t.rank, 0)) : ''}`;
       if (hs && hs.spark) s += `<div style="margin-top:8px">${spark(hs.spark, { w: 390, h: 44, color: 'var(--dn)', dirColor: false })}</div>`;
       if (hs && hs.top_dyads && hs.top_dyads.length) {
         s += `<div class="note" style="margin-top:6px">Most-reported: ${hs.top_dyads.filter((x) => x.a1 && x.a2).slice(0, 3).map((x) =>
@@ -1725,23 +1725,13 @@
   }
   const title = (s) => String(s || '').toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
   // mirrors the brief's rule (ENEXT analytics/brief.py GENERIC_ACTORS): "Community (fight)" says nothing
-  const GENERIC = new Set(['COMMUNITY', 'EMPLOYEE', 'POLICE', 'PRISON', 'SCHOOL', 'STUDENT', 'TEACHER', 'PROTESTER',
-    'MILITANT', 'ARMY', 'FIGHTER', 'SOLDIER', 'GOVERNMENT', 'AUTHORITIES', 'CITIZEN', 'RESIDENT', 'HOSPITAL', 'MEDIA',
-    'COMPANY', 'BUSINESS', 'WORKER', 'CRIMINAL', 'SUSPECT', 'GUNMAN', 'PRESIDENT', 'MINISTER', 'OFFICIAL', 'JUDGE',
-    'COURT', 'LAWMAKER', 'PARLIAMENT', 'UNIVERSITY', 'PARTY', 'OPPOSITION', 'REBEL', 'MIGRANT', 'REFUGEE', 'CHILD',
-    'WOMAN', 'MEN', 'FAMILY', 'VILLAGE', 'TOWN', 'CITY', 'MILITARY', 'SECURITY FORCES', 'PRIME MINISTER', 'COMMANDER',
-    'HEALTH MINIST', 'MEMBER NATION', 'THE UN', 'ATTACKER', 'KILLER', 'INMATE', 'DOCTOR']);
-  const goodDyad = (list) => (list || []).find((x) => {
-    const a1 = String(x.a1 || '').toUpperCase(), a2 = String(x.a2 || '').toUpperCase();
-    return a1 && a2 && a1 !== a2 && !(GENERIC.has(a1) && GENERIC.has(a2));
-  }) || null;
   const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '#');
 
   /* ═══ COUNTRY TABLE VIEW (the globe's accessible twin) ═══════════════════ */
   const CT = { open: false, sort: null, dir: -1 };
   const CT_COLS = [
     ['name', 'Country', (d) => d.name, (v) => esc(v)],
-    ['tension', 'Tension', (d) => d.tension && d.tension.tension, (v) => fmt(v, 0)],
+    ['tension', 'War news', (d) => d.tension && d.tension.tension, (v) => fmt(v, 0)],
     ['spike', 'Spike', (d) => d.tension && d.tension.spike, (v) => (isNum(v) ? fmt(v, 1) + '×' : '—')],
     ['policy', 'Policy', (d) => d.policy && d.policy.rate, (v) => (isNum(v) ? fmt(v, 2) + '%' : '—')],
     ['real', 'Real', (d) => d.real_rate, (v) => sgn(v, 1)],
@@ -1827,7 +1817,7 @@
   /* ── brief ── */
   const CATS = { pattern: ['✦', 'Pattern'], markets: ['◆', 'Markets'], rates: ['∿', 'Rates'], fx: ['⇄', 'FX'],
     commodities: ['◈', 'Commodities'], credit: ['▤', 'Credit'], macro: ['≡', 'Macro'], policy: ['▣', 'Central banks'],
-    regime: ['◐', 'Regime'], geopolitics: ['⊕', 'Geopolitics'], shipping: ['◎', 'Shipping'], sanctions: ['⊘', 'Sanctions'],
+    regime: ['◐', 'Regime'], geopolitics: ['✕', 'War'], shipping: ['◎', 'Shipping'], sanctions: ['⊘', 'Sanctions'],
     hazards: ['⚠︎', 'Hazards'], norway: ['◇', 'Norway'] };
   const sevColor = (s) => (s >= 70 ? 'var(--red)' : s >= 50 ? 'var(--amber)' : 'var(--ice)');
   function renderBrief(day) {
@@ -2204,56 +2194,6 @@
   }
 
   /* ── geopolitics ── */
-  function renderGeo() {
-    const box = $('#hotList');
-    const hs = S.hot.slice(0, 14);
-    if (!hs.length) { box.innerHTML = '<div class="empty">No GDELT data yet</div>'; }
-    else {
-      $('#geoAsof').textContent = 'GDELT day ' + dLong(pDate(hs[0].latest_date));
-      box.innerHTML = hs.map((h) => {
-        const dy = goodDyad(h.top_dyads), src = (h.top_sources || [])[0];
-        // Each part is escaped where it is built. The old index-based rule escaped whichever part came
-        // first, so a row without a dyad printed its source link as markup (South Africa, 2026-09-29).
-        // No two-sided dyad → the top story's headline says what's happening instead.
-        const what = dy ? title(dy.a1) + ' → ' + title(dy.a2) + ' · ' + dy.label.toLowerCase() : (src && src.title) || '';
-        const link = src ? `<a href="${esc(safeUrl(src.url))}" target="_blank" rel="noopener nofollow"${src.title ? ` title="${esc(src.title)}"` : ''}>${esc(src.domain)}</a>` : '';
-        const sub = (what ? `<span class="hs-what">${esc(what)}</span>` : '') + (what && link ? '<span class="hs-dot">·</span>' : '') + link;
-        const spikeCls = isNum(h.spike) && h.spike >= 2 ? 'dn' : isNum(h.spike) && h.spike >= 1.4 ? '' : 'muted';
-        return `<div class="hs-row" data-iso="${esc(h.iso2 || '')}" role="button" tabindex="0">
-          <span class="hs-rk">${h.rank}</span>
-          <span style="min-width:0"><div class="hs-nm">${esc(h.name)}</div><div class="hs-sub">${sub}</div></span>
-          <span><div class="tbar"><i style="width:${clamp(h.tension, 0, 100)}%;background:${LAYERS.tension.scale(h.tension / 100)}"></i></div>
-            <div class="spk" style="text-align:left;margin-top:3px">${fmt(h.tension, 0)}<span class="faint">/100</span></div></span>
-          <span class="spk ${spikeCls}">${isNum(h.spike) ? fmt(h.spike, 1) + '×' : '—'}</span>
-          <span class="spkcol">${spark(h.spark, { w: 118, h: 24, color: 'var(--dn)', dirColor: false })}</span></div>`;
-      }).join('');
-      box.querySelectorAll('.hs-row').forEach((row) => {
-        const go = () => { const d = S.docs.get(row.dataset.iso); if (d) openDrawer(d); };
-        row.addEventListener('click', (e) => { if (e.target.closest('a')) return; go(); });
-        row.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-      });
-    }
-    // global pulse (small multiples)
-    const P = [['conflict_articles', 'Material conflict'], ['violence_articles', 'Fighting & assault'], ['protest_articles', 'Protests'],
-      ['coerce_articles', 'Coercion'], ['threat_articles', 'Threats'], ['posture_articles', 'Military posture'],
-      ['sanction_articles', 'Sanctions & embargoes'], ['coop_articles', 'Cooperation']];
-    const g = S.geoGlobal.slice().sort((a, b) => (a.obs_date < b.obs_date ? -1 : 1));
-    const pb = $('#pulse');
-    if (!g.length) { pb.innerHTML = '<div class="empty">No data yet</div>'; return; }
-    pb.innerHTML = P.map(([k, lab]) => `<div><div class="tl muted" style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;display:flex;justify-content:space-between"><span>${esc(lab)}</span><span id="pv_${k}" class="num"></span></div><div class="chart" id="pc_${k}" style="height:58px"></div></div>`).join('');
-    for (const [k, lab] of P) {
-      const pts = g.map((r) => [pDate(r.obs_date), r[k]]);
-      const ma = pts.map((p, i) => [p[0], i >= 6 ? d3.mean(pts.slice(i - 6, i + 1), (q) => q[1]) : null]);
-      const lastMa = ma[ma.length - 1][1], base = d3.mean(pts.slice(-97, -7), (q) => q[1]);
-      const rel = isNum(lastMa) && base ? (lastMa / base - 1) * 100 : null;
-      $('#pv_' + k).innerHTML = `${fmt(lastMa, 0)}/d <span class="${rel > 15 ? 'dn' : rel < -15 ? 'up' : 'muted'}">${sgn(rel, 0, '%')}</span>`;
-      lineChart($('#pc_' + k), { aria: lab, margin: { l: 4, r: 4, t: 4, b: 4 }, yFmt: () => '', series: [
-        { key: 'd', label: 'daily', color: 'var(--s-muted)', data: pts, muted: true, width: 1 },
-        { key: 'm', label: '7-day mean', color: k === 'coop_articles' ? 'var(--s1)' : 'var(--s3)', data: ma }],
-        tipFmt: (se, v) => fmt(v, 0) + ' articles' });
-      $('#pc_' + k).querySelectorAll('svg text').forEach((t) => t.remove());
-    }
-  }
   function renderHazards() {
     const box = $('#hazList');
     const hz = S.hazards;
@@ -2268,11 +2208,13 @@
   /* ── shipping ── */
   function renderShipping() {
     const box = $('#chokeGrid');
-    const cps = S.choke.filter((c) => (c.ref_vessels || 0) >= 3000);
+    /* the source's "normal" also compares with the past three months, so a strait that has been shut since spring passes as normal: here it is still low. What is out of the ordinary comes first */
+    const say = (c) => (c.status !== 'normal' ? [c.status, c.status] : c.vs_ly <= -0.3 ? ['still low', 'disrupted'] : c.vs_ly >= 0.3 ? ['still high', 'surging'] : ['normal', 'normal']), place = (c) => ({ disrupted: 0, surging: 1 }[say(c)[1]] ?? 2);
+    const cps = S.choke.filter((c) => (c.ref_vessels || 0) >= 3000).sort((a, b) => place(a) - place(b));
     if (!cps.length) { box.innerHTML = '<div class="empty">No PortWatch data yet</div>'; return; }
     $('#shipAsof').textContent = 'week to ' + dLong(pDate(cps[0].latest_date));
     box.innerHTML = cps.map((c) => `<div class="cp">
-      <div class="cp-h"><span class="cp-n">${esc(c.name)}</span><span class="cp-s ${esc(c.status)}">${esc(c.status)}</span></div>
+      <div class="cp-h"><span class="cp-n">${esc(c.name)}</span><span class="cp-s ${esc(say(c)[1])}">${esc(say(c)[0])}</span></div>
       <div class="cp-v"><span><b class="num">${fmt(c.avg7, 0)}</b><span class="muted">/day</span></span>
         <span class="${cls(c.vs_ly)}">${pctTxt(c.vs_ly)} y/y</span><span class="muted">${pctTxt(c.vs_ref)} vs 2023</span></div>
       ${spark(c.spark, { w: 220, h: 34, ref: c.spark_ly, dirColor: false, fluid: true })}
@@ -2945,10 +2887,6 @@
     if (GLOBE) GLOBE.setMarkers({ fleet: S.fleet });
   }
 
-  async function loadGeoGlobal() {
-    try { S.geoGlobal = await api('world_tension_global?order=obs_date.desc&limit=181'); } catch (e) { S.geoGlobal = []; }
-  }
-
   function renderAll() {
     renderHeader(); renderTape(); renderBrief(); renderRegime(); renderMatrix();
     renderPolicy(); renderFx(); renderCommodities(); renderShipping(); renderHazards(); renderHealth();
@@ -3009,10 +2947,13 @@
     }
     renderAll();
     lazy('rates', renderRates);
-    lazy('geopolitics', async () => { await loadGeoGlobal(); renderGeo(); });
+    lazy('war', async () => {                                             // the war and the ships (assets/war.js); the two folded tables under it are drawn when they are opened
+      const box = $('#warBox'), d = window.War ? await War.render(box, { country: (iso2) => { const c = S.docs.get(iso2); if (c) openDrawer(c); } }).catch((e) => { console.error('war', e); return null; }) : null;
+      if (!d) { box.innerHTML = '<div class="empty">The war maps are not available right now.</div>'; return; } $('#warAsof').textContent = `updated ${ago(d.at)}`;
+    });
+    { const t = $('#warTankers'); if (t) t.addEventListener('toggle', () => { if (t.open) renderTankers(); }, { once: true }); const o = () => { const e = /^#war(Tankers|Straits)$/.test(location.hash) && $(location.hash); if (e) { e.open = true; setTimeout(() => e.scrollIntoView(), 60); } }; o(); addEventListener('hashchange', o); }
     lazy('sanctions', renderSanctions);
     lazy('norway', renderNorway);
-    lazy('shipping', renderTankers);
     lazy('companies', async () => { const n = window.Watch ? await Watch.board($('#caseBoard')) : 0; if (window.Watch) Watch.record($('#caseRecord')); });
     { const d = $('#under'); if (d) d.addEventListener('toggle', () => { if (d.open) openUnder(); }); }
     lazy('norway', renderSalmonCard);
@@ -3022,7 +2963,7 @@
     // backgrounded tab comes back (it used to wait for the next tick, showing hours-old data meanwhile)
     let lastLoad = Date.now();
     const refresh = async () => {
-      try { await loadCore(); lastLoad = Date.now(); renderAll(); if (S.geoGlobal.length) renderGeo(); } catch (e) { /* keep last frame */ }
+      try { await loadCore(); lastLoad = Date.now(); renderAll(); } catch (e) { /* keep last frame */ }
     };
     setInterval(() => { if (!document.hidden) refresh(); }, 5 * 60 * 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 60 * 1000) refresh(); });

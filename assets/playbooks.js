@@ -189,7 +189,7 @@
           only: ['FRO', 'OET', 'HAFNI', 'BWLPG'],
           lead: 'The quarter’s daily earnings, weeks before it ends', status: 'in sample',
           test: 'Booked × past actual ÷ booked cuts Frontline’s error from 18 to 5.7 % (T-40)', note: 'T-40-booked-so-far-tce-nowcast.md',
-          href: 'world.html#shipping',
+          href: 'world.html#warTankers',
           read: async (ctx) => {
             const r = await get(`shipping_guidance?${ctx ? `ticker=eq.${enc(ctx.ticker)}&` : ''}booked_pct=not.is.null&select=ticker,segment,guided_q,booked_pct,booked_rate,report_date&order=report_date.desc&limit=4`);
             if (!r || !r[0]) return null; const same = ctx ? r.filter((x) => x.report_date === r[0].report_date) : [r[0]];
@@ -198,7 +198,7 @@
         { name: 'Q4 2026 nowcast, frozen', src: 'Booked rate, the usual haircut and the freight index for the unbooked days, frozen 15 Dec',
           only: ['FRO', 'OET', 'HAFNI', 'BWLPG'],
           lead: 'Spot earnings per ship and day, per class', status: 'live',
-          test: 'Graded on the Q4 releases, OET 17 Feb to FRO 26 Feb 2027 (T-76)', href: 'world.html#shipping',
+          test: 'Graded on the Q4 releases, OET 17 Feb to FRO 26 Feb 2027 (T-76)', href: 'world.html#warTankers',
           read: async (ctx) => {
             const f = await frozen(); if (!f) return null;
             const own = ctx ? (f.nowcast || []).filter((x) => x.ticker === ctx.ticker) : [];
@@ -217,7 +217,7 @@
         { name: 'Chokepoint transits', src: 'IMF PortWatch’s daily transits, 7-day average against last year (api.world_chokepoint_snapshot)',
           lead: 'Rerouting adds miles; a closed strait tightens the fleet', status: 'untested',
           test: 'Not tested against earnings yet (T-79 starts with the Gulf)', note: 'T-21-shipping-an-osint-playbook-for-tanker-an.md',
-          href: 'world.html#shipping',
+          href: 'world.html#warStraits',
           read: async () => {
             const r = await get('world_chokepoint_snapshot?select=name,latest_date,status,tanker_vs_ly');
             if (!r || !r.length) return null; const off = r.filter((x) => x.status && x.status !== 'normal');

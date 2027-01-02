@@ -12,11 +12,11 @@
   const num = (v, dp = 0) => (+v < 0 ? '−' : '') + Math.abs(+v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }), sg = (v, dp = 0) => (+v > 0 ? '+' : '') + num(v, dp);
   const UP = '#43e097', DOWN = '#f06060', GREY = '#a4adbf', ICE = '#4fc3f7', AMBER = '#f5a623', CARDS = 5, STAY = 9000;
   const KIND = { price: ['◈', 'prices'], outage: ['ϟ', 'outage'], gas: ['≋', 'gas'], well: ['⊤', 'exploration'], rig: ['⊤', 'rigs'], ship: ['▲', 'ships'], harvest: ['≈', 'well-boats'], heat: ['✹', 'heat from space'], quake: ['◎', 'earthquake'], storm: ['◉', 'storm'], hazard: ['△', 'disaster'],
-    rain: ['⋮', 'rain'], peril: ['△', 'weather warning'], lead: ['⧗', 'a lead on trial'], flights: ['↗', 'flights'], net: ['⌁', 'internet'], ill: ['✚', 'disease'], farm: ['≈', 'farms'], fleet: ['▲', 'fleets'] };
+    rain: ['⋮', 'rain'], peril: ['△', 'weather warning'], lead: ['⧗', 'a lead on trial'], flights: ['↗', 'flights'], net: ['⌁', 'internet'], ill: ['✚', 'disease'], farm: ['≈', 'farms'], fleet: ['▲', 'fleets'], war: ['✕', 'the war'] };
   // things without a place of their own get the place that stands for them: [lon, lat, zoom]
   const SPOT = { 'European gas': [4.5, 52.2, 3.4], 'Brent oil': [1.6, 60.6, 3.2], salmon: [9, 64.6, 4.6], 'tanker freight': [56.4, 26.3, 2.8], 'the aluminium premium': [4.2, 51.9, 3.4], aluminium: [-.1, 51.5, 2.8], alumina: [-48.7, -1.5, 2.8], 'US gas': [-92.1, 30.2, 2.6], 'the dollar': [-74, 40.7, 2], 'the euro': [8.7, 50.1, 2.6],
     'Norwegian power': [7.4, 59.4, 5], tankers: [-94.6, 29.2, 2.6], cars: [122.3, 30.9, 2.6] };
-  const ZOOM = { ill: 6, fleet: 2.6, quake: 2.6, storm: 2.4, hazard: 3, rain: 3, heat: 4, net: 2.6, peril: 6, flights: 5 };
+  const ZOOM = { ill: 6, fleet: 2.6, quake: 2.6, storm: 2.4, hazard: 3, rain: 3, heat: 4, net: 2.6, peril: 6, flights: 5, war: 3.4 };
   const dm = (t, y) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Oslo' });
 
   const CSS = `
@@ -46,17 +46,18 @@
   const name = (c) => NAME[c.ticker] || I.niceName(null, c.ticker) || c.ticker;
   const NAME = { EQNR: 'Equinor', AKRBP: 'Aker BP', VAR: 'Vår Energi', NHY: 'Hydro', YAR: 'Yara', ELK: 'Elkem', NSKOG: 'Norske Skog', BNOR: 'BlueNord', PNOR: 'Panoro', BWE: 'BW Energy', FRO: 'Frontline', HAFNI: 'Hafnia', OET: 'Okeanis', CMBTO: 'CMB.TECH', ODF: 'Odfjell', SNI: 'Stolt-Nielsen', HAUTO: 'Höegh Autoliners', WAWI: 'Wallenius W.', MPCC: 'MPC Container', HSHP: 'Himalaya',
     WILS: 'Wilson', SOMA: 'Solstad Maritime', DOFG: 'DOF', SUBC: 'Subsea 7', SEA1: 'Sea1 Offshore', EIOF: 'Eidesvik', HAVI: 'Havila Shipping', HKY: 'Havila Kystruten', ODL: 'Odfjell Drilling', BORR: 'Borr Drilling', MOWI: 'Mowi', SALM: 'SalMar', LSG: 'Lerøy', GSF: 'Grieg Seafood', BAKKA: 'Bakkafrost', AUSS: 'Austevoll', NAS: 'Norwegian', NORSE: 'Norse Atlantic', TEL: 'Telenor', GJF: 'Gjensidige', PROT: 'Protector', STB: 'Storebrand', OKEA: 'OKEA', DNO: 'DNO', TGS: 'TGS', DNB: 'DNB' };
-  const keyOf = (c) => c.kind === 'price' ? 'price:' + (((c.facts || {}).parts || [])[0] || {}).label : c.kind === 'lead' || c.kind === 'well' ? c.case_id.replace(`:${c.ticker}:`, ':') : c.case_id;
+  const keyOf = (c) => c.kind === 'price' ? 'price:' + (((c.facts || {}).parts || [])[0] || {}).label : c.kind === 'lead' || c.kind === 'well' ? c.case_id.replace(`:${c.ticker}:`, ':') : c.kind === 'war' && (c.facts || {}).card ? c.case_id.replace(`:${c.ticker}:`, ':') : c.case_id;
   function groups(R) {
     const M = new Map(); for (const c of R) { const k = keyOf(c); if (!M.has(k)) M.set(k, []); M.get(k).push(c); }
     return [...M].map(([key, L]) => {
       const c = L[0], f = c.facts || {}, n = L.length, up = c.d > 0;
-      let { seen, means, worth } = c, who = L.map((x) => ({ t: x.ticker, isin: x.isin, n: name(x), d: x.d, v: x.effect != null && Math.abs(x.effect) >= .3 ? `${sg(x.effect)} %` : x.kind === 'well' && (x.facts || {}).share ? `${num(x.facts.share)} %` : '' }));
+      let { seen, means, worth } = c, who = L.map((x) => ({ t: x.ticker, isin: x.isin, n: name(x), d: x.d, v: x.effect != null && Math.abs(x.effect) >= .3 ? `${sg(x.effect)} %` : x.kind === 'well' && (x.facts || {}).share ? `${num(x.facts.share)} %` : x.kind === 'war' && (x.facts || {}).ships ? `${x.facts.ships.length + x.facts.quiet.length}` : '' }));
       if (c.kind === 'price') { const S = {}; for (const x of L) S[x.seen] = (S[x.seen] || 0) + 1; seen = Object.entries(S).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0][0];
         if (n > 1) {                                             // the same price can cost one company and help another: gas is Equinor's income and Yara's bill
           const by = [L.filter((x) => (x.effect > 0) === up), L.filter((x) => (x.effect > 0) !== up && Math.abs(x.effect || 0) >= .5)], span = (A) => { const v = A.map((x) => Math.abs(x.effect || 0)), lo = num(Math.min(...v)), hi = num(Math.max(...v)); return `${lo === hi ? hi : `${lo} to ${hi}`} %`; };
           const at = (A) => A.length > 2 ? `${['', '', '', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][A.length] || A.length} companies` : A.map(name).join(' and '), say = (A, plus, rest) => plus ? `adds ${span(A)} to ${rest}` : `takes ${span(A)} off ${rest}`;
           means = by[1].length ? `That ${say(by[0], up, `next year’s profit at ${at(by[0])}`)} and ${say(by[1], !up, `it at ${at(by[1])}`)}, in our models.` : `That ${say(by[0], up, 'next year’s profit at these companies')}, in our models.`; worth = null; } }
+      if (c.kind === 'war' && n > 1) seen = f.card;
       if (c.kind === 'well' && n > 1) { const o = L.find((x) => (x.facts || {}).operator && /is drilling/.test(x.seen)) || c; seen = o.seen.replace(/^.* has a part in /, 'A well is under way at '); worth = null; }
       const lab = c.kind === 'price' ? (f.parts[0] || {}).label : c.kind === 'lead' ? key.split(':')[1] : null, spot = lab && SPOT[lab] ? SPOT[lab] : c.lon != null ? [+c.lon, +c.lat, ZOOM[c.kind] || 6] : null;
       return { key, kind: c.kind, state: c.state, seen, means, worth, record: c.record, sure: c.sure, source: c.source, url: c.url, at: c.at, until: c.until, d: c.d, who, spot, rank: Math.max(...L.map((x) => +x.rank)), cases: L };

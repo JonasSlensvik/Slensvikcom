@@ -13,10 +13,11 @@
 <script src="assets/intel.js?v=20270102a"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
-<script src="assets/watch.js?v=20261229b" defer></script>
+<script src="assets/watch.js?v=20270102a" defer></script>
+<script src="assets/war.js?v=20270102a" defer></script>
 <script src="assets/sky.js?v=20261228b" defer></script>
 <script src="assets/price-path.js?v=20261228a" defer></script>
-<script src="assets/world.js?v=20261229e" defer></script>
+<script src="assets/world.js?v=20270102a" defer></script>
 
 <style>
 /* ═══ WORLD — page-local layer on top of assets/intel.css ═══════════════════
@@ -544,9 +545,9 @@ table.ht { width: 100%; border-collapse: collapse; }
   </header>
 
   <nav class="rail" id="rail" aria-label="Sections">
-    <a href="#globe">Globe</a><a href="#companies">Companies</a><a href="#brief">Brief</a><a href="#headlines">Headlines</a><a href="#regime">Regime</a><a href="#matrix">Matrix</a>
+    <a href="#globe">Globe</a><a href="#war">War</a><a href="#companies">Companies</a><a href="#brief">Brief</a><a href="#headlines">Headlines</a><a href="#regime">Regime</a><a href="#matrix">Matrix</a>
     <a href="#rates">Rates</a><a href="#policy">Central banks</a><a href="#fx">FX</a><a href="#commodities">Commodities</a>
-    <a href="#geopolitics">Geopolitics</a><a href="#shipping">Shipping</a><a href="#sanctions">Sanctions</a>
+    <a href="#sanctions">Sanctions</a>
     <a href="#norway">Norway</a><a href="#health">Data health</a>
     <a href="playbooks.html" title="Every observable per industry: latest reading, lead, test status">Playbooks →</a>
     <span class="rail-asof" id="railAsof"></span>
@@ -583,6 +584,26 @@ table.ht { width: 100%; border-collapse: collapse; }
   </div>
   <div class="ctable-wrap" id="ctable"></div>
 
+  <!-- ═══ THE WAR AND THE SHIPS: three fronts, our companies' ships, the prices and the other wars (assets/war.js; ENEXT docs/war.md). Took the place of Geopolitics and Chokepoints on 2 Jan 2027 ═══ -->
+  <section class="sec" id="war">
+    <span id="shipping"></span><span id="geopolitics"></span>
+    <div class="sec-title">
+      <h2><span class="g">✕</span>The war and the ships</h2>
+      <p>What is shut, where our companies' ships are, and what it did to prices and shares. Drag the line under the map to go back.</p>
+      <span class="asof" id="warAsof"></span>
+    </div>
+    <div id="warBox"><div class="empty">Loading …</div></div>
+    <details class="war-d" id="warStraits"><summary>Every strait in the world, week by week</summary>
+      <p class="note" style="margin:0 0 10px">Ships a day with their signal on, from IMF PortWatch: the latest week against the same week last year, and against 2023, the last full year before the Red Sea attacks sent
+        ships round the Cape. <span id="shipAsof"></span></p>
+      <div class="legend-row"><span><i style="background:var(--s1)"></i>7-day average, last 180 days</span><span><i style="background:var(--s-muted)"></i>same period a year earlier</span></div>
+      <div class="cp-grid" id="chokeGrid"></div></details>
+    <details class="war-d" id="warTankers"><summary>What the tankers have earned, and booked so far</summary>
+      <p class="note" style="margin:0 0 10px" id="tankerAsof"></p>
+      <div id="tankerBox"><div class="empty">Loading guidance…</div></div>
+      <p class="note" id="tankerNote"></p></details>
+  </section>
+
   <!-- ═══ COMPANY BY COMPANY: what open sources see around each one (assets/watch.js; ENEXT docs/watch.md) ═══ -->
   <section class="sec" id="companies">
     <div class="sec-title">
@@ -593,7 +614,7 @@ table.ht { width: 100%; border-collapse: collapse; }
     </div>
     <div id="caseBoard"><div class="empty">Loading …</div></div>
     <p class="note" id="caseRecord" style="margin-top:12px"></p>
-    <details class="under" id="under"><summary>What it builds on: sites and rigs, ships at the quays, Hydro's alumina, flights, natural perils</summary>
+    <details class="under" id="under"><summary>What it builds on: sites and rigs, ships at the quays, Hydro's alumina, flights, natural perils, disasters</summary>
     <div class="grid g12">
       <div class="panel span7"><h3><span><span class="g">◆</span>Sites and rigs</span><small id="assetNote"></small></h3>
         <div id="assetBox"><div class="empty">Loading …</div></div>
@@ -609,6 +630,7 @@ table.ht { width: 100%; border-collapse: collapse; }
         <div id="shipBox"><div class="empty">Loading …</div></div><p class="note" id="shipNote"></p></div>
       <div class="panel span12"><h3><span><span class="g">✈</span>Airlines today</span><small id="airAsof"></small></h3>
         <div id="airBox"><div class="empty">Loading …</div></div><p class="note" id="airNote"></p></div>
+      <div class="panel span12"><h3><span><span class="g">⚠&#xFE0E;</span>Disaster alerts everywhere</span><small>GDACS orange &amp; red, current</small></h3><div id="hazList"></div></div>
     </div>
     </details>
   </section>
@@ -767,50 +789,6 @@ table.ht { width: 100%; border-collapse: collapse; }
     <div class="tiles" id="volTiles"></div>
   </section>
 
-  <!-- ═══ GEOPOLITICS ════════════════════════════════════════════════════ -->
-  <section class="sec" id="geopolitics">
-    <div class="sec-title">
-      <h2><span class="g">⊕</span>Geopolitics</h2>
-      <p>From the GDELT Project's daily event files — every event in the world's news, CAMEO-coded and weighted by
-        the number of articles. Tension = how violence-dominated a country's coverage is (fighting, assault, mass
-        violence), scaled by how big the story is; spike = the last three days vs its 60-day norm.</p>
-      <span class="asof" id="geoAsof"></span>
-    </div>
-    <div class="grid g12">
-      <div class="panel span7">
-        <h3><span><span class="g">⊕</span>Hotspots</span><small>tension · spike · 90-day conflict share</small></h3>
-        <div id="hotList"></div>
-      </div>
-      <div class="panel span5">
-        <h3><span><span class="g">∿</span>Global event pulse</span><small>articles/day · 180 days · line = 7-day mean</small></h3>
-        <div id="pulse" class="grid g2" style="gap:12px 16px"></div>
-      </div>
-      <div class="panel span12">
-        <h3><span><span class="g">⚠&#xFE0E;</span>Disaster alerts</span><small>GDACS orange &amp; red, current</small></h3>
-        <div id="hazList"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ SHIPPING ═══════════════════════════════════════════════════════ -->
-  <section class="sec" id="shipping">
-    <div class="sec-title">
-      <h2><span class="g">◎</span>Chokepoints</h2>
-      <p>Daily vessel transits from IMF PortWatch (satellite AIS). Each card compares the latest week with the same
-        week last year, and with 2023 — the last full year before the Red Sea attacks rerouted Suez traffic around the Cape.</p>
-      <span class="asof" id="shipAsof"></span>
-    </div>
-    <div class="legend-row"><span><i style="background:var(--s1)"></i>7-day average, last 180 days</span><span><i style="background:var(--s-muted)"></i>same period a year earlier</span></div>
-    <div class="cp-grid" id="chokeGrid"></div>
-    <div class="grid g12" style="margin-top:14px">
-      <div class="panel span12">
-        <h3><span><span class="g">⛴</span>Tanker earnings, booked so far</span><small id="tankerAsof">the companies' own guidance · our Q4 nowcast, frozen</small></h3>
-        <div id="tankerBox"><div class="empty">Loading guidance…</div></div>
-        <p class="note" id="tankerNote"></p>
-      </div>
-    </div>
-  </section>
-
   <!-- ═══ SANCTIONS ══════════════════════════════════════════════════════ -->
   <section class="sec" id="sanctions">
     <div class="sec-title">
@@ -912,10 +890,10 @@ table.ht { width: 100%; border-collapse: collapse; }
         <p><b>Risk regime.</b> Nine signals z-scored against their own trailing 252 days (clipped ±3), signed so + =
           risk-on, weight-averaged. ≥ +0.45 = RISK-ON, ≤ −0.45 = RISK-OFF; STRESS adds an absolute override (VIX ≥ 30 or
           high-yield spreads in their top decile of five years).</p>
-        <p><b>Tension.</b> GDELT articles on fighting, assault and mass violence (CAMEO 18–20) as a share of all articles
-          about a country over 7 days — shrunk toward the global share with a 2 000-article prior, mapped 2.5%→0 … 16%→1 —
-          scaled by volume (log of violence articles per day). Spike = median of the last 3 days ÷ the 60-day median.
-          It measures news coverage, not casualties: under-reported wars score lower than they deserve.</p>
+        <p><b>War news.</b> How much of what is written from a country in a week is about fighting, threats or troops on the move
+          (GDELT; 4 % gives 0, 22 % gives 1), times how many separate events that is a day. Separate events count, not copies of one
+          story, since 2 January 2027: on 25 places we know, the list now has 23 right, against 12 before. It measures what is
+          written, not casualties: wars few write about score lower than they deserve.</p>
         <p><b>Chokepoints.</b> IMF PortWatch daily transit counts (AIS). Status "disrupted" = the 7-day average at least 30%
           below the same week last year and 10% below the prior 90 days; "surging" is the mirror image.</p>
         <p><b>Correlations</b> use daily moves on a union calendar (holidays = no move); markets that close at different

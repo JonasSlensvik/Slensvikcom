@@ -262,9 +262,9 @@ backend architecture, scheduled jobs, DB access, and working agreements.
 - `world.html` + `assets/world.js` — World Intel: canvas globe (d3-geo + topojson, layers: tension,
   policy/real rates, inflation, growth, FX, equities, sanctions; chokepoints, disasters, market beacons,
   day/night), ranked intel brief, risk regime, cross-asset matrix, curves, central-bank map, FX,
-  commodities/vol, geopolitics, chokepoints, sanctions, Norway lens, live data-health table. Reads the
+  commodities/vol, the war and the ships (below), sanctions, Norway lens, live data-health table. Reads the
   ENEXT `api.world_*` tables (see `../ENEXT/docs/world-intel.md`); `?static=1` freezes animation for
-  screenshots. Since 2026-12-16 the chokepoints section ends with **Tanker earnings, booked so far** (`renderTankers`:
+  screenshots. Folded at the end of the war section (`#warTankers`; `#warStraits` holds every strait; a link to either opens it): **Tanker earnings, booked so far** (`renderTankers`:
   `api.shipping_guidance`, each release's booked share and rate for the next quarter against what the quarter achieved, plus
   the frozen Q4 2026 nowcast in `data/shipping/q4-2026-nowcast.json`, a copy of ENEXT `research/shipping/frozen/`; ENEXT T-40),
   and the Norway lens's salmon panel carries SalMar's EBIT/kg nowcast (`renderSalmonCard`, `api.nowcast_latest`, ENEXT T-54). The
@@ -293,6 +293,11 @@ backend architecture, scheduled jobs, DB access, and working agreements.
     (phones: the copy and the legend).
   - Test hooks: `window.__globe` (`pick`, `detail`, `state`). Real-input test: ENEXT `research/world/globe_test.py`.
   - Runbook: ENEXT `docs/world-intel.md` → Frontend.
+  **The war and the ships** (`#war`, `assets/war.js`, `window.War`, 2027-01-02; ENEXT docs/war.md; Jonas: "a military section in the world page would be useful to keep track of all the war going on"): the first section under the globe, in place of Geopolitics and Chokepoints (their
+  anchors still land here; the disaster alerts moved into `#under`). `api.world_war` holds every word and number; the script only draws.
+  - Three fronts on a night chart of two canvases (own Mercator; coastline `data/world/war-land.json`, **no borders on purpose**). **Every light is a ship that passed the strait that day**, a second is an hour; a dot is one of our companies' ships in the four weeks up to the line, a ring one that has gone silent. Lanes and pipelines are drawn by eye: the page says so.
+  - The line under the map drags (a press on a flag jumps, and can be dragged on), the sentence and the list follow it, and "Play the war" stops at the turning points. Only the clock moves things. Names stay clear of the straits' labels (`fits`). Under 1030 px the panels move out of the map (`thin`), and the caption sits under the timeline so nothing jumps while it is dragged.
+  - What is war, and how much, is said in one way: "War news, 0 to 100" on the globe, in the drawer and in the table. QA: `?static=1`, hook `window.__war` (`choose(i)`, `move(week)`, `start()`, `S`).
 - `playbooks.html` opens with **What we know, and what we don't** (`assets/coverage.js`, 2026-12-27): the inventory, industries × kinds of information,
   from `api.company_coverage` (daily). A new kind of per-company data = a line in ENEXT `worldintel/longview/coverage.py` and a label here.
 - `playbooks.html` + `assets/playbooks.js` — **Industry playbooks** (2026-12-19, ENEXT T-60; shared with the dossier since 2026-12-27,
